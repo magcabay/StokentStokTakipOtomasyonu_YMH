@@ -16,7 +16,7 @@ public class TahminSayfasi : Sayfa
     private readonly LabelControl _ozet;
     private readonly GridControl _izgara = new();
     private readonly GridView _gorunum;
-    private readonly ProjeksiyonGrafigi _grafik = new() { Dock = DockStyle.Bottom, Height = Gorunum.O(220) };
+    private readonly ProjeksiyonGrafigi _grafik = new() { Dock = DockStyle.Bottom, Height = Gorunum.O(240) };
 
     public override string Baslik => "Stok tahmini";
 
@@ -57,14 +57,16 @@ public class TahminSayfasi : Sayfa
                 Tukenme = t.TukenmeTarihi?.ToString("dd.MM.yyyy") ?? "",
                 Yoldaki = t.Yoldaki, Oneri = t.OnerilenMiktar,
                 Siparis = t.OnerilenMiktar > 0 ? t.SiparisTarihi?.ToString("dd.MM.yyyy") ?? "" : "",
+                Tasima = t.TasimaOnerisi,
                 Seviye = t.KalanGun switch { null => Seviye.Pasif, <= 3 => Seviye.Kritik, <= 10 => Seviye.Dikkat, _ => Seviye.Normal }
             }).ToList();
-            _ozet.Text = $"{satirlar.Count(s => s.Oneri > 0)} ürün için sipariş önerisi var · geçmiş çıkış hareketlerine göre";
+            _ozet.Text = $"{satirlar.Count(s => s.Oneri > 0)} ürün için sipariş önerisi var · {tahminler.Count(t => t.Uyari.Length > 0)} ürün yoldaki mal gelmeden tükeniyor";
             _izgara.DataSource = satirlar;
-            Arayuz.Sutunlar(_gorunum, (nameof(Satir.Urun), "Ürün", 0), (nameof(Satir.Stok), "Stok", 80),
-                (nameof(Satir.Gunluk), "Günlük çıkış", 100), (nameof(Satir.Kalan), "Kalan süre", 120),
-                (nameof(Satir.Tukenme), "Tükenme", 100), (nameof(Satir.Yoldaki), "Yolda", 80),
-                (nameof(Satir.Oneri), "Sipariş önerisi", 120), (nameof(Satir.Siparis), "En geç sipariş", 110));
+            Arayuz.Sutunlar(_gorunum, (nameof(Satir.Urun), "Ürün", 250), (nameof(Satir.Stok), "Stok", 65),
+                (nameof(Satir.Gunluk), "Günlük", 70), (nameof(Satir.Kalan), "Kalan süre", 95),
+                (nameof(Satir.Tukenme), "Tükenme", 90), (nameof(Satir.Yoldaki), "Yolda", 65),
+                (nameof(Satir.Oneri), "Öneri kg", 75), (nameof(Satir.Siparis), "En geç sipariş", 105),
+                (nameof(Satir.Tasima), "Taşıma", 115));
             _grafik.Ayarla((_gorunum.GetFocusedRow() as Satir)?.Kaynak);
         }
         catch (Exception ex) { _ozet.Text = "Veriler yüklenemedi: " + ex.GetBaseException().Message; }
@@ -81,11 +83,12 @@ public class TahminSayfasi : Sayfa
         public decimal Yoldaki { get; init; }
         public decimal Oneri { get; init; }
         public string Siparis { get; init; } = "";
+        public string Tasima { get; init; } = "";
         public Seviye Seviye { get; init; }
     }
 }
 
-/// <summary>30 günlük beklenen stok eğrisi ve minimum stok çizgisi.</summary>
+/// <summary>Solda son 30 günün tüketimi; sağda 30 günlük stok tahmini, güven bandı, minimum çizgisi ve yoldaki sevkiyatların varışları.</summary>
 public class ProjeksiyonGrafigi : YuzeyKontrolu
 {
     private UrunTahmini? _t;
@@ -100,22 +103,52 @@ public class ProjeksiyonGrafigi : YuzeyKontrolu
         if (_t is null) { Yaz(g, "Grafik için ürün seçin", Gorunum.BolumBaslikFont, Gorunum.Ikincil, alan, TextFormatFlags.HorizontalCenter); return; }
 
         Yaz(g, $"{_t.UrunAdi}: önümüzdeki 30 gün", Gorunum.BolumBaslikFont, Gorunum.Metin, new Rectangle(b, b / 2, alan.Width - 2 * b, baslikH));
-        Yaz(g, $"Yeniden sipariş noktası {_t.YenidenSiparisNoktasi:N0} · tedarik süresi {_t.TedarikSuresiGun} gün",
-            Gorunum.KartEtiketFont, Gorunum.Ikincil, new Rectangle(b, b / 2 + baslikH, alan.Width - 2 * b, yaziH));
+        Yaz(g, _t.Uyari.Length > 0 ? _t.Uyari : $"Yeniden sipariş noktası {_t.YenidenSiparisNoktasi:N0} · tedarik süresi {_t.TedarikSuresiGun} gün",
+            Gorunum.KartEtiketFont, _t.Uyari.Length > 0 ? Gorunum.Kritik : Gorunum.Ikincil, new Rectangle(b, b / 2 + baslikH, alan.Width - 2 * b, yaziH));
 
         var bugun = DateOnly.FromDateTime(DateTime.UtcNow);
         var seri = TahminServisi.Projeksiyon(_t, bugun);
         var sol = b; var sag = alan.Right - b;
         var ust = b / 2 + baslikH + yaziH + b; var alt = alan.Bottom - yaziH - b / 2;
         if (alt - ust < 20) return;
-        var enBuyuk = Math.Max(1m, Math.Max(seri.Max(), _t.MinStok)) * 1.1m;
+        var bant = seri.Select((v, i) => (Alt: Math.Max(0, v - _t.Sapma * (decimal)Math.Sqrt(i)), Ust: v + _t.Sapma * (decimal)Math.Sqrt(i))).ToList();
+        var enBuyuk = Math.Max(1m, Math.Max(bant.Max(x => x.Ust), _t.MinStok)) * 1.1m;
+        if (_t.Gecmis.Count > 0)
+        {
+            var en = (sag - sol) * 28 / 100;
+            var tepe = Math.Max(1m, _t.Gecmis.Max());
+            using var cubukF = new SolidBrush(Color.FromArgb(170, Gorunum.CikisRengi));
+            for (var i = 0; i < _t.Gecmis.Count; i++)
+            {
+                var h = (float)(_t.Gecmis[i] / tepe) * (alt - ust);
+                g.FillRectangle(cubukF, sol + en * i / (float)_t.Gecmis.Count, alt - h, Math.Max(1, en / (float)_t.Gecmis.Count - 2), h);
+            }
+            using (var cz = new Pen(Gorunum.Cizgi)) g.DrawLine(cz, sol, alt, sol + en, alt);
+            Yaz(g, $"Son 30 gün tüketim (en çok {tepe:N0})", Gorunum.KartEtiketFont, Gorunum.Ikincil, new Rectangle(sol, alt + 2, en, yaziH), TextFormatFlags.HorizontalCenter);
+            sol += en + b * 2;
+        }
         PointF Nokta(int i, decimal v) => new(sol + (sag - sol) * i / (float)(seri.Count - 1), alt - (alt - ust) * (float)(v / enBuyuk));
 
         using (var cizgi = new Pen(Gorunum.Cizgi)) g.DrawLine(cizgi, sol, alt, sag, alt);
         var noktalar = seri.Select((v, i) => Nokta(i, v)).ToArray();
         using (var dolgu = new SolidBrush(Color.FromArgb(30, Gorunum.GirisRengi)))
             g.FillPolygon(dolgu, noktalar.Append(new PointF(sag, alt)).Append(new PointF(sol, alt)).ToArray());
+        if (_t.Sapma > 0)
+            using (var bantF = new SolidBrush(Color.FromArgb(45, Gorunum.Mor)))
+                g.FillPolygon(bantF, bant.Select((x, i) => Nokta(i, x.Ust)).Concat(bant.Select((x, i) => Nokta(i, x.Alt)).Reverse()).ToArray());
         using (var egri = new Pen(Gorunum.GirisRengi, Gorunum.O(2))) g.DrawLines(egri, noktalar);
+        var sira = 0;
+        foreach (var v in _t.Varislar)
+        {
+            var i = Math.Max(1, v.Varis.DayNumber - bugun.DayNumber);
+            if (i > 30) continue;
+            var x = Nokta(i, 0).X;
+            var renk = v.Gecikmeli ? Gorunum.Kritik : Gorunum.Normal;
+            using (var dik = new Pen(renk) { DashStyle = DashStyle.Dot }) g.DrawLine(dik, x, ust, x, alt);
+            using (var nokta = new SolidBrush(renk)) g.FillEllipse(nokta, x - 5, Nokta(i, seri[i]).Y - 5, 10, 10);
+            Yaz(g, $"{v.No} +{v.Miktar:N0}", Gorunum.KartEtiketFont, renk,
+                new Rectangle((int)Math.Min(x + 4, sag - Gorunum.O(150)), ust + sira++ % 3 * yaziH, Gorunum.O(150), yaziH));
+        }
 
         if (_t.MinStok > 0)
         {

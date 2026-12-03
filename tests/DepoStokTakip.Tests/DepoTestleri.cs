@@ -1,4 +1,5 @@
 using DepoStokTakip.Business.Stok;
+using DepoStokTakip.Business.Tahmin;
 using DepoStokTakip.Entities.Lokasyon;
 using DepoStokTakip.Entities.Sayim;
 using DepoStokTakip.Entities.Stok;
@@ -26,6 +27,16 @@ public class DepoTestleri
         Assert.False(s.BuyukFark);
         s.SayilanMiktar = 350;
         Assert.True(s.BuyukFark);
+    }
+
+    [Fact]
+    public void Gec_gelen_sevkiyat_stoksuz_gun_uyarisi_verir()
+    {
+        var bugun = new DateOnly(2026, 12, 3);
+        var uyari = TahminServisi.StoksuzUyarisi("İplik", 5, bugun, [new YoldakiSevk(bugun.AddDays(8), 100, "SVK-1", true)]);
+        Assert.Contains("3 gün stoksuz", uyari);
+        Assert.Equal("Uçak (acil)", TahminServisi.TasimaOner(2, 7));
+        Assert.Equal("Gemi (ekonomik)", TahminServisi.TasimaOner(40, 7));
     }
 
     [Fact]

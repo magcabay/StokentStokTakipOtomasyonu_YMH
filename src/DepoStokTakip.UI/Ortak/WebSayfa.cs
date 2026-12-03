@@ -22,6 +22,8 @@ public static class WebSayfa
 
         """;
 
+    public static string JsonYaz<T>(T veri) => JsonSerializer.Serialize(veri, Json);
+
     public static async Task GosterAsync<T>(WebView2 web, string kaynak, T veri, string arama = "", object? depolar = null)
     {
         // Varsayılan JSON kodlayıcı < > & karakterlerini kaçırdığı için script içine güvenle gömülür

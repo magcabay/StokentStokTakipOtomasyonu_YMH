@@ -60,7 +60,18 @@ public class UstelDuzeltmeModeli(decimal alfa = 0.15m) : ITahminModeli
 
 public record UrunTahmini(int UrunId, string UrunAdi, decimal Stok, decimal MinStok, decimal GunlukTuketim,
     int? KalanGun, DateOnly? TukenmeTarihi, int TedarikSuresiGun, decimal YenidenSiparisNoktasi,
-    decimal Yoldaki, DateOnly? YoldakiVaris, decimal OnerilenMiktar, DateOnly? SiparisTarihi);
+    decimal Yoldaki, DateOnly? YoldakiVaris, decimal OnerilenMiktar, DateOnly? SiparisTarihi)
+{
+    /// <summary>Son 30 günün günlük çıkışı (eskiden yeniye).</summary>
+    public IReadOnlyList<decimal> Gecmis { get; init; } = [];
+    /// <summary>Günlük tüketimin standart sapması; tahmin bandının genişliği.</summary>
+    public decimal Sapma { get; init; }
+    public IReadOnlyList<YoldakiSevk> Varislar { get; init; } = [];
+    public string TasimaOnerisi { get; init; } = "";
+    public string Uyari { get; init; } = "";
+}
+
+public record YoldakiSevk(DateOnly Varis, decimal Miktar, string No, bool Gecikmeli);
 
 public class TahminServisi(DepoDbContext db, ITahminModeli model)
 {
@@ -103,10 +114,43 @@ public class TahminServisi(DepoDbContext db, ITahminModeli model)
             var miktar = gerekli ? Math.Max(0, Math.Ceiling(Math.Max(u.MaxStok, nokta) - stok - yoldaki)) : 0;
             DateOnly? siparisTarihi = kalan is { } k2 ? bugun.AddDays(Math.Max(0, Math.Min(k2, 3650) - tedarik - EmniyetGun)) : null;
 
+            var varislar = gelen.Select(k => new YoldakiSevk(DateOnly.FromDateTime(k.Sevkiyat!.TahminiVaris), k.BeklenenMiktar, k.Sevkiyat.SevkiyatNo, k.Sevkiyat.GecikmeliMi)).ToList();
+            var gecmis = new decimal[PencereGun];
+            foreach (var h in cikislar[u.Id])
+            {
+                var once = (int)(an - h.Tarih).TotalDays;
+                if (once is >= 0 and < PencereGun) gecmis[PencereGun - 1 - once] += h.Miktar;
+            }
+            var ort = gecmis.Average();
+            var sapma = (decimal)Math.Sqrt((double)gecmis.Average(v => (v - ort) * (v - ort)));
+
             return new UrunTahmini(u.Id, u.Ad, stok, u.MinStok, gunluk, kalan,
                 kalan is { } g ? bugun.AddDays(Math.Min(g, 3650)) : null, tedarik, nokta, yoldaki,
-                gelen.Count > 0 ? DateOnly.FromDateTime(gelen[0].Sevkiyat!.TahminiVaris) : null, miktar, siparisTarihi);
+                gelen.Count > 0 ? DateOnly.FromDateTime(gelen[0].Sevkiyat!.TahminiVaris) : null, miktar, siparisTarihi)
+            {
+                Gecmis = gecmis, Sapma = Math.Round(sapma, 2), Varislar = varislar,
+                TasimaOnerisi = miktar > 0 ? TasimaOner(kalan, tedarik) : "",
+                Uyari = StoksuzUyarisi(u.Ad, kalan, bugun, varislar)
+            };
         }).OrderBy(t => t.KalanGun ?? int.MaxValue).ToList();
+    }
+
+    /// <summary>Stoğun yeteceği süreye göre taşıma türü: bol zaman varsa gemi, yoksa tır, yetişmiyorsa uçak.</summary>
+    public static string TasimaOner(int? kalanGun, int tedarikGun) => kalanGun switch
+    {
+        null => "",
+        var k when k > tedarikGun * 3 => "Gemi (ekonomik)",
+        var k when k >= tedarikGun => "Tır",
+        _ => "Uçak (acil)"
+    };
+
+    /// <summary>Stok, yoldaki ilk sevkiyat gelmeden bitiyorsa kaç gün stoksuz kalınacağını söyler.</summary>
+    public static string StoksuzUyarisi(string urun, int? kalanGun, DateOnly bugun, IReadOnlyList<YoldakiSevk> varislar)
+    {
+        if (kalanGun is not { } k || varislar.Count == 0) return "";
+        var ilk = varislar[0];
+        var gun = Math.Max(1, ilk.Varis.DayNumber - bugun.DayNumber);
+        return gun <= k ? "" : $"{ilk.No} {(ilk.Gecikmeli ? "gecikti" : "geç geliyor")}: {urun} {bugun.AddDays(k):dd.MM} tarihinde tükenecek, {gun - k} gün stoksuz kalınacak.";
     }
 
     /// <summary>Önümüzdeki günlerde beklenen stok: tüketim düşülür, yoldaki mal varış gününde eklenir.</summary>
@@ -118,7 +162,8 @@ public class TahminServisi(DepoDbContext db, ITahminModeli model)
         for (var i = 1; i <= gun; i++)
         {
             stok = Math.Max(0, stok - t.GunlukTuketim);
-            if (i == varis) stok += t.Yoldaki;
+            if (t.Varislar.Count == 0) { if (i == varis) stok += t.Yoldaki; }
+            else stok += t.Varislar.Where(v => Math.Max(1, v.Varis.DayNumber - bugun.DayNumber) == i).Sum(v => v.Miktar);
             sonuc.Add(stok);
         }
         return sonuc;

@@ -17,6 +17,8 @@ public abstract class TerminalAkisi
     public string Talimat { get; protected set; } = "";
     public virtual Task BaslatAsync(DepoDbContext db, CancellationToken ct = default) => Task.CompletedTask;
     public abstract Task<Sonuc> OkutAsync(DepoDbContext db, string girdi, CancellationToken ct = default);
+    /// <summary>Barkod okuyucu yokken denemek için: şu adımda beklenen örnek girdi.</summary>
+    public abstract Task<string> OrnekAsync(DepoDbContext db, CancellationToken ct = default);
 
     protected static bool Sayi(string s, out decimal kg) =>
         decimal.TryParse(s.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out kg);
@@ -46,6 +48,13 @@ public class ToplamaAkisi(int? kullaniciId) : TerminalAkisi
             return;
         }
         Talimat = "Toplanacak sipariş yok.";
+    }
+
+    public override async Task<string> OrnekAsync(DepoDbContext db, CancellationToken ct = default)
+    {
+        if (_sira >= _adimlar.Count) return "";
+        var a = _adimlar[_sira];
+        return !_gozTamam ? a.GozKodu : await db.Urunler.Where(u => u.Id == a.UrunId).Select(u => u.Barkod).FirstAsync(ct);
     }
 
     private void Yaz()
@@ -87,6 +96,10 @@ public class KabulAkisi : TerminalAkisi
 
     public override string Ad => "Mal kabul";
 
+    public override async Task<string> OrnekAsync(DepoDbContext db, CancellationToken ct = default) =>
+        _urunId == 0 ? await db.Urunler.Where(u => u.AktifMi && !u.SogukZincir).OrderBy(u => Guid.NewGuid()).Select(u => u.Barkod).FirstAsync(ct)
+        : _kg == 0 ? "250" : $"T{DateTime.Now:yy}-{DateTime.Now:HHmm}";
+
     public override async Task<Sonuc> OkutAsync(DepoDbContext db, string girdi, CancellationToken ct = default)
     {
         if (_urunId == 0)
@@ -118,6 +131,14 @@ public class SayimAkisi(int? kullaniciId) : TerminalAkisi
     private int _satirId;
 
     public override string Ad => "Sayım";
+
+    public override async Task<string> OrnekAsync(DepoDbContext db, CancellationToken ct = default)
+    {
+        var o = await new SayimServisi(db, new StokHareketServisi(db)).AcikOturumAsync(ct);
+        if (o is null) return "";
+        return _satirId == 0 ? o.Satirlar.Where(s => s.Sayilacak).Select(s => s.Goz!.Kod).Order().FirstOrDefault() ?? ""
+            : o.Satirlar.First(s => s.Id == _satirId).SistemMiktari.ToString("0.##");
+    }
 
     public override async Task BaslatAsync(DepoDbContext db, CancellationToken ct = default)
     {

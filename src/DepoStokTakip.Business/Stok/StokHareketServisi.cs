@@ -25,6 +25,9 @@ public class StokHareketServisi(DepoDbContext db)
     /// <summary>Bir ürünün toplam stoğu minimumun altına indiğinde tetiklenir (Observer deseni).</summary>
     public event EventHandler<KritikStokEventArgs>? KritikStokaDustu;
 
+    /// <summary>Herhangi bir ekran veya terminal stoğu değiştirdiğinde etkilenen gözleri duyurur (3D görünüm dinler).</summary>
+    public static event Action<IReadOnlyList<int>>? GozlerDegisti;
+
     private static string Onek(HareketTuru tur) => tur switch
     {
         HareketTuru.Giris => "GRS",
@@ -87,6 +90,7 @@ public class StokHareketServisi(DepoDbContext db)
         }
 
         await KritikStokKontrolAsync(hareket.UrunId, ct);
+        GozlerDegisti?.Invoke(hareket.StokEtkileri().Select(e => e.GozId).Distinct().ToList());
         return Sonuc<StokHareket>.Tamam(hareket, $"{hareket.HareketNo} kaydedildi.");
     }
 

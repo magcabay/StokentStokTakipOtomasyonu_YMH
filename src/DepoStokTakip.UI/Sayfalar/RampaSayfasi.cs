@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DepoStokTakip.UI.Sayfalar;
 
-/// <summary>Günlük rampa takvimi: her satır bir rampa, bloklar randevular. Çakışma ve yön kuralı serviste.</summary>
+/// <summary>Günlük ve haftalık rampa takvimi: her satır bir rampa, bloklar randevular. Çakışma ve yön kuralı serviste.</summary>
 public class RampaSayfasi : Sayfa
 {
     private readonly DateEdit _gun = new() { EditValue = DateTime.Today };
@@ -16,6 +16,8 @@ public class RampaSayfasi : Sayfa
     private readonly SpinEdit _sure = Giris.Sayi(12);
     private readonly Cizelge _cizelge = new() { Dock = DockStyle.Fill };
     private readonly LabelControl _durum;
+    private readonly ComboBoxEdit _gorunum = Giris.Liste([new Secenek(false, "Günlük görünüm"), new Secenek(true, "Haftalık görünüm")]);
+    private bool Haftalik => Giris.Deger<bool>(_gorunum);
 
     public override string Baslik => "Rampa takvimi";
 
@@ -28,9 +30,10 @@ public class RampaSayfasi : Sayfa
         _sure.Value = 2;
         _saat.Properties.DisplayFormat.FormatString = _saat.Properties.EditFormat.FormatString = "hh\\:mm";
         _gun.EditValueChanged += async (_, _) => await YenileAsync();
-        var form = Giris.Form(DockStyle.Right, 300, ("Gün", _gun), ("Rampa", _rampa), ("Sevkiyat", _sevkiyat), ("Başlangıç saati", _saat), ("Süre (saat)", _sure),
+        _gorunum.SelectedIndexChanged += async (_, _) => await YenileAsync();
+        var form = Giris.Form(DockStyle.Right, 300, ("Görünüm", _gorunum), ("Gün", _gun), ("Rampa", _rampa), ("Sevkiyat", _sevkiyat), ("Başlangıç saati", _saat), ("Süre (saat)", _sure),
             ("", Arayuz.Birincil(Arayuz.Dugme("Randevu ver", 200, async (_, _) => await VerAsync()))));
-        Controls.Add(new KartPanel("Günlük görünüm", _cizelge));
+        Controls.Add(new KartPanel("Randevular (rampa × zaman)", _cizelge));
         Controls.Add(form);
         Controls.Add(baslik);
     }
@@ -47,10 +50,12 @@ public class RampaSayfasi : Sayfa
             var sevkiyatlar = await db.Sevkiyatlar.AsNoTracking().Include(s => s.TasimaAraci).Include(s => s.Cari)
                 .Where(s => s.Durum != SevkiyatDurumu.Tamamlandi && s.Durum != SevkiyatDurumu.Iptal).OrderBy(s => s.SevkiyatNo).ToListAsync();
             Giris.Doldur(_sevkiyat, sevkiyatlar.Select(s => new Secenek(s.Id, $"{s.SevkiyatNo} · {s.Cari?.Unvan}")));
-            var bas = Gun.ToUniversalTime();
+            var ilk = Haftalik ? Gun.AddDays(-(((int)Gun.DayOfWeek + 6) % 7)) : Gun;   // hafta pazartesi başlar
+            var bas = ilk.ToUniversalTime();
+            var son = bas.AddDays(Haftalik ? 7 : 1);
             var randevular = await db.RampaRandevulari.AsNoTracking().Include(r => r.Sevkiyat).ThenInclude(s => s!.TasimaAraci)
-                .Where(r => r.AktifMi && r.Baslangic < bas.AddDays(1) && r.Bitis > bas).ToListAsync();
-            _cizelge.Ayarla(Gun, rampalar.Select(r => (r.Id, r.Kod)).ToList(), randevular);
+                .Where(r => r.AktifMi && r.Baslangic < son && r.Bitis > bas).ToListAsync();
+            _cizelge.Ayarla(ilk, Haftalik, rampalar.Select(r => (r.Id, r.Kod)).ToList(), randevular);
         }
         catch (Exception ex) { _durum.Text = ex.GetBaseException().Message; }
     }
@@ -73,13 +78,49 @@ public class RampaSayfasi : Sayfa
     {
         private const int IlkSaat = 6, SonSaat = 24;
         private DateTime _gun = DateTime.Today;
+        private bool _hafta;
         private List<(int Id, string Kod)> _rampalar = new();
         private List<RampaRandevusu> _randevular = new();
 
         public Cizelge() => SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
 
-        public void Ayarla(DateTime gun, List<(int, string)> rampalar, List<RampaRandevusu> randevular)
-        { _gun = gun; _rampalar = rampalar; _randevular = randevular; Invalidate(); }
+        public void Ayarla(DateTime gun, bool hafta, List<(int, string)> rampalar, List<RampaRandevusu> randevular)
+        { _gun = gun; _hafta = hafta; _rampalar = rampalar; _randevular = randevular; Invalidate(); }
+
+        /// <summary>Sütunlar günler; hücrede o günün randevuları saat sırasıyla alt alta.</summary>
+        private void HaftaCiz(Graphics g, Pen cizgi, int sol, int ust, int satir)
+        {
+            var gunEn = (Width - sol - Gorunum.O(8)) / 7f;
+            for (var d = 0; d <= 7; d++)
+            {
+                var x = sol + d * gunEn;
+                g.DrawLine(cizgi, x, ust, x, ust + satir * _rampalar.Count);
+                if (d < 7) TextRenderer.DrawText(g, _gun.AddDays(d).ToString("ddd dd.MM"), Gorunum.KartEtiketFont, new Rectangle((int)x, 0, (int)gunEn, ust),
+                    _gun.AddDays(d) == DateTime.Today ? Gorunum.Yolda : Gorunum.Ikincil, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+            for (var i = 0; i < _rampalar.Count; i++)
+            {
+                var y = ust + i * satir;
+                g.DrawLine(cizgi, 0, y, Width, y);
+                TextRenderer.DrawText(g, _rampalar[i].Kod, Gorunum.BolumBaslikFont, new Rectangle(0, y, sol, satir), Gorunum.Metin,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                for (var d = 0; d < 7; d++)
+                {
+                    var gun = _gun.AddDays(d);
+                    var liste = _randevular.Where(r => r.RampaId == _rampalar[i].Id && r.Baslangic.ToLocalTime().Date == gun).OrderBy(r => r.Baslangic).ToList();
+                    if (liste.Count == 0) continue;
+                    var h = Math.Min(Gorunum.O(26), (satir - 6) / liste.Count);
+                    for (var n = 0; n < liste.Count; n++)
+                    {
+                        var kutu = Rectangle.Round(new RectangleF(sol + d * gunEn + 3, y + 3 + n * h, gunEn - 6, h - 2));
+                        using var f = new SolidBrush(liste[n].Sevkiyat?.Yon == SevkiyatYonu.Giden ? Gorunum.CikisRengi : Gorunum.GirisRengi);
+                        g.FillRectangle(f, kutu);
+                        TextRenderer.DrawText(g, $"{liste[n].Baslangic.ToLocalTime():HH:mm} {liste[n].Sevkiyat?.SevkiyatNo.Replace("SVK-", "#")}", Gorunum.KartEtiketFont, kutu,
+                            Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                    }
+                }
+            }
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -89,6 +130,7 @@ public class RampaSayfasi : Sayfa
             int sol = Gorunum.O(50), ust = Gorunum.O(28), satir = Math.Min(Gorunum.O(78), (Height - ust) / _rampalar.Count);
             var saatEn = (Width - sol - Gorunum.O(8)) / (float)(SonSaat - IlkSaat);
             using var cizgi = new Pen(Gorunum.Cizgi);
+            if (_hafta) { HaftaCiz(g, cizgi, sol, ust, satir); return; }
             for (var s = IlkSaat; s <= SonSaat; s += 2)
             {
                 var x = sol + (s - IlkSaat) * saatEn;

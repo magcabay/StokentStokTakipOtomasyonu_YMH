@@ -38,7 +38,9 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 ## PROJE SONU HATIRLATMASI
 - Her şey bitince kullanıcıya hatırlat: her şeyin çalıştığını kontrol etsin (deneme listesi ver)
 
-## Faz 2 (Faz 1'den sonra denetlenecek)
-- El terminali ayrı telefon boyutunda pencere, birden fazla açılabilmeli
-- Rampa takvimi gün/hafta görünümü, harita listeleri (bugün gelecek / yolda / geciken)
-- Terminal işlemi 3D'ye anında yansımalı; tahmin ekranında yoldaki sevkiyatlar
+## Faz 2 (3 Ara denetlendi)
+- [x] El terminali ayrı telefon boyutunda pencere (birden fazla), giriş + ana menü, yerleştirme / transfer / sorgu akışları, örnek okut, hata sesi ve titreme
+- [x] Rampa takvimi gün/hafta görünümü; harita listeleri (tümü / bugün / yolda / geciken)
+- [x] Terminal işlemi 3D'ye anında yansıyor; tahmin ekranında geçmiş tüketim, güven bandı, yoldaki sevkiyatlar, taşıma önerisi, stoksuz kalma uyarısı
+- [ ] (isteğe bağlı, yapılmadı) Telefondan web terminali / kamera ile barkod
+- Sıradaki: kamera, sonra Faz 3 (ML.NET SSA, asistan, simülasyon eksikleri)

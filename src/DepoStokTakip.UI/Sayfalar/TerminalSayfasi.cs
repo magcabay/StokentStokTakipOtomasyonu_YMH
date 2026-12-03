@@ -117,7 +117,8 @@ public class TerminalSayfasi : Sayfa
 
         _ornekler = Arayuz.Izgara(_ornekIzgara);
         _ornekler.DoubleClick += async (_, _) => { if (_ornekler.GetFocusedRow() is IplikUrunu u) await OkutAsync(u.Barkod); };
-        var tumu = Arayuz.Cubuk(52, Arayuz.Dugme("Tüm ürün etiketlerini yazdır", 230, (_, _) =>
+        var tumu = Arayuz.Cubuk(52, Arayuz.Birincil(Arayuz.Dugme("Ayrı terminal penceresi aç", 220, (_, _) => new Formlar.TerminalPenceresi().Show(FindForm()))),
+            Arayuz.Dugme("Tüm ürün etiketlerini yazdır", 230, (_, _) =>
         {
             if (_ornekIzgara.DataSource is List<IplikUrunu> l)
                 Baski.Etiketler(this, l.Select(u => new EtiketBilgisi(u.Ad, $"Kod {u.Sku} · bobin {u.BobinKg:0.##} kg", $"Koli {u.KoliKg:0.#} kg", u.Barkod)).ToList());

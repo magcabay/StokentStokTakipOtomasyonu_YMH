@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DepoStokTakip.Business.Lojistik;
 
 public record HaritaSevki(string No, string Tur, string Firma, string Arac, string Durum, bool Gelen, bool Gecikmeli,
-    double[] Cikis, double[] Varis, double Ilerleme, string Eta);
+    double[] Cikis, double[] Varis, double Ilerleme, string Eta, bool Bugun, bool Yolda);
 
 /// <summary>Haritadaki araç konumları gerçek GPS değil, çıkış ve tahmini varış zamanından hesaplanan benzetimdir.</summary>
 public class HaritaServisi(DepoDbContext db)
@@ -43,7 +43,8 @@ public class HaritaServisi(DepoDbContext db)
             .Where(x => x.a is not null && x.b is not null)
             .Select(x => new HaritaSevki(x.s.SevkiyatNo, x.s.TasimaAraci switch { Gemi => "gemi", Ucak => "ucak", _ => "tir" },
                 x.s.Cari?.Unvan ?? "", x.s.TasimaAraci?.Tanim ?? "", x.s.Durum.ToString(), x.s.Yon == SevkiyatYonu.Gelen, x.s.GecikmeliMi,
-                x.a!, x.b!, Ilerleme(x.s, DateTime.UtcNow), x.s.TahminiVaris.ToLocalTime().ToString("dd.MM HH:mm")))
+                x.a!, x.b!, Ilerleme(x.s, DateTime.UtcNow), x.s.TahminiVaris.ToLocalTime().ToString("dd.MM HH:mm"),
+                x.s.Yon == SevkiyatYonu.Gelen && x.s.TahminiVaris.ToLocalTime().Date == DateTime.Today, Ilerleme(x.s, DateTime.UtcNow) is > 0 and < 1))
             .ToList();
     }
 }

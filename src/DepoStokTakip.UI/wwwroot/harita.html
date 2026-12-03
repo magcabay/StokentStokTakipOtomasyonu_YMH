@@ -11,6 +11,9 @@
   .arac{font-size:20px;background:#fff;border:2px solid #2563eb;border-radius:50%;width:34px!important;height:34px!important;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0003}
   .arac.giden{border-color:#f58e28} .arac.gec{border-color:#dc2626}
   #hata{display:none;padding:30px;text-align:center}
+  #suz{display:flex;flex-wrap:wrap;gap:6px;padding:10px;position:sticky;top:0;background:#fff;border-bottom:1px solid #e5e7eb}
+  #suz button{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+  #suz button.secili{background:#2563eb;border-color:#2563eb;color:#fff} .bos{padding:16px;color:#6b7280;font-size:13px}
 </style>
 </head>
 <body>
@@ -26,6 +29,12 @@ else {
   const depolar = /*DEPOLAR*/[];
   for(const d of depolar) L.circleMarker(d.konum,{radius:d.secili?10:6,color:'#111827',weight:d.secili?3:1,fillColor:d.secili?'#facc15':'#94a3b8',fillOpacity:1}).addTo(h).bindTooltip(d.ad);
   const simge={tir:'🚚',gemi:'🚢',ucak:'✈️'}, sinir=depolar.filter(d=>d.secili).map(d=>d.konum), yan=document.getElementById('yan');
+  const suz=document.createElement('div'); suz.id='suz'; yan.append(suz); const satirlar=[];
+  const bos=document.createElement('div'); bos.className='bos'; bos.textContent='Bu listede sevkiyat yok.';
+  const suzgecler=[['Tümü',()=>true],['Bugün gelecek',s=>s.bugun],['Yolda',s=>s.yolda],['Geciken',s=>s.gecikmeli]];
+  for(const [ad,uyar] of suzgecler){ const b=document.createElement('button'); b.textContent=`${ad} (${veri.filter(uyar).length})`; if(ad==='Tümü') b.className='secili';
+    b.onclick=()=>{ suz.querySelectorAll('button').forEach(x=>x.classList.toggle('secili',x===b)); let n=0; for(const [s,d] of satirlar){ const g=uyar(s); d.style.display=g?'':'none'; n+=g; } bos.style.display=n?'none':''; }; suz.append(b); }
+  bos.style.display=veri.length?'none':''; yan.append(bos);
   for(const s of veri){
     const renk=s.gecikmeli?'#dc2626':s.gelen?'#2563eb':'#f58e28';
     // Gemi rotası Süveyş üzerinden geçer; diğerleri doğrudan çizilir
@@ -39,7 +48,7 @@ else {
     const b=document.createElement('b'); b.textContent=`${simge[s.tur]} ${s.no} · %${Math.round(s.ilerleme*100)}`;
     const f=document.createElement('small'); f.textContent=`${s.firma} · varış ${s.eta}`; d.append(b,f);
     if(s.gecikmeli){ const g=document.createElement('div'); g.className='gec'; g.textContent='Gecikmeli'; d.append(g); }
-    d.onclick=()=>{ h.flyTo(m.getLatLng(),7); m.openPopup(); }; yan.append(d);
+    d.onclick=()=>{ h.flyTo(m.getLatLng(),7); m.openPopup(); }; yan.append(d); satirlar.push([s,d]);
   }
   if(sinir.length>1) h.fitBounds(sinir,{padding:[30,30]});
 }
