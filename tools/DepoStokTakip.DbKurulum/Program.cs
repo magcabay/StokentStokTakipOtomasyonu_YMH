@@ -47,6 +47,8 @@ await db.Database.ExecuteSqlRawAsync("""
 if (await db.Kullanicilar.AnyAsync())
 {
     await OrnekSiparisleriEkleAsync(db);
+    await OrnekToplamaEkleAsync(db);
+    await OrnekIkmalEkleAsync(db);
     Console.WriteLine("Veri zaten var, örnek veri eklenmedi. Baştan kurmak için: -- --sifirla");
     return;
 }
@@ -356,7 +358,44 @@ foreach (var t in await pano.YakindaTukenecekAsync(5))
 foreach (var rs in await pano.BugunkuRampalarAsync())
     Console.WriteLine($"  Rampa {rs.RampaKodu} {rs.Baslangic:HH:mm} UTC {rs.TasimaTuru} {rs.AracTanimi} {rs.Yon} {rs.Durum}");
 await OrnekSiparisleriEkleAsync(db);
+await OrnekToplamaEkleAsync(db);
+await OrnekIkmalEkleAsync(db);
 Console.WriteLine("Kurulum tamam.");
+
+// Paketleme ekranı boş açılmasın diye en düşük öncelikli örnek sipariş toplanmış hale getirilir
+static async Task OrnekToplamaEkleAsync(DepoDbContext db)
+{
+    if (await db.StokHareketleri.OfType<CikisHareketi>().AnyAsync(h => h.SiparisId != null)) return;
+    var siparis = await db.Siparisler.OfType<SatisSiparisi>().FirstOrDefaultAsync(s => s.SiparisNo == "SS-0005");
+    if (siparis is null) return;
+    var servis = new DepoStokTakip.Business.Siparisler.SatisSiparisServisi(db, new DepoStokTakip.Business.Stok.StokHareketServisi(db));
+    var sonuc = await servis.ToplamayiOnaylaAsync(siparis.Id, null);
+    Console.WriteLine($"Örnek toplama ({siparis.SiparisNo}): {sonuc.Mesaj}");
+}
+
+// İkmal ekranında görev görünsün diye iki ipliğin toplama gözündeki malı boş bir üst göze kaldırılır
+static async Task OrnekIkmalEkleAsync(DepoDbContext db)
+{
+    const string aciklama = "Üst rafa kaldırma";
+    if (await db.StokHareketleri.OfType<TransferHareketi>().AnyAsync(h => h.Aciklama == aciklama)) return;
+    var stok = new DepoStokTakip.Business.Stok.StokHareketServisi(db);
+    var bos = await db.Gozler.Where(g => g.Tip == GozTipi.Yedek && !g.Kilitli && g.Raf!.Bolge!.Tip == BolgeTipi.Normal
+        && !db.StokKayitlari.Any(s => s.GozId == g.Id && s.Miktar > 0)).OrderBy(g => g.Kod).ToListAsync();
+    var asagida = await db.StokKayitlari.AsNoTracking().Where(s => s.Miktar > 0 && s.Goz!.Tip == GozTipi.Toplama
+        && s.Goz.Raf!.Bolge!.Tip == BolgeTipi.Normal).ToListAsync();
+    var sira = 0;
+    foreach (var grup in asagida.GroupBy(s => s.UrunId).OrderBy(g => g.Count()).Take(2))
+        foreach (var s in grup)
+        {
+            if (sira >= bos.Count) return;
+            await stok.UygulaAsync(new TransferHareketi
+            {
+                HareketNo = $"IKM-{sira + 1:000}", UrunId = s.UrunId, LotNo = s.LotNo, Miktar = s.Miktar,
+                KaynakGozId = s.GozId, HedefGozId = bos[sira++].Id, Aciklama = aciklama
+            });
+        }
+    Console.WriteLine($"Örnek ikmal durumu hazırlandı ({sira} hareket).");
+}
 
 static async Task OrnekSiparisleriEkleAsync(DepoDbContext db)
 {

@@ -11,7 +11,7 @@ public class KoyuMenu : Panel
     private readonly Panel _kirpma = new() { Dock = DockStyle.Fill };
     private readonly Dictionary<string, MenuOgesi> _ogeler = new();
     private readonly MenuOgesi _daralt;
-    private readonly Marka _marka = new() { Dock = DockStyle.Top, Height = Gorunum.O(58) };
+    private readonly Marka _marka = new() { Dock = DockStyle.Top, Height = Gorunum.O(50) };
     private bool _dar;
 
     public event EventHandler<string>? Secildi;
@@ -21,7 +21,7 @@ public class KoyuMenu : Panel
         Dock = DockStyle.Left;
         Width = Gorunum.O(232);
         BackColor = Zemin;
-        _daralt = new MenuOgesi("Menüyü daralt", "cikis") { Dock = DockStyle.Bottom, Height = Gorunum.O(46) };
+        _daralt = new MenuOgesi("Menüyü daralt", "cikis") { Dock = DockStyle.Bottom, Height = Gorunum.O(36) };
         _daralt.Click += (_, _) => Daralt();
         // Liste kırpma panelinden biraz geniş tutulur: çirkin kaydırma çubuğu görünmez, tekerlek yine kaydırır
         _kirpma.Controls.Add(_liste);
@@ -31,11 +31,11 @@ public class KoyuMenu : Panel
         Controls.Add(_marka);
     }
 
-    public void Grup(string baslik) => _liste.Controls.Add(new GrupBasligi(baslik) { Width = Width, Height = Gorunum.O(26), Margin = Padding.Empty });
+    public void Grup(string baslik) => _liste.Controls.Add(new GrupBasligi(baslik) { Width = Width, Height = Gorunum.O(22), Margin = Padding.Empty });
 
     public void Ekle(string anahtar, string baslik, string ikon)
     {
-        var oge = new MenuOgesi(baslik, ikon) { Width = Width, Height = Gorunum.O(36), Margin = Padding.Empty };
+        var oge = new MenuOgesi(baslik, ikon) { Width = Width, Height = Gorunum.O(31), Margin = Padding.Empty };
         oge.Click += (_, _) => Secildi?.Invoke(this, anahtar);
         _ogeler[anahtar] = oge;
         _liste.Controls.Add(oge);

@@ -10,7 +10,9 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - Asistan: `YerelAsistan` / `GeminiAsistan` (`GEMINI_API_KEY` ortam değişkeni, isteğe bağlı `GEMINI_MODEL`). Anahtar Git'e girmez.
 - Bu PC'de örnek veritabanı adı `depoiplik`.
 - El terminali akışları `Business/Terminal` (`TerminalAkisi` soyut sınıfı); kart ekranları `KartSayfasi` soyut sınıfından türer.
-- Henüz yok: harita, rota simülasyonu, paketleme kontrolü, ikmal görevi, dalga toplama, ML.NET (tahminde Holt-Winters var).
+- Toplama rotası/dalga: `Business/Simulasyon` (`IToplamaRotasi` stratejileri). Paketleme: `Siparisler/PaketlemeServisi`; ikmal: `Stok/IkmalServisi`. Harita konumları benzetimdir (GPS yok).
+- Gömülü HTML sayfaları (3D, harita) `Ortak/WebSayfa` ile sanal adresten açılır (OpenStreetMap kaynak adresi ister).
+- Henüz yok: stok rezervasyonu, ML.NET (tahminde Holt-Winters var), cross-docking.
 
 ## Teknoloji
 - C# · .NET 8 · WinForms + DevExpress 26.1.6 (nuget.org paketleri, kurulum gerekmez)

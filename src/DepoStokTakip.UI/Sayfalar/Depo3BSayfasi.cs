@@ -1,4 +1,3 @@
-using System.Text.Json;
 using DepoStokTakip.Business.Lokasyon;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.UI.Ortak;
@@ -39,17 +38,8 @@ public class Depo3BSayfasi : Sayfa
             var gozler = await new Depo3BServisi(db).GozlerAsync();
             _ozet.Text = $"{gozler.Count} göz · {gozler.Count(g => g.Icerik.Count > 0)} dolu · bir göze tıklayınca içeriği görünür";
 
-            // Varsayılan JSON kodlayıcı < > & karakterlerini kaçırdığı için script içine güvenle gömülür
-            var json = JsonSerializer.Serialize(gozler, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-            await using var akis = typeof(Depo3BSayfasi).Assembly.GetManifestResourceStream("Web.depo3b.html")!;
-            var html = (await new StreamReader(akis).ReadToEndAsync()).Replace("/*VERI*/[]", json)
-                .Replace("/*ARA*/\"\"", JsonSerializer.Serialize(AramaIstegi ?? ""));
+            await WebSayfa.GosterAsync(_web, "Web.depo3b.html", gozler, AramaIstegi ?? "");
             AramaIstegi = null;
-
-            var veriKlasoru = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
-            if (_web.CoreWebView2 is null)
-                await _web.EnsureCoreWebView2Async(await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, veriKlasoru));
-            _web.CoreWebView2!.NavigateToString(html);
         }
         catch (Exception ex) { _ozet.Text = "3D görünüm açılamadı: " + ex.GetBaseException().Message; }
     }

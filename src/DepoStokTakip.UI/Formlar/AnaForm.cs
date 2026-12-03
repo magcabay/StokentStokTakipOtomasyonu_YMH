@@ -76,7 +76,9 @@ public class AnaForm : FluentDesignForm
         Ekle("stok", "Stok", Gorunum.Ikonlar.Stok, () => new StokSayfasi());
         Ekle("giris", "Mal kabul", Gorunum.Ikonlar.Giris, () => new MalKabulSayfasi());
         Ekle("cikis", "Sipariş ve toplama", Gorunum.Ikonlar.Cikis, () => new SiparisSayfasi());
+        Ekle("paket", "Paketleme ve ikmal", Gorunum.Ikonlar.Stok, () => new PaketlemeSayfasi());
         Ekle("sevkiyat", "Sevkiyatlar", Gorunum.Ikonlar.Sevkiyat, () => new SevkiyatSayfasi());
+        Ekle("harita", "Harita", Gorunum.Ikonlar.Ucak, () => new HaritaSayfasi());
         Ekle("sayim", "Sayım, iade, fire", Gorunum.Ikonlar.Uyari, () => new SayimSayfasi());
         Ekle("rampa", "Rampa takvimi", Gorunum.Ikonlar.Sevkiyat, () => new RampaSayfasi());
         Ekle("terminal", "El terminali", Gorunum.Ikonlar.Barkod, () => new TerminalSayfasi());
@@ -87,6 +89,7 @@ public class AnaForm : FluentDesignForm
             Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new TahminSayfasi());
             Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new RaporSayfasi());
         }
+        Ekle("rota", "Toplama rotası", Gorunum.Ikonlar.Tahmin, () => new RotaSayfasi());
         Ekle("asistan", "Asistan", Gorunum.Ikonlar.Asistan, () => new AsistanSayfasi());
         Grup("SİSTEM");
         if (Oturum.Kullanici?.Rol != KullaniciRolu.Operator)

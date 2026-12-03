@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html,body{margin:0;height:100%;font-family:"Segoe UI",sans-serif}
+  #duzen{display:flex;height:100%} #yan{width:300px;overflow:auto;border-right:1px solid #e5e7eb;background:#fff} #harita{flex:1;background:#dbeafe}
+  .satir{padding:11px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:13px} .satir:hover{background:#eff6ff}
+  .satir b{display:block;font-size:14px} .satir small{color:#6b7280} .gec{color:#dc2626;font-weight:600}
+  .arac{font-size:20px;background:#fff;border:2px solid #2563eb;border-radius:50%;width:34px!important;height:34px!important;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0003}
+  .arac.giden{border-color:#f58e28} .arac.gec{border-color:#dc2626}
+  #hata{display:none;padding:30px;text-align:center}
+</style>
+</head>
+<body>
+<div id="hata">Harita yüklenemedi. İnternet bağlantısını kontrol edip Yenile'ye basın.</div>
+<div id="duzen"><div id="yan"></div><div id="harita"></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const veri = /*VERI*/[];
+if(!window.L) document.getElementById('hata').style.display='block';
+else {
+  const h=L.map('harita').setView([39,33],5);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap katkıda bulunanlar'}).addTo(h);
+  const depo=[40.26,29.02]; L.circleMarker(depo,{radius:9,color:'#111827',fillColor:'#facc15',fillOpacity:1}).addTo(h).bindTooltip('Yumak İplik Bursa Deposu');
+  const simge={tir:'🚚',gemi:'🚢',ucak:'✈️'}, sinir=[depo], yan=document.getElementById('yan');
+  for(const s of veri){
+    const renk=s.gecikmeli?'#dc2626':s.gelen?'#2563eb':'#f58e28';
+    // Gemi rotası Süveyş üzerinden geçer; diğerleri doğrudan çizilir
+    const yol=s.tur==='gemi'?[s.cikis,[20,62],[12.6,43.4],[29.9,32.5],[34,27],[38.5,25.5],s.varis]:[s.cikis,s.varis];
+    L.polyline(yol,{color:renk,weight:3,dashArray:'6 6',opacity:.7}).addTo(h);
+    const boy=yol.slice(1).map((p,i)=>Math.hypot(p[0]-yol[i][0],p[1]-yol[i][1])); let kalan=boy.reduce((a,b)=>a+b,0)*s.ilerleme, k=yol[0];
+    for(let i=0;i<boy.length;i++){ const o=boy[i]?Math.min(1,kalan/boy[i]):1; k=[yol[i][0]+(yol[i+1][0]-yol[i][0])*o,yol[i][1]+(yol[i+1][1]-yol[i][1])*o]; kalan-=boy[i]; if(kalan<=0) break; }
+    const m=L.marker(k,{icon:L.divIcon({className:'arac'+(s.gelen?'':' giden')+(s.gecikmeli?' gec':''),html:simge[s.tur]})}).addTo(h);
+    const metin=document.createElement('div'); metin.textContent=`${s.no} · ${s.firma} · ${s.arac} · varış ${s.eta}`; m.bindPopup(metin); sinir.push(...yol);
+    const d=document.createElement('div'); d.className='satir';
+    const b=document.createElement('b'); b.textContent=`${simge[s.tur]} ${s.no} · %${Math.round(s.ilerleme*100)}`;
+    const f=document.createElement('small'); f.textContent=`${s.firma} · varış ${s.eta}`; d.append(b,f);
+    if(s.gecikmeli){ const g=document.createElement('div'); g.className='gec'; g.textContent='Gecikmeli'; d.append(g); }
+    d.onclick=()=>{ h.flyTo(m.getLatLng(),7); m.openPopup(); }; yan.append(d);
+  }
+  if(sinir.length>1) h.fitBounds(sinir,{padding:[30,30]});
+}
+</script>
+</body>
+</html>
