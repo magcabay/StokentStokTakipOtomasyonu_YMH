@@ -17,7 +17,9 @@ public static class DbBaglanti
 
     public static string BaglantiCumlesi()
     {
-        var ortam = Environment.GetEnvironmentVariable(OrtamDegiskeni);
+        // Uygulamayı başlatan program eski bir ortamla açılmışsa değişken süreçte görünmez; kullanıcı ayarından da okunur
+        var ortam = Environment.GetEnvironmentVariable(OrtamDegiskeni)
+                    ?? Environment.GetEnvironmentVariable(OrtamDegiskeni, EnvironmentVariableTarget.User);
         if (!string.IsNullOrWhiteSpace(ortam)) return ortam.Trim();
 
         var dosya = Path.Combine(AppContext.BaseDirectory, DosyaAdi);
