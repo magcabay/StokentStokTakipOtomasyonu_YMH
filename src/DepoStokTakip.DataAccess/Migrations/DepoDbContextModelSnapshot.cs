@@ -98,6 +98,12 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.Property<bool>("AktifMi")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("Birim")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DepoId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("GuncellemeTarihi")
                         .HasColumnType("timestamp with time zone");
 
@@ -192,6 +198,9 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.Property<string>("CikisNoktasi")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int?>("DepoId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Durum")
                         .HasColumnType("integer");
@@ -423,12 +432,33 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.Property<bool>("AktifMi")
                         .HasColumnType("boolean");
 
+                    b.Property<double>("Boylam")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("CografiBolge")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("DepoTuru")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Enlem")
+                        .HasColumnType("double precision");
+
                     b.Property<decimal>("GenislikM")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
 
+                    b.Property<string>("GozOnEki")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("GuncellemeTarihi")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Il")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("Kod")
                         .IsRequired()
@@ -447,6 +477,10 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .IsUnique();
 
                     b.ToTable("DepoBinalari");
+
+                    b.HasDiscriminator<int>("DepoTuru");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.Goz", b =>
@@ -660,6 +694,9 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.Property<int?>("BolgeId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("DepoId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Durum")
                         .HasColumnType("integer");
 
@@ -751,6 +788,9 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<int>("CariId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DepoId")
                         .HasColumnType("integer");
 
                     b.Property<int>("Durum")
@@ -850,6 +890,9 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.Property<string>("BelgeNo")
                         .HasColumnType("text");
 
+                    b.Property<int?>("DepoId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("GuncellemeTarihi")
                         .HasColumnType("timestamp with time zone");
 
@@ -888,6 +931,8 @@ namespace DepoStokTakip.DataAccess.Migrations
 
                     b.HasIndex("HareketNo")
                         .IsUnique();
+
+                    b.HasIndex("DepoId", "Tarih");
 
                     b.HasIndex("UrunId", "Tarih");
 
@@ -982,6 +1027,8 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GozId");
 
                     b.HasIndex("SiparisId");
 
@@ -1224,6 +1271,34 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .HasColumnType("text");
 
                     b.HasDiscriminator().HasValue(3);
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.AnaDagitimMerkezi", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Lokasyon.DepoBinasi");
+
+                    b.HasDiscriminator().HasValue(1);
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.BolgeDeposu", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Lokasyon.DepoBinasi");
+
+                    b.HasDiscriminator().HasValue(2);
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.FabrikaDeposu", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Lokasyon.DepoBinasi");
+
+                    b.HasDiscriminator().HasValue(3);
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.LimanAntreposu", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Lokasyon.DepoBinasi");
+
+                    b.HasDiscriminator().HasValue(4);
                 });
 
             modelBuilder.Entity("DepoStokTakip.Entities.Siparisler.SatinAlmaSiparisi", b =>
@@ -1608,11 +1683,19 @@ namespace DepoStokTakip.DataAccess.Migrations
 
             modelBuilder.Entity("DepoStokTakip.Entities.Stok.StokRezervasyonu", b =>
                 {
+                    b.HasOne("DepoStokTakip.Entities.Lokasyon.Goz", "Goz")
+                        .WithMany()
+                        .HasForeignKey("GozId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("DepoStokTakip.Entities.Urunler.Urun", "Urun")
                         .WithMany()
                         .HasForeignKey("UrunId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Goz");
 
                     b.Navigation("Urun");
                 });

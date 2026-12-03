@@ -50,6 +50,7 @@ if (await db.Kullanicilar.AnyAsync())
     await OrnekToplamaEkleAsync(db);
     await OrnekIkmalEkleAsync(db);
     await OrnekAsnEkleAsync(db);
+    await SirketVerisi.EkleAsync(db);
     Console.WriteLine("Veri zaten var, örnek veri eklenmedi. Baştan kurmak için: -- --sifirla");
     return;
 }
@@ -64,7 +65,7 @@ await giris.KullaniciOlusturAsync("sorumlu", "Depo Sorumlusu", "sorumlu123", Kul
 await giris.KullaniciOlusturAsync("operator", "Depo Operatörü", "operator123", KullaniciRolu.Operator);
 
 // ---------- Depo yerleşimi ----------
-var bina = new DepoBinasi { Kod = "BRS1", Ad = DepoStokTakip.Business.Ortak.Firma.KisaAd + " Bursa Deposu", Adres = DepoStokTakip.Business.Ortak.Firma.Adres, GenislikM = 60, UzunlukM = 40 };
+var bina = new AnaDagitimMerkezi { Kod = "BRS1", Ad = DepoStokTakip.Business.Ortak.Firma.KisaAd + " Bursa Deposu", Adres = DepoStokTakip.Business.Ortak.Firma.Adres, GenislikM = 60, UzunlukM = 40 };
 var normal = new Bolge { DepoBinasi = bina, Kod = "N", Ad = "İplik Stok Alanı", Tip = BolgeTipi.Normal };
 var kabul = new Bolge { DepoBinasi = bina, Kod = "K", Ad = "Mal Kabul ve Kondisyon", Tip = BolgeTipi.MalKabul };
 var iade = new Bolge { DepoBinasi = bina, Kod = "I", Ad = "İade / 2. Kalite", Tip = BolgeTipi.Iade };
@@ -362,6 +363,7 @@ await OrnekSiparisleriEkleAsync(db);
 await OrnekToplamaEkleAsync(db);
 await OrnekIkmalEkleAsync(db);
 await OrnekAsnEkleAsync(db);
+await SirketVerisi.EkleAsync(db);
 Console.WriteLine("Kurulum tamam.");
 
 // Paketleme ekranı boş açılmasın diye en düşük öncelikli örnek sipariş toplanmış hale getirilir

@@ -34,7 +34,8 @@ public class HaritaSayfasi : Sayfa
             await using var db = DbBaglanti.Olustur();
             var sevkler = await new HaritaServisi(db).ListeAsync();
             _ozet.Text = $"{sevkler.Count} açık sevkiyat · konumlar çıkış ve tahmini varış zamanından hesaplanan benzetimdir (GPS değil)";
-            await WebSayfa.GosterAsync(_web, "Web.harita.html", sevkler);
+            await WebSayfa.GosterAsync(_web, "Web.harita.html", sevkler, depolar:
+                Oturum.Depolar.Select(d => new { d.Ad, Konum = new[] { d.Enlem, d.Boylam }, Secili = d.Id == Oturum.Depo?.Id }));
         }
         catch (Exception ex) { _ozet.Text = "Harita açılamadı: " + ex.GetBaseException().Message; }
     }

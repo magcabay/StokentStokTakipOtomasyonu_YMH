@@ -157,7 +157,7 @@ public class SevkiyatSayfasi : Sayfa
             var yon = Giris.Liste(new[] { new Secenek(SevkiyatYonu.Gelen, "Gelen (tedarikçiden, ASN)"), new Secenek(SevkiyatYonu.Giden, "Giden (müşteriye)") });
             var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().ToListAsync()).Select(a => new Secenek(a.Id, $"{(a.Tur == TasimaTuru.Tir ? "Tır" : a.Tur == TasimaTuru.Gemi ? "Gemi" : "Uçak")} · {a.Tanim} · {a.TasiyiciFirma}")));
             var cari = Giris.Liste((await db.Cariler.AsNoTracking().Where(c => c.AktifMi).OrderBy(c => c.Unvan).ToListAsync()).Select(c => new Secenek(c.Id, c.Unvan)));
-            var nereden = Giris.Metin("şehir / liman"); var nereye = Giris.Metin(); nereye.Text = "Bursa";
+            var nereden = Giris.Metin("şehir / liman"); var nereye = Giris.Metin(); nereye.Text = Oturum.Depo?.Il ?? "Bursa";
             var km = Giris.Sayi(40_000);
             var tarih = new DateEdit { EditValue = DateTime.Now.AddDays(1) };
             var asn = Giris.Metin("e-irsaliye / ASN numarası");

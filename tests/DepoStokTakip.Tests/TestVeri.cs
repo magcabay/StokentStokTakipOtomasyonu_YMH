@@ -24,7 +24,7 @@ public sealed class TestVeri : IDisposable
         Db = new DepoDbContext(new DbContextOptionsBuilder<DepoDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
-        var bina = new DepoBinasi { Kod = "T", Ad = "Test" };
+        var bina = new BolgeDeposu { Kod = "T", Ad = "Test" };
         var normal = new Bolge { DepoBinasi = bina, Kod = "N", Ad = "Normal", Tip = BolgeTipi.Normal };
         var soguk = new Bolge { DepoBinasi = bina, Kod = "S", Ad = "Soğuk", Tip = BolgeTipi.Soguk };
         normal.Raflar.AddRange(DepoYerlesimOlusturucu.RaflariOlustur(normal, new(["A"], 2, 2, 2)));

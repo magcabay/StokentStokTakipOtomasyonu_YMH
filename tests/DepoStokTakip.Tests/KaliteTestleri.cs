@@ -15,7 +15,7 @@ public class KaliteTestleri
         using var v = new TestVeri();
         var bina = v.NormalGozler[0];
         var iade = new Goz { Kod = "I-01-1-1", Barkod = "GI", KapasiteDm3 = 1000,
-            Raf = new Raf { Koridor = "I", RafNo = 1, Bolge = new Bolge { Kod = "I", Ad = "İade", Tip = BolgeTipi.Iade, DepoBinasi = new DepoBinasi { Kod = "T2", Ad = "T2" } } } };
+            Raf = new Raf { Koridor = "I", RafNo = 1, Bolge = new Bolge { Kod = "I", Ad = "İade", Tip = BolgeTipi.Iade, DepoBinasi = new BolgeDeposu { Kod = "T2", Ad = "T2" } } } };
         var iplik = new IplikUrunu { Sku = "IP", Barkod = "99", Ad = "Ne 30/1", Numara = "30/1", Kategori = v.Vida.Kategori!, EnCm = 5, BoyCm = 5, YukseklikCm = 5 };
         v.Db.AddRange(iade, iplik);
         await v.Db.SaveChangesAsync();

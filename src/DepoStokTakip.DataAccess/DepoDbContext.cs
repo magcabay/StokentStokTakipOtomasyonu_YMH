@@ -13,6 +13,29 @@ namespace DepoStokTakip.DataAccess;
 
 public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(options)
 {
+    /// <summary>Seçili depo. Boşsa süzme yapılmaz (genel merkez özetleri, kurulum aracı, testler).</summary>
+    public int? AktifDepoId { get; set; }
+
+    public override Task<int> SaveChangesAsync(bool basaridaOnayla, CancellationToken ct = default)
+    {
+        DepoDamgala();
+        return base.SaveChangesAsync(basaridaOnayla, ct);
+    }
+
+    public override int SaveChanges(bool basaridaOnayla)
+    {
+        DepoDamgala();
+        return base.SaveChanges(basaridaOnayla);
+    }
+
+    /// <summary>Yeni hareket, sipariş, sevkiyat ve sayımlar seçili depoya yazılır.</summary>
+    private void DepoDamgala()
+    {
+        if (AktifDepoId is null) return;
+        foreach (var k in ChangeTracker.Entries<IDepoBagli>().Where(k => k.State == EntityState.Added && k.Entity.DepoId is null))
+            k.Entity.DepoId = AktifDepoId;
+    }
+
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
     public DbSet<IslemLogu> IslemLoglari => Set<IslemLogu>();
 
@@ -88,7 +111,15 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         });
 
         // ---------- Lokasyon ----------
-        b.Entity<DepoBinasi>(e => e.HasIndex(x => x.Kod).IsUnique());
+        b.Entity<DepoBinasi>(e =>
+        {
+            e.HasDiscriminator<int>("DepoTuru")
+             .HasValue<AnaDagitimMerkezi>(1)
+             .HasValue<BolgeDeposu>(2)
+             .HasValue<FabrikaDeposu>(3)
+             .HasValue<LimanAntreposu>(4);
+            e.HasIndex(x => x.Kod).IsUnique();
+        });
         b.Entity<Bolge>(e =>
         {
             e.HasIndex(x => new { x.DepoBinasiId, x.Kod }).IsUnique();
@@ -138,6 +169,7 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         b.Entity<StokRezervasyonu>(e =>
         {
             e.HasIndex(x => x.SiparisId);
+            e.HasOne(x => x.Goz).WithMany().HasForeignKey(x => x.GozId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Urun).WithMany().HasForeignKey(x => x.UrunId).OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -231,5 +263,25 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         // Tüm varlıklarda pasif/aktif bayrağı (private set) eşlensin
         foreach (var tip in b.Model.GetEntityTypes().Where(t => typeof(BaseEntity).IsAssignableFrom(t.ClrType) && t.BaseType == null))
             b.Entity(tip.ClrType).Property(nameof(BaseEntity.AktifMi));
+
+        DepoSuzgecleri(b);
+    }
+
+    /// <summary>Aktif depo seçiliyken her ekran yalnız o deponun verisini görür; servislerin bunu bilmesi gerekmez.</summary>
+    private void DepoSuzgecleri(ModelBuilder b)
+    {
+        b.Entity<Bolge>().HasQueryFilter(x => AktifDepoId == null || x.DepoBinasiId == AktifDepoId);
+        b.Entity<Rampa>().HasQueryFilter(x => AktifDepoId == null || x.DepoBinasiId == AktifDepoId);
+        b.Entity<Raf>().HasQueryFilter(x => AktifDepoId == null || x.Bolge!.DepoBinasiId == AktifDepoId);
+        b.Entity<Goz>().HasQueryFilter(x => AktifDepoId == null || x.Raf!.Bolge!.DepoBinasiId == AktifDepoId);
+        b.Entity<StokKaydi>().HasQueryFilter(x => AktifDepoId == null || x.Goz!.Raf!.Bolge!.DepoBinasiId == AktifDepoId);
+        b.Entity<StokRezervasyonu>().HasQueryFilter(x => AktifDepoId == null || x.Goz!.Raf!.Bolge!.DepoBinasiId == AktifDepoId);
+        b.Entity<RampaRandevusu>().HasQueryFilter(x => AktifDepoId == null || x.Rampa!.DepoBinasiId == AktifDepoId);
+        b.Entity<StokHareket>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
+        b.Entity<Siparis>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
+        b.Entity<Sevkiyat>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
+        b.Entity<SayimOturumu>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
+        b.Entity<SayimSatiri>().HasQueryFilter(x => AktifDepoId == null || x.SayimOturumu!.DepoId == AktifDepoId);
+        b.Entity<StokHareket>().HasIndex(x => new { x.DepoId, x.Tarih });
     }
 }

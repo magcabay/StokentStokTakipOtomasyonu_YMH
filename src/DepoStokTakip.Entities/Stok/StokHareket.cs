@@ -16,8 +16,9 @@ public readonly record struct StokEtkisi(int GozId, decimal Degisim);
 /// Servis, türü bilmeden tüm hareketleri aynı şekilde uygular.
 /// Hareketler değiştirilmez/silinmez; hata olursa ters hareket yapılır.
 /// </summary>
-public abstract class StokHareket : BaseEntity
+public abstract class StokHareket : BaseEntity, IDepoBagli
 {
+    public int? DepoId { get; set; }
     public string HareketNo { get; set; } = "";
     public DateTime Tarih { get; set; } = DateTime.UtcNow;
 

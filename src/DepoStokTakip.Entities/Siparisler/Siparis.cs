@@ -9,8 +9,9 @@ public enum SiparisDurumu { Taslak = 1, Onaylandi = 2, KismenKarsilandi = 3, Tam
 public enum SiparisOnceligi { Dusuk = 1, Normal = 2, Yuksek = 3, Acil = 4 }
 
 /// <summary>Satın alma ve satış siparişlerinin ortak tabanı.</summary>
-public abstract class Siparis : BaseEntity
+public abstract class Siparis : BaseEntity, IDepoBagli
 {
+    public int? DepoId { get; set; }
     public string SiparisNo { get; set; } = "";
     public DateTime Tarih { get; set; } = DateTime.UtcNow;
     public DateTime? IstenenTarih { get; set; }

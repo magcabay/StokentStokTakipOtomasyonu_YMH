@@ -30,7 +30,7 @@ public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
     {
         if (!await db.Musteriler.AnyAsync(m => m.Id == musteriId, ct)) return Sonuc.Hata("Müşteri seçin.");
         if (kalemler.Count == 0 || kalemler.Any(k => k.Kg <= 0)) return Sonuc.Hata("En az bir kalem ve pozitif miktar gerekli.");
-        var sira = await db.Siparisler.CountAsync(ct) + 1;
+        var sira = await db.Siparisler.IgnoreQueryFilters().CountAsync(ct) + 1;   // numara şirket genelinde tekil
         while (await db.Siparisler.AnyAsync(x => x.SiparisNo == $"SS-{sira:0000}", ct)) sira++;
         var siparis = new SatisSiparisi
         {

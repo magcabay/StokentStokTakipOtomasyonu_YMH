@@ -29,6 +29,8 @@ public class AnaForm : FluentDesignForm
     private readonly BarButtonItem _zilButonu = new();
     private readonly DevExpress.XtraBars.Alerter.AlertControl _bildirim = new();
     private readonly BarStaticItem _kullaniciEtiketi = new();
+    private readonly BarEditItem _depoSecici = new();
+    private string? _bekleyenGrup;
     private readonly BarButtonItem _cikisButonu = new();
 
     private readonly Dictionary<string, Func<Sayfa>> _sayfaFabrikalari = new();
@@ -51,6 +53,7 @@ public class AnaForm : FluentDesignForm
         StartPosition = FormStartPosition.CenterScreen;
         KeyPreview = true;
 
+        Oturum.DepolariYukle();
         MenuyuKur();
         UstCubuguKur();
 
@@ -67,7 +70,8 @@ public class AnaForm : FluentDesignForm
 
         DepoStokTakip.Business.Ortak.LogServisi.Oturumdaki = Oturum.Kullanici?.Id;
         DepoStokTakip.Business.Ortak.BildirimMerkezi.Yayinlandi += BildirimGeldi;
-        FormClosed += (_, _) => DepoStokTakip.Business.Ortak.BildirimMerkezi.Yayinlandi -= BildirimGeldi;
+        Oturum.DepoDegisti += DepoDegisti;
+        FormClosed += (_, _) => { DepoStokTakip.Business.Ortak.BildirimMerkezi.Yayinlandi -= BildirimGeldi; Oturum.DepoDegisti -= DepoDegisti; };
         Shown += async (_, _) => { await SayfaGosterAsync("pano"); await ZiliGuncelleAsync(); };
     }
 
@@ -77,6 +81,8 @@ public class AnaForm : FluentDesignForm
         _menu.Secildi += async (_, anahtar) => await SayfaGosterAsync(anahtar);
 
         Ekle("pano", "Pano", Gorunum.Ikonlar.Pano, () => new PanoSayfasi());
+        Ekle("depolar", "Depolar (merkez)", Gorunum.Ikonlar.Logo, () => new DepolarSayfasi());
+        Ekle("personel", "Birimler ve personel", Gorunum.Ikonlar.Kullanici, () => new PersonelSayfasi());
         Ekle("uyari", "Uyarılar ve kayıtlar", Gorunum.Ikonlar.Bildirim, () => new UyariSayfasi());
         Grup("OPERASYON");
         Ekle("stok", "Stok", Gorunum.Ikonlar.Stok, () => new StokSayfasi());
@@ -91,26 +97,23 @@ public class AnaForm : FluentDesignForm
         Ekle("terminal", "El terminali", Gorunum.Ikonlar.Barkod, () => new TerminalSayfasi());
         Grup("ANALİZ");
         Ekle("depo3b", "3D depo", Gorunum.Ikonlar.Depo3B, () => new Depo3BSayfasi());
-        if (Oturum.Kullanici?.Rol != KullaniciRolu.Operator)
-        {
-            Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new TahminSayfasi());
-            Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new RaporSayfasi());
-        }
+        Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new TahminSayfasi());
+        Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new RaporSayfasi());
         Ekle("rota", "Toplama rotası", Gorunum.Ikonlar.Tahmin, () => new RotaSayfasi());
         Ekle("asistan", "Asistan", Gorunum.Ikonlar.Asistan, () => new AsistanSayfasi());
         Grup("SİSTEM");
-        if (Oturum.Kullanici?.Rol != KullaniciRolu.Operator)
-        {
-            Ekle("iplikkart", "İplik kartları", Gorunum.Ikonlar.Stok, () => new IplikKartSayfasi());
-            Ekle("carikart", "Cari kartlar", Gorunum.Ikonlar.Kullanici, () => new CariKartSayfasi());
-        }
+        Ekle("iplikkart", "İplik kartları", Gorunum.Ikonlar.Stok, () => new IplikKartSayfasi());
+        Ekle("carikart", "Cari kartlar", Gorunum.Ikonlar.Kullanici, () => new CariKartSayfasi());
         Ekle("ayarlar", "Ayarlar", Gorunum.Ikonlar.Ayarlar, () => new AyarlarSayfasi());
     }
 
-    private void Grup(string baslik) => _menu.Grup(baslik);
+    /// <summary>Grup başlığı, altında yetkili olunan en az bir ekran varsa yazılır.</summary>
+    private void Grup(string baslik) => _bekleyenGrup = baslik;
 
     private void Ekle(string anahtar, string baslik, string ikon, Func<Sayfa> fabrika)
     {
+        if (!Oturum.Profil.Gorur(anahtar)) return;
+        if (_bekleyenGrup is not null) { _menu.Grup(_bekleyenGrup); _bekleyenGrup = null; }
         _sayfaFabrikalari[anahtar] = fabrika;
         _menu.Ekle(anahtar, baslik, ikon);
     }
@@ -160,12 +163,43 @@ public class AnaForm : FluentDesignForm
         Gorunum.IkonBagla(Gorunum.Ikonlar.Bildirim, svg => _zilButonu.ImageOptions.SvgImage = svg);
         _zilButonu.ImageOptions.SvgImageSize = new Size(18, 18);
         _zilButonu.ItemClick += async (_, _) => await SayfaGosterAsync("uyari");
-        _ustCubuk.Items.AddRange(new BarItem[] { _zilButonu, _arama, _temaButonu, _kullaniciEtiketi, _cikisButonu });
+        DepoSeciciyiKur();
+        _ustCubuk.Items.AddRange(new BarItem[] { _zilButonu, _arama, _depoSecici, _temaButonu, _kullaniciEtiketi, _cikisButonu });
         _ustCubuk.TitleItemLinks.Add(_arama);
+        _ustCubuk.TitleItemLinks.Add(_depoSecici);
         _ustCubuk.TitleItemLinks.Add(_cikisButonu);
         _ustCubuk.TitleItemLinks.Add(_kullaniciEtiketi);
         _ustCubuk.TitleItemLinks.Add(_temaButonu);
         _ustCubuk.TitleItemLinks.Add(_zilButonu);
+    }
+
+    /// <summary>Genel merkez depolar arasında geçer; diğer kullanıcılar yalnız kendi deposunun adını görür.</summary>
+    private void DepoSeciciyiKur()
+    {
+        var liste = new RepositoryItemComboBox { TextEditStyle = TextEditStyles.DisableTextEditor, DropDownRows = 16, AutoHeight = false };
+        _depoSecici.Edit = liste;
+        _depoSecici.EditWidth = 270;
+        _depoSecici.EditHeight = 32;
+        DepoListesiniDoldur();
+        _depoSecici.Enabled = Oturum.Profil.TumDepolar;
+        _depoSecici.EditValueChanged += (_, _) => { if (_depoSecici.EditValue is Secenek { Deger: int id }) Oturum.DepoSec(id); };
+    }
+
+    private void DepoListesiniDoldur()
+    {
+        var liste = (RepositoryItemComboBox)_depoSecici.Edit;
+        liste.Items.Clear();
+        foreach (var d in Oturum.Depolar) liste.Items.Add(new Secenek(d.Id, d.Ad));
+        _depoSecici.EditValue = liste.Items.Cast<Secenek>().FirstOrDefault(s => Equals(s.Deger, Oturum.Depo?.Id));
+    }
+
+    private async void DepoDegisti(object? kaynak, EventArgs e)
+    {
+        DepoListesiniDoldur();
+        // Olayı tetikleyen sayfa yeniden kurulacağı için işi olay döngüsüne bırakırız
+        await Task.Yield();
+        await SayfalariYenidenKurAsync();
+        await ZiliGuncelleAsync();
     }
 
     private void TemaButonunuGuncelle()

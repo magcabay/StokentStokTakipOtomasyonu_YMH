@@ -31,11 +31,11 @@ public class KoyuMenu : Panel
         Controls.Add(_marka);
     }
 
-    public void Grup(string baslik) => _liste.Controls.Add(new GrupBasligi(baslik) { Width = Width, Height = Gorunum.O(22), Margin = Padding.Empty });
+    public void Grup(string baslik) => _liste.Controls.Add(new GrupBasligi(baslik) { Width = Width, Height = Gorunum.O(20), Margin = Padding.Empty });
 
     public void Ekle(string anahtar, string baslik, string ikon)
     {
-        var oge = new MenuOgesi(baslik, ikon) { Width = Width, Height = Gorunum.O(31), Margin = Padding.Empty };
+        var oge = new MenuOgesi(baslik, ikon) { Width = Width, Height = Gorunum.O(27), Margin = Padding.Empty };
         oge.Click += (_, _) => Secildi?.Invoke(this, anahtar);
         _ogeler[anahtar] = oge;
         _liste.Controls.Add(oge);
@@ -93,7 +93,7 @@ public class KoyuMenu : Panel
         {
             e.Graphics.Clear(Zemin);
             if (Width > Gorunum.O(100))
-                Yaz(e.Graphics, metin, Yazi, Color.FromArgb(120, 130, 148), new Rectangle(Gorunum.O(22), Gorunum.O(6), Width - Gorunum.O(24), Height - Gorunum.O(6)));
+                Yaz(e.Graphics, metin, Yazi, Color.FromArgb(120, 130, 148), new Rectangle(Gorunum.O(22), Gorunum.O(4), Width - Gorunum.O(24), Height - Gorunum.O(4)));
         }
     }
 

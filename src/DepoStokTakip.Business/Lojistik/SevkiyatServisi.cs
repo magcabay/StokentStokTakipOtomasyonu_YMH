@@ -66,7 +66,8 @@ public class SevkiyatServisi(DepoDbContext db)
         var cikislar = await db.StokHareketleri.OfType<CikisHareketi>().Where(h => h.SiparisId == siparis.Id).ToListAsync(ct);
         if (cikislar.Count == 0) return Sonuc.Hata("Sipariş henüz toplanmadı.");
         var kalemler = cikislar.GroupBy(h => h.UrunId).Select(g => (g.Key, g.Sum(h => h.Miktar))).ToList();
-        return await OlusturAsync(new YeniSevkiyat(SevkiyatYonu.Giden, aracId, siparis.CariId, Firma.Ad, varis, km, cikisZamani, null, not, kalemler), ct);
+        var cikisYeri = await db.DepoBinalari.Where(d => d.Id == db.AktifDepoId).Select(d => d.Ad).FirstOrDefaultAsync(ct) ?? Firma.Ad;
+        return await OlusturAsync(new YeniSevkiyat(SevkiyatYonu.Giden, aracId, siparis.CariId, cikisYeri, varis, km, cikisZamani, null, not, kalemler), ct);
     }
 
     public Task<List<Sevkiyat>> ListeAsync(CancellationToken ct = default) =>

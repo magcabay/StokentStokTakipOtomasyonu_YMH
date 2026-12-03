@@ -35,7 +35,13 @@ public static class DbBaglanti
             .UseNpgsql(baglanti ?? BaglantiCumlesi())
             .Options;
 
-    public static DepoDbContext Olustur(string? baglanti = null) => new(Secenekler(baglanti));
+    /// <summary>Uygulamada seçili depo; oluşturulan her bağlam bununla süzülür.</summary>
+    public static int? AktifDepoId { get; set; }
+
+    public static DepoDbContext Olustur(string? baglanti = null) => new(Secenekler(baglanti)) { AktifDepoId = AktifDepoId };
+
+    /// <summary>Şirket geneli (genel merkez) sorguları için süzgeçsiz bağlam.</summary>
+    public static DepoDbContext TumDepolar() => new(Secenekler());
 }
 
 /// <summary>"dotnet ef migrations" komutlarının DbContext'i oluşturabilmesi için.</summary>

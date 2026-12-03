@@ -26,6 +26,9 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - Dönem sonu raporu: açılış + giriş - çıkış ± fire/iade/sayım farkı = kapanış (kg ve ₺), doğruluk oranı, imzalı tutanak, PDF/Excel; dönem kapatma arşivi
 
 ## Çoklu depo (kullanıcı istedi)
+- [x] 25 depo, depo türleri, depo seçici, yeni depo ekle, birim şefleri/personel, role göre menü ve görevler (3 Ara)
+- [ ] Depolar arası transfer, siparişe depo atama, stok dengeleme; yeni depolara rampa randevusu; veri ölçeği büyütme (şu an ~9 bin göz, ~70 bin hareket)
+- Hedef: büyük şirket ölçeği, onlarca depo ve büyük veri (3-5 değil). Ölçek ve kapsam tartışılıyor.
 - Depo tanımı + yeni depo ekle; bölgeler depoya bağlı; stok/pano/3D'de depo seçimi; depolar arası transfer sevkiyatı
 
 ## Kamera (kullanıcı istedi; Faz 2 sonrası)

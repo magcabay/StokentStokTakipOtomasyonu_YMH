@@ -37,7 +37,11 @@ public class AyarlarSayfasi : Sayfa
             [
                 ("Yeni kullanıcı adı", _kod), ("Ad soyad", _ad), ("Şifre", _sifre), ("Rol", _rol),
                 ("", Arayuz.Birincil(Arayuz.Dugme("Kullanıcı ekle", 200, async (_, _) => await IslemAsync(async db =>
-                    await new GirisServisi(db).KullaniciOlusturAsync(_kod.Text, _ad.Text, _sifre.Text, Giris.Deger<KullaniciRolu>(_rol)))))),
+                    {
+                    var sonuc = await new GirisServisi(db).KullaniciOlusturAsync(_kod.Text, _ad.Text, _sifre.Text, Giris.Deger<KullaniciRolu>(_rol));
+                    if (sonuc is { Basarili: true, Veri: { Rol: not KullaniciRolu.Yonetici } k }) { k.DepoId = Oturum.Depo?.Id; await db.SaveChangesAsync(); }
+                    return sonuc;
+                })))),
                 ("", Arayuz.Dugme("Seçili kullanıcıyı aç / kapat", 200, async (_, _) =>
                 {
                     if (_gorunum!.GetFocusedRow() is Satir s) await IslemAsync(db => new KullaniciServisi(db).AktiflikDegistirAsync(s.Id, Oturum.Kullanici!.Id));
@@ -52,8 +56,7 @@ public class AyarlarSayfasi : Sayfa
 
     private static TextEdit Gizli() { var t = new TextEdit(); t.Properties.UseSystemPasswordChar = true; return t; }
 
-    private static string RolAdi(KullaniciRolu r) => r switch
-    { KullaniciRolu.Yonetici => "Yönetici", KullaniciRolu.DepoSorumlusu => "Depo sorumlusu", _ => "Operatör" };
+    private static string RolAdi(KullaniciRolu r) => YetkiProfili.RolAdi(r);
 
     public override async Task YenileAsync()
     {

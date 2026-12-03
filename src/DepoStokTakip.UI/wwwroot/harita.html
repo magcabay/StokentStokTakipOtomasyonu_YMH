@@ -23,8 +23,9 @@ if(!window.L) document.getElementById('hata').style.display='block';
 else {
   const h=L.map('harita').setView([39,33],5);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap katkıda bulunanlar'}).addTo(h);
-  const depo=[40.26,29.02]; L.circleMarker(depo,{radius:9,color:'#111827',fillColor:'#facc15',fillOpacity:1}).addTo(h).bindTooltip('Yumak İplik Bursa Deposu');
-  const simge={tir:'🚚',gemi:'🚢',ucak:'✈️'}, sinir=[depo], yan=document.getElementById('yan');
+  const depolar = /*DEPOLAR*/[];
+  for(const d of depolar) L.circleMarker(d.konum,{radius:d.secili?10:6,color:'#111827',weight:d.secili?3:1,fillColor:d.secili?'#facc15':'#94a3b8',fillOpacity:1}).addTo(h).bindTooltip(d.ad);
+  const simge={tir:'🚚',gemi:'🚢',ucak:'✈️'}, sinir=depolar.filter(d=>d.secili).map(d=>d.konum), yan=document.getElementById('yan');
   for(const s of veri){
     const renk=s.gecikmeli?'#dc2626':s.gelen?'#2563eb':'#f58e28';
     // Gemi rotası Süveyş üzerinden geçer; diğerleri doğrudan çizilir

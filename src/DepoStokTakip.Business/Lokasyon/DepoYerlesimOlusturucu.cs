@@ -19,7 +19,8 @@ public static class DepoYerlesimOlusturucu
         decimal GozGenislikM = 1.2m,
         decimal KatYukseklikM = 1.5m,
         decimal DerinlikM = 1.0m,
-        int ToplamaKatSayisi = 2);
+        int ToplamaKatSayisi = 2,
+        string GozOnEki = "");
 
     public static List<Raf> RaflariOlustur(Bolge bolge, Ayarlar a)
     {
@@ -48,7 +49,7 @@ public static class DepoYerlesimOlusturucu
                 for (var kat = 1; kat <= a.KatSayisi; kat++)
                 for (var sira = 1; sira <= a.KattakiGozSayisi; sira++)
                 {
-                    var kod = Goz.KodOlustur(raf.Koridor, raf.RafNo, kat, sira);
+                    var kod = a.GozOnEki + Goz.KodOlustur(raf.Koridor, raf.RafNo, kat, sira);
                     raf.Gozler.Add(new Goz
                     {
                         Kat = kat,

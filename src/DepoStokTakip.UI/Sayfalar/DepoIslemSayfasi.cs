@@ -63,7 +63,7 @@ public class DepoIslemSayfasi : Sayfa
                 if (secili.Count > 0) Baski.Etiketler(this, secili.Select(g => new EtiketBilgisi(g.Kod, g.Bolge, g.Tip, g.Barkod)).ToList());
             })
         };
-        if (Oturum.Kullanici?.Rol != KullaniciRolu.Operator)
+        if (Oturum.Profil.PersonelEkler)   // depo yapısını yalnız müdür ve merkez değiştirir
             yapi.Add(Arayuz.Birincil(Arayuz.Dugme("Koridor ekle", 130, async (_, _) => await KoridorAsync())));
         var yapiCubuk = Arayuz.Cubuk(52, yapi.ToArray());
         Sekme(sekmeler, "Depo yapısı", Arayuz.Bolum("Gözler", _gozIzgara), yapiCubuk);

@@ -8,8 +8,9 @@ public enum SayimTipi { Tam = 1, Dongusel = 2 }
 
 public enum SayimDurumu { Acik = 1, Tamamlandi = 2, Iptal = 99 }
 
-public class SayimOturumu : BaseEntity
+public class SayimOturumu : BaseEntity, IDepoBagli
 {
+    public int? DepoId { get; set; }
     public string SayimNo { get; set; } = "";
     public SayimTipi Tip { get; set; } = SayimTipi.Dongusel;
     public SayimDurumu Durum { get; set; } = SayimDurumu.Acik;

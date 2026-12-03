@@ -12,18 +12,30 @@ public enum GozTipi
     Yedek = 2
 }
 
-/// <summary>Bir depo binası.</summary>
-public class DepoBinasi : BaseEntity
+/// <summary>Şirketin bir tesisi. Türleri bundan türer (TPH).</summary>
+public abstract class DepoBinasi : BaseEntity
 {
     public string Kod { get; set; } = "";
     public string Ad { get; set; } = "";
     public string? Adres { get; set; }
+    public string Il { get; set; } = "";
+    public string CografiBolge { get; set; } = "";
+    public double Enlem { get; set; }
+    public double Boylam { get; set; }
+    /// <summary>Göz kodları tüm şirkette tekil olsun diye kodun başına eklenir (ana depoda boş).</summary>
+    public string GozOnEki { get; set; } = "";
     public decimal GenislikM { get; set; }
     public decimal UzunlukM { get; set; }
     public List<Bolge> Bolgeler { get; set; } = new();
     public List<Rampa> Rampalar { get; set; } = new();
+
+    public abstract string TurAdi { get; }
 }
 
+public class AnaDagitimMerkezi : DepoBinasi { public override string TurAdi => "Ana dağıtım merkezi"; }
+public class BolgeDeposu : DepoBinasi { public override string TurAdi => "Bölge deposu"; }
+public class FabrikaDeposu : DepoBinasi { public override string TurAdi => "Fabrika yanı depo"; }
+public class LimanAntreposu : DepoBinasi { public override string TurAdi => "Liman antreposu"; }
 /// <summary>Depo içindeki alan (normal, soğuk, mal kabul...).</summary>
 public class Bolge : BaseEntity
 {

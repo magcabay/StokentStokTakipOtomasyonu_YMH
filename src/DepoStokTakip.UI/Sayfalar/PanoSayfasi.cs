@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using DepoStokTakip.Business.Pano;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.Entities.Lojistik;
@@ -20,7 +21,8 @@ public class PanoSayfasi : Sayfa
     private readonly KartKontrolu _kritikKart = new("Kritik stok", Gorunum.Ikonlar.Uyari, () => Gorunum.Kritik);
     private readonly KartKontrolu _dolulukKart = new("Depo doluluğu", Gorunum.Ikonlar.Depo3B, () => Gorunum.Mor);
     private readonly KartKontrolu _yoldaKart = new("Yoldaki araç", Gorunum.Ikonlar.Sevkiyat, () => Gorunum.GirisRengi);
-    private static bool Yonetici => Oturum.Kullanici?.Rol == Entities.Kullanicilar.KullaniciRolu.Yonetici;
+    private static bool Yonetici => Oturum.Kullanici?.Rol is Entities.Kullanicilar.KullaniciRolu.Yonetici or Entities.Kullanicilar.KullaniciRolu.DepoSorumlusu;
+    private static bool Saha => Oturum.Kullanici?.Rol is Entities.Kullanicilar.KullaniciRolu.Operator or Entities.Kullanicilar.KullaniciRolu.BirimSefi;
     private readonly KartKontrolu _degerKart = Yonetici
         ? new("Stok değeri", Gorunum.Ikonlar.Stok, () => Gorunum.Normal)
         : new("Bekleyen sipariş", Gorunum.Ikonlar.Cikis, () => Gorunum.CikisRengi);
@@ -45,6 +47,24 @@ public class PanoSayfasi : Sayfa
             .Select(g => new Gorev("İkmal", $"{g.Kaynak} → {g.Hedef} · {g.Iplik}", "paket")));
         gorevler.AddRange((await new DepoStokTakip.Business.Stok.AsnKabulServisi(db, stok).BekleyenlerAsync())
             .Select(s => new Gorev("Mal kabul", $"{s.SevkiyatNo} · {s.Cari?.Unvan}", "giris")));
+        gorevler.AddRange((await db.Sevkiyatlar.Include(s => s.Cari)
+                .Where(s => s.Yon == Entities.Lojistik.SevkiyatYonu.Giden && s.Durum != Entities.Lojistik.SevkiyatDurumu.Tamamlandi && s.Durum != Entities.Lojistik.SevkiyatDurumu.Iptal).ToListAsync())
+            .Select(s => new Gorev("Sevkiyat", $"{s.SevkiyatNo} · {s.Cari?.Unvan}", "sevkiyat")));
+        gorevler.AddRange((await db.StokKayitlari.Where(k => k.Miktar > 0 && k.Goz!.Raf!.Bolge!.Tip == Entities.Lokasyon.BolgeTipi.Iade)
+                .Select(k => new { k.Urun!.Ad, k.Goz!.Kod }).ToListAsync())
+            .Select(k => new Gorev("Kalite", $"{k.Kod} · {k.Ad}", "depo")));
+
+        // Herkes yalnız kendi biriminin işini görür; birimi olmayan personel hepsini
+        var tur = Oturum.Kullanici?.Birim switch
+        {
+            Entities.Kullanicilar.Birim.MalKabul => "Mal kabul",
+            Entities.Kullanicilar.Birim.Depolama => "İkmal",
+            Entities.Kullanicilar.Birim.ToplamaPaketleme => "Toplama",
+            Entities.Kullanicilar.Birim.Sevkiyat => "Sevkiyat",
+            Entities.Kullanicilar.Birim.KaliteSayim => "Kalite",
+            _ => null
+        };
+        if (tur is not null) gorevler = gorevler.Where(g => g.Tur == tur).ToList();
         _gorevIzgara.DataSource = gorevler;
         Arayuz.Sutunlar(_gorevGorunum, (nameof(Gorev.Tur), "Görev", 120), (nameof(Gorev.Aciklama), "Açıklama", 0));
     }
@@ -101,9 +121,9 @@ public class PanoSayfasi : Sayfa
         grafikler.Controls.Add(_kategoriGrafigi, 1, 0);
 
         Controls.Add(alt);
-        grafikler.Visible = Oturum.Kullanici?.Rol != Entities.Kullanicilar.KullaniciRolu.Operator;   // operatör yalnız işlerini görür
+        grafikler.Visible = !Saha;   // şef ve personel kendi işlerini görür
         Controls.Add(grafikler);
-        if (Oturum.Kullanici?.Rol == Entities.Kullanicilar.KullaniciRolu.Operator)
+        if (Saha)
         {
             _gorevGorunum = IzgaraHazirla(_gorevIzgara);
             _gorevGorunum.DoubleClick += (_, _) => { if (_gorevGorunum.GetFocusedRow() is Gorev g) SayfayaGit(g.Sayfa); };

@@ -91,7 +91,8 @@ public class DepoIslemServisi(DepoDbContext db, StokHareketServisi stok)
         var bolge = await db.Bolgeler.FirstOrDefaultAsync(b => b.Id == bolgeId, ct);
         if (bolge is null) return Sonuc.Hata("Bölge seçin.");
         var enAlt = await db.Raflar.MaxAsync(r => (decimal?)r.KonumY, ct) ?? 0;
-        var raflar = LokasyonOlusturucu.RaflariOlustur(bolge, new([harf], rafSayisi, kat, goz, BaslangicY: enAlt + 5.5m));
+        var onEk = await db.DepoBinalari.Where(d => d.Id == bolge.DepoBinasiId).Select(d => d.GozOnEki).FirstOrDefaultAsync(ct) ?? "";
+        var raflar = LokasyonOlusturucu.RaflariOlustur(bolge, new([harf], rafSayisi, kat, goz, BaslangicY: enAlt + 5.5m, GozOnEki: onEk));
         db.Raflar.AddRange(raflar);
         new LogServisi(db).Ekle(null, "Koridor eklendi", $"{harf} · {raflar.Sum(r => r.Gozler.Count)} göz");
         await db.SaveChangesAsync(ct);

@@ -22,13 +22,14 @@ public static class WebSayfa
 
         """;
 
-    public static async Task GosterAsync<T>(WebView2 web, string kaynak, T veri, string arama = "")
+    public static async Task GosterAsync<T>(WebView2 web, string kaynak, T veri, string arama = "", object? depolar = null)
     {
         // Varsayılan JSON kodlayıcı < > & karakterlerini kaçırdığı için script içine güvenle gömülür
         await using var akis = typeof(WebSayfa).Assembly.GetManifestResourceStream(kaynak)!;
         var html = (await new StreamReader(akis).ReadToEndAsync())
             .Replace("/*VERI*/[]", JsonSerializer.Serialize(veri, Json))
-            .Replace("/*ARA*/\"\"", JsonSerializer.Serialize(arama));
+            .Replace("/*ARA*/\"\"", JsonSerializer.Serialize(arama))
+            .Replace("/*DEPOLAR*/[]", JsonSerializer.Serialize(depolar ?? Array.Empty<object>(), Json));
         if (Gorunum.KoyuMu) html = html.Replace("</style>", KoyuStil + "</style>").Replace("0xe9eef6", "0x202024");
         var klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
         var sayfalar = Path.Combine(klasor, "sayfalar");
