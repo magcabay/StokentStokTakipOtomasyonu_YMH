@@ -33,7 +33,7 @@ public class PaketlemeSayfasi : Sayfa
         var sekmeler = new XtraTabControl { Dock = DockStyle.Fill };
 
         _paket = Arayuz.Izgara(_paketIzgara, "Toplanmış sipariş yok");
-        _siparis.Width = Gorunum.O(300); _barkod.Width = Gorunum.O(280);
+        _siparis.Width = Gorunum.O(230); _barkod.Width = Gorunum.O(200);
         _siparis.Margin = _barkod.Margin = new Padding(0, 4, 8, 0);
         _siparis.SelectedIndexChanged += async (_, _) => await SiparisSecAsync();
         _barkod.KeyDown += (_, e) =>

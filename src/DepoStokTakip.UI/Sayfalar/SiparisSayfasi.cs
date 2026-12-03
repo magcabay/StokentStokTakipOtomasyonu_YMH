@@ -60,7 +60,7 @@ public class SiparisSayfasi : Sayfa
         _onayla.Height = Gorunum.O(42);
         _onayla.Enabled = false;
 
-        var bolme = new SplitContainerControl { Dock = DockStyle.Fill, FixedPanel = SplitFixedPanel.Panel2, SplitterPosition = Gorunum.O(380) };
+        var bolme = new SplitContainerControl { Dock = DockStyle.Fill, FixedPanel = SplitFixedPanel.Panel2, SplitterPosition = Gorunum.O(430) };
         bolme.Panel1.Controls.Add(Arayuz.Bolum("Açık siparişler", _izgara));
         bolme.Panel2.Controls.Add(Arayuz.Bolum("Toplama listesi (göz sırasıyla)", _planIzgara));
         bolme.Panel2.Controls.Add(ust);
@@ -93,7 +93,8 @@ public class SiparisSayfasi : Sayfa
             _izgara.DataSource = satirlar;
             Arayuz.Sutunlar(_gorunum, (nameof(Satir.No), "Sipariş", 85), (nameof(Satir.Musteri), "Müşteri", 0),
                 (nameof(Satir.Oncelik), "Öncelik", 75), (nameof(Satir.Istenen), "İstenen", 90),
-                (nameof(Satir.Kalem), "Kalem", 55), (nameof(Satir.Tutar), "Tutar (₺)", 90));
+                (nameof(Satir.Tutar), "Tutar (₺)", 90));
+            _gorunum.Columns[nameof(Satir.No)].VisibleIndex = 1;   // seçim kutusundan hemen sonra
             await PlanAsync();
         }
         catch (Exception ex) { _ozet.Text = "Veriler yüklenemedi: " + ex.GetBaseException().Message; }
@@ -117,7 +118,7 @@ public class SiparisSayfasi : Sayfa
             {
                 Goz = a.GozKodu, Urun = a.UrunAdi, Lot = a.LotNo, a.Miktar, Ayrim = a.Ayrilmis ? "Ayrıldı" : ""
             }).ToList();
-            Arayuz.Sutunlar(_planGorunum, ("Goz", "Göz", 100), ("Urun", "Ürün", 0), ("Lot", "Lot", 80), ("Miktar", "Kg", 80), ("Ayrim", "Rezerv", 80));
+            Arayuz.Sutunlar(_planGorunum, ("Goz", "Göz", 80), ("Urun", "Ürün", 0), ("Lot", "Lot", 70), ("Miktar", "Kg", 55), ("Ayrim", "Rezerv", 60));
             _uyari.Text = string.Join(Environment.NewLine, plan.Veri.Eksikler.Concat(plan.Veri.Uyarilar));
             _uyari.Appearance.ForeColor = Gorunum.Kritik;
             _onayla.Enabled = plan.Veri.Adimlar.Count > 0;
@@ -173,11 +174,13 @@ public class SiparisSayfasi : Sayfa
             var izgara = new GridControl();
             var v = Arayuz.Izgara(izgara);
             izgara.DataSource = dalga.Veri;
-            Arayuz.Sutunlar(v, (nameof(DalgaSatiri.Goz), "Göz", 100), (nameof(DalgaSatiri.Urun), "İplik", 0),
+            izgara.Load += (_, _) => Arayuz.Sutunlar(v, (nameof(DalgaSatiri.Goz), "Göz", 100), (nameof(DalgaSatiri.Urun), "İplik", 0),
                 (nameof(DalgaSatiri.Lot), "Lot", 90), (nameof(DalgaSatiri.Kg), "Kg", 80), (nameof(DalgaSatiri.Siparis), "Sipariş", 90));
-            Pencere.Goster(this, $"Dalga toplama · {secili.Count} sipariş (stok ayrıldı)", 860, 560, izgara, "Dalgayı onayla",
+            var onaylandi = Pencere.Goster(this, $"Dalga toplama · {secili.Count} sipariş (stok ayrıldı)", 860, 560, izgara, "Dalgayı onayla",
                 () => Servis(db).DalgaOnaylaAsync(secili, Oturum.Kullanici?.Id),
                 Arayuz.Dugme("Dalga listesi yazdır", 170, (_, _) => Baski.Onizle(this, izgara, "Dalga toplama listesi", $"{secili.Count} sipariş", imza: true)));
+            if (!onaylandi && Arayuz.Onay(this, "Dalga onaylanmadı. Siparişler için ayrılan stok serbest bırakılsın mı?"))
+                foreach (var id in secili) await new RezervasyonServisi(db).BirakAsync(id);
             await YenileAsync();
         }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }

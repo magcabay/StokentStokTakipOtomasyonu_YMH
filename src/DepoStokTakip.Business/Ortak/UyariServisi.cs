@@ -45,10 +45,12 @@ public class DoluGozUyarisi : UyariKaynagi
     public override async Task<IEnumerable<Uyari>> UretAsync(DepoDbContext db, DateTime simdi, CancellationToken ct)
     {
         var kayitlar = await db.StokKayitlari.AsNoTracking().Include(s => s.Urun).Include(s => s.Goz).Where(s => s.Miktar > 0).ToListAsync(ct);
-        return kayitlar.GroupBy(s => s.GozId)
-            .Select(g => (Goz: g.First().Goz!, Oran: g.Sum(s => s.Miktar * s.Urun!.HacimDm3) / Math.Max(1, g.First().Goz!.KapasiteDm3)))
-            .Where(x => x.Oran >= 0.95m)
-            .Select(x => new Uyari(UyariSeviyesi.Dikkat, "Dolu göz", $"{x.Goz.Kod}: %{x.Oran * 100:N0} dolu", "depo3b"));
+        var dolu = kayitlar.GroupBy(s => s.GozId)
+            .Where(g => g.Sum(s => s.Miktar * s.Urun!.HacimDm3) >= 0.95m * Math.Max(1, g.First().Goz!.KapasiteDm3))
+            .Select(g => g.First().Goz!.Kod).OrderBy(k => k).ToList();
+        // Onlarca satır diğer uyarıları boğmasın diye tek satırda özetlenir
+        return dolu.Count == 0 ? [] : [new Uyari(UyariSeviyesi.Dikkat, "Dolu göz",
+            $"{dolu.Count} göz dolu (%95+): {string.Join(", ", dolu.Take(8))}{(dolu.Count > 8 ? " …" : "")}", "depo3b")];
     }
 }
 

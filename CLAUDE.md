@@ -12,7 +12,8 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - El terminali akışları `Business/Terminal` (`TerminalAkisi` soyut sınıfı); kart ekranları `KartSayfasi` soyut sınıfından türer.
 - Toplama rotası/dalga: `Business/Simulasyon` (`IToplamaRotasi` stratejileri). Paketleme: `Siparisler/PaketlemeServisi`; ikmal: `Stok/IkmalServisi`. Harita konumları benzetimdir (GPS yok).
 - Gömülü HTML sayfaları (3D, harita) `Ortak/WebSayfa` ile sanal adresten açılır (OpenStreetMap kaynak adresi ister).
-- Henüz yok: stok rezervasyonu, ML.NET (tahminde Holt-Winters var), cross-docking.
+- Stok rezervasyonu `Stok/RezervasyonServisi`; ASN/hasarlı/cross-dock kabul `Stok/AsnKabulServisi`; uyarılar `Ortak/UyariServisi` (`UyariKaynagi` soyut sınıfı).
+- Henüz yok: ML.NET (tahminde Holt-Winters var), aylık/yıllık sayım planı ve dönem sonu raporu. İlerleme: `ILERLEME.md`.
 
 ## Teknoloji
 - C# · .NET 8 · WinForms + DevExpress 26.1.6 (nuget.org paketleri, kurulum gerekmez)

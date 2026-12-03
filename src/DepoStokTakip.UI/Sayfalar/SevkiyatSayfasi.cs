@@ -58,7 +58,7 @@ public class SevkiyatSayfasi : Sayfa
         listeler.Controls.Add(Arayuz.Bolum("Yük", _kalemIzgara), 0, 0);
         listeler.Controls.Add(Arayuz.Bolum("Durum geçmişi", _gecmisIzgara), 0, 1);
 
-        var bolme = new SplitContainerControl { Dock = DockStyle.Fill, FixedPanel = SplitFixedPanel.Panel2, SplitterPosition = Gorunum.O(420) };
+        var bolme = new SplitContainerControl { Dock = DockStyle.Fill, FixedPanel = SplitFixedPanel.Panel2, SplitterPosition = Gorunum.O(380) };
         bolme.Panel1.Controls.Add(Arayuz.Bolum("Sevkiyat listesi", _izgara));
         bolme.Panel2.Controls.Add(listeler);
         bolme.Panel2.Controls.Add(_adimlar);
@@ -91,9 +91,9 @@ public class SevkiyatSayfasi : Sayfa
             Geciken => _satirlar.Where(s => s.Gecikmis).ToList(),
             _ => _satirlar
         };
-        Arayuz.Sutunlar(_gorunum, (nameof(Satir.No), "Sevkiyat", 150), (nameof(Satir.Yon), "Yön", 60),
-            (nameof(Satir.Arac), "Araç", 0), (nameof(Satir.Firma), "Firma", 160),
-            (nameof(Satir.Varis), "Tahmini varış", 120), (nameof(Satir.Durum), "Durum", 140));
+        Arayuz.Sutunlar(_gorunum, (nameof(Satir.No), "Sevkiyat", 85), (nameof(Satir.Yon), "Yön", 45),
+            (nameof(Satir.Arac), "Araç", 90), (nameof(Satir.Firma), "Firma", 0),
+            (nameof(Satir.Varis), "Varış", 80), (nameof(Satir.Durum), "Durum", 115));
         Detay();
     }
 
@@ -120,7 +120,7 @@ public class SevkiyatSayfasi : Sayfa
         {
             Urun = k.Urun?.Ad ?? "", Beklenen = k.BeklenenMiktar, Gelen = k.GelenMiktar, Hasarli = k.HasarliMiktar
         }).ToList();
-        Arayuz.Sutunlar(_kalemGorunum, ("Urun", "Ürün", 0), ("Beklenen", "Beklenen", 80), ("Gelen", "Gelen", 70), ("Hasarli", "Hasarlı", 70));
+        Arayuz.Sutunlar(_kalemGorunum, ("Urun", "Ürün", 0), ("Beklenen", "Beklenen", 70), ("Gelen", "Gelen", 55), ("Hasarli", "Hasarlı", 60));
 
         _gecmisIzgara.DataSource = s.DurumGecmisi.OrderByDescending(d => d.Zaman)
             .Select(d => new { Zaman = Yerel(d.Zaman), Durum = DurumAdi(d.YeniDurum) }).ToList();
@@ -155,7 +155,7 @@ public class SevkiyatSayfasi : Sayfa
         {
             await using var db = DbBaglanti.Olustur();
             var yon = Giris.Liste(new[] { new Secenek(SevkiyatYonu.Gelen, "Gelen (tedarikçiden, ASN)"), new Secenek(SevkiyatYonu.Giden, "Giden (müşteriye)") });
-            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().ToListAsync()).Select(a => new Secenek(a.Id, $"{a.Tur} · {a.Tanim} · {a.TasiyiciFirma}")));
+            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().ToListAsync()).Select(a => new Secenek(a.Id, $"{(a.Tur == TasimaTuru.Tir ? "Tır" : a.Tur == TasimaTuru.Gemi ? "Gemi" : "Uçak")} · {a.Tanim} · {a.TasiyiciFirma}")));
             var cari = Giris.Liste((await db.Cariler.AsNoTracking().Where(c => c.AktifMi).OrderBy(c => c.Unvan).ToListAsync()).Select(c => new Secenek(c.Id, c.Unvan)));
             var nereden = Giris.Metin("şehir / liman"); var nereye = Giris.Metin(); nereye.Text = "Bursa";
             var km = Giris.Sayi(40_000);

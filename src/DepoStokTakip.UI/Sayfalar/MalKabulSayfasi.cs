@@ -49,12 +49,10 @@ public class MalKabulSayfasi : Sayfa
             ("Gelen sevkiyat (ASN)", _sevkiyat), ("İplik barkodu veya kodu", _barkod), ("", _urunBilgi),
             ("Sağlam net ağırlık (kg)", _miktar), ("Hasarlı gelen (kg) → karantina", _hasarli), ("Lot (parti) numarası", _lot),
             ("Son kullanma tarihi", _skt), ("Tedarikçi", _tedarikci), ("Cross-docking: doğrudan siparişe", _crossDock),
-            ("", _kaydet), ("", Arayuz.Dugme("Son palet etiketini yazdır", 200, (_, _) =>
-            {
-                if (_paletler.Count == 0) Arayuz.Hata(this, "Önce bir mal kabul yapın.");
-                else Baski.Etiketler(this, _paletler);
-            })));
+            ("", _kaydet));
 
+        _skt.EditValue = null;
+        _skt.Parent!.Visible = false;   // yalnız son kullanma takibi olan üründe görünür
         _sevkiyat.SelectedIndexChanged += (_, _) => AsnGoster();
         _barkod.KeyDown += async (_, e) =>
         {
@@ -75,9 +73,14 @@ public class MalKabulSayfasi : Sayfa
         var asnBolum = Arayuz.Panel(DockStyle.Top, 280);
         asnBolum.Controls.Add(Arayuz.Bolum("Sevkiyatta beklenen / gelen", _asnIzgara));
         asnBolum.Controls.Add(Arayuz.Cubuk(50,
-            Arayuz.Dugme("Mal kabulü bitir (sevkiyatı kapat)", 270, async (_, _) => await KapatAsync()),
-            Arayuz.Dugme("Fark tutanağı yazdır", 170, (_, _) =>
-                Baski.Onizle(this, _asnIzgara, "Mal kabul fark tutanağı", _sevkiyat.Text, imza: true))));
+            Arayuz.Dugme("Mal kabulü bitir", 150, async (_, _) => await KapatAsync()),
+            Arayuz.Dugme("Fark tutanağı", 130, (_, _) =>
+                Baski.Onizle(this, _asnIzgara, "Mal kabul fark tutanağı", _sevkiyat.Text, imza: true)),
+            Arayuz.Dugme("Palet etiketi", 130, (_, _) =>
+            {
+                if (_paletler.Count == 0) Arayuz.Hata(this, "Önce bir mal kabul yapın.");
+                else Baski.Etiketler(this, _paletler);
+            })));
         var sag = Arayuz.Panel(DockStyle.Fill);
         sag.Controls.Add(Arayuz.Bolum("Bu oturumda yerleştirilenler", _izgara));
         sag.Controls.Add(asnBolum);
@@ -143,7 +146,7 @@ public class MalKabulSayfasi : Sayfa
         _urunBilgi.Text = _urun is IplikUrunu ip ? $"{_urun.Ad} · koli {ip.KoliKg:0.#} kg" : _urun.Ad;
         _urunBilgi.Appearance.ForeColor = Gorunum.Normal;
         _lot.Enabled = _urun.LotTakibi;
-        _skt.Enabled = _urun.SktTakibi;
+        _skt.Parent!.Visible = _urun.SktTakibi;
         _kaydet.Enabled = true;
         _miktar.Focus();
         _miktar.SelectAll();

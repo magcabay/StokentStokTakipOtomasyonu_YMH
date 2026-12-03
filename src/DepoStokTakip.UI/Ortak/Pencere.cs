@@ -59,7 +59,7 @@ public static class Pencere
         var p = Arayuz.Panel(DockStyle.Fill);
         p.Controls.Add(izgara);
         p.Controls.Add(cubuk);
-        Listele();
+        izgara.Load += (_, _) => Listele();   // sütunlar ancak ızgara ekrana gelince ayarlanabiliyor
         return p;
     }
 
