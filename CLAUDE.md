@@ -20,7 +20,7 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - Tema: WXI; açık = "Freshness" (varsayılan), koyu = "Darkness". `Ortak/Gorunum.cs` her şeyi yönetir.
 - İkonlar: `src/DepoStokTakip.UI/Ikonlar/*.svg` (kendi setimiz, gömülü kaynak). `{r}` yer tutucusu tema rengine çevrilir.
   DevExpress.Images paketinde SVG ikon **yok**; `ImageResourceCache` kullanma.
-- Ana pencere: `FluentDesignForm` + hamburger `AccordionControl` + başlık çubuğu (arama Ctrl+K, tema, kullanıcı, çıkış). Ribbon yok.
+- Ana pencere: `FluentDesignForm` + kendi çizdiğimiz koyu sol menü (`Ortak/KoyuMenu.cs`) + başlık çubuğu (arama Ctrl+K, tema, kullanıcı, çıkış). Ribbon yok.
 - Sayfalar `Sayfalar/Sayfa` soyut sınıfından türer.
 
 ## Windows PC'de geliştirme (Claude burada kodu yazıp uygulamayı kendisi çalıştırabilir)

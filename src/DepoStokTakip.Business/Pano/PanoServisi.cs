@@ -13,6 +13,10 @@ public record RampaSatiri(DateTime Baslangic, string RampaKodu, TasimaTuru Tasim
 
 public record TukenmeSatiri(int UrunId, string UrunAdi, decimal Stok, decimal MinStok, decimal GunlukTuketim, int? KalanGun);
 
+public record GunlukHareket(DateOnly Gun, decimal Giris, decimal Cikis);
+
+public record KategoriDegeri(string Kategori, decimal Deger);
+
 /// <summary>Ana ekrandaki kartların ve listelerin verisi.</summary>
 public class PanoServisi(DepoDbContext db)
 {
@@ -82,6 +86,33 @@ public class PanoServisi(DepoDbContext db)
             .ThenBy(s => s.MinStok == 0 ? 1 : s.Stok / s.MinStok)
             .Take(adet)
             .ToList();
+    }
+
+    /// <summary>Son günlerin toplam giriş ve çıkış miktarları (Türkiye gününe göre).</summary>
+    public async Task<List<GunlukHareket>> GunlukHareketlerAsync(int gunSayisi = 14, DateTime? simdi = null, CancellationToken ct = default)
+    {
+        var an = simdi ?? DateTime.UtcNow;
+        var ilkGun = GunAraligi(an).bas.AddDays(-(gunSayisi - 1));
+        var hareketler = await db.StokHareketleri.AsNoTracking().Where(h => h.Tarih >= ilkGun && h.Tarih <= an).ToListAsync(ct);
+        var tz = TurkiyeSaati();
+
+        return Enumerable.Range(0, gunSayisi).Select(i =>
+        {
+            var bas = ilkGun.AddDays(i);
+            var gunluk = hareketler.Where(h => h.Tarih >= bas && h.Tarih < bas.AddDays(1)).ToList();
+            return new GunlukHareket(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(bas, tz)),
+                gunluk.OfType<GirisHareketi>().Sum(h => h.Miktar), gunluk.OfType<CikisHareketi>().Sum(h => h.Miktar));
+        }).ToList();
+    }
+
+    public async Task<List<KategoriDegeri>> KategoriDegerleriAsync(int adet = 5, CancellationToken ct = default)
+    {
+        var kayitlar = await db.StokKayitlari.Where(s => s.Miktar > 0)
+            .Select(s => new { Kategori = s.Urun!.Kategori!.Ad, s.Miktar, s.Urun.BirimFiyat })
+            .ToListAsync(ct);
+        return kayitlar.GroupBy(k => k.Kategori)
+            .Select(g => new KategoriDegeri(g.Key, g.Sum(k => k.Miktar * k.BirimFiyat)))
+            .OrderByDescending(k => k.Deger).Take(adet).ToList();
     }
 
     private record UrunStok(int Id, string Ad, decimal Stok, decimal MinStok, decimal BirimFiyat);

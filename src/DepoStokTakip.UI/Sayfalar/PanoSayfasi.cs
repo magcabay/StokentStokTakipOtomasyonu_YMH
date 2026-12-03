@@ -17,10 +17,12 @@ public class PanoSayfasi : Sayfa
 {
     private readonly LabelControl _selam;
     private readonly LabelControl _ozetCumlesi;
-    private readonly KartKontrolu _kritikKart = new("Kritik stok");
-    private readonly KartKontrolu _dolulukKart = new("Depo doluluğu");
-    private readonly KartKontrolu _yoldaKart = new("Yoldaki araç");
-    private readonly KartKontrolu _degerKart = new("Stok değeri");
+    private readonly KartKontrolu _kritikKart = new("Kritik stok", Gorunum.Ikonlar.Uyari, () => Gorunum.Kritik);
+    private readonly KartKontrolu _dolulukKart = new("Depo doluluğu", Gorunum.Ikonlar.Depo3B, () => Gorunum.Mor);
+    private readonly KartKontrolu _yoldaKart = new("Yoldaki araç", Gorunum.Ikonlar.Sevkiyat, () => Gorunum.GirisRengi);
+    private readonly KartKontrolu _degerKart = new("Stok değeri", Gorunum.Ikonlar.Stok, () => Gorunum.Normal);
+    private readonly HareketGrafigi _hareketGrafigi = new();
+    private readonly KategoriGrafigi _kategoriGrafigi = new();
     private readonly GridControl _rampaIzgara = new();
     private readonly GridView _rampaGorunum;
     private readonly GridControl _tukenmeIzgara = new();
@@ -31,21 +33,19 @@ public class PanoSayfasi : Sayfa
     public PanoSayfasi()
     {
         // ---- Üst: selam + özet cümle + yenile ----
-        var ust = new PanelControl { Dock = DockStyle.Top, Height = 64, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
-        _ozetCumlesi = Etiket("", Gorunum.AltBaslikFont, DXSkinColors.ForeColors.DisabledText);
+        var ust = new Panel { Dock = DockStyle.Top, Height = Gorunum.O(64), BackColor = Color.Transparent };
+        _ozetCumlesi = Etiket("", Gorunum.AltBaslikFont, Gorunum.Ikincil);
         _selam = Etiket("", Gorunum.BaslikFont);
-        var yenile = new SimpleButton { Text = "Yenile", Dock = DockStyle.Right, Width = 96 };
-        yenile.ImageOptions.SvgImage = DevExpress.Images.ImageResourceCache.Default.GetSvgImage("svgimages/dashboards/update.svg");
-        yenile.ImageOptions.SvgImageSize = new Size(16, 16);
+        var yenile = new SimpleButton { Text = "Yenile", Dock = DockStyle.Right, Width = Gorunum.O(96) };
         yenile.Click += async (_, _) => await YenileAsync();
-        var yenileKap = new PanelControl { Dock = DockStyle.Right, Width = 96, Padding = new Padding(0, 14, 0, 14), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
+        var yenileKap = new Panel { Dock = DockStyle.Right, Width = Gorunum.O(96), Padding = new Padding(0, Gorunum.O(14), 0, Gorunum.O(14)), BackColor = Color.Transparent };
         yenileKap.Controls.Add(yenile);
         ust.Controls.Add(_ozetCumlesi);
         ust.Controls.Add(_selam);
         ust.Controls.Add(yenileKap);
 
         // ---- Kartlar ----
-        var kartlar = new TableLayoutPanel { Dock = DockStyle.Top, Height = 118, ColumnCount = 4, RowCount = 1, Padding = new Padding(0, 8, 0, 12) };
+        var kartlar = new TableLayoutPanel { Dock = DockStyle.Top, Height = Gorunum.O(142), ColumnCount = 4, RowCount = 1, Padding = new Padding(0, Gorunum.O(8), 0, Gorunum.O(12)), BackColor = Color.Transparent };
         for (var i = 0; i < 4; i++) kartlar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
         kartlar.Controls.Add(_kritikKart, 0, 0);
         kartlar.Controls.Add(_dolulukKart, 1, 0);
@@ -57,7 +57,7 @@ public class PanoSayfasi : Sayfa
         _dolulukKart.Click += (_, _) => SayfayaGit("depo3b");
 
         // ---- Alt: iki liste yan yana ----
-        var alt = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+        var alt = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Color.Transparent };
         alt.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
         alt.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
         _rampaGorunum = IzgaraHazirla(_rampaIzgara);
@@ -65,59 +65,32 @@ public class PanoSayfasi : Sayfa
         alt.Controls.Add(Bolum("Bugünün rampa takvimi", _rampaIzgara, new Padding(0, 0, 12, 0)), 0, 0);
         alt.Controls.Add(Bolum("Yakında tükenecek", _tukenmeIzgara, new Padding(0)), 1, 0);
 
-        _rampaGorunum.RowCellStyle += (_, e) => SeviyeRengi(e, _rampaGorunum, nameof(RampaGorunumSatiri.Durum));
-        _tukenmeGorunum.RowCellStyle += (_, e) => SeviyeRengi(e, _tukenmeGorunum, nameof(TukenmeGorunumSatiri.Kalan));
+        Arayuz.Rozet(_rampaGorunum, nameof(RampaGorunumSatiri.Durum), s => (s as ISeviyeli)?.Seviye);
+        Arayuz.Rozet(_tukenmeGorunum, nameof(TukenmeGorunumSatiri.Kalan), s => (s as ISeviyeli)?.Seviye);
         _rampaGorunum.DoubleClick += (_, _) => SayfayaGit("sevkiyat");
         _tukenmeGorunum.DoubleClick += (_, _) => SayfayaGit("tahmin");
 
+        var grafikler = new TableLayoutPanel { Dock = DockStyle.Top, Height = Gorunum.O(230), ColumnCount = 2, RowCount = 1, Padding = new Padding(0, 0, 0, Gorunum.O(12)), BackColor = Color.Transparent };
+        grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65));
+        grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
+        _hareketGrafigi.Margin = new Padding(0, 0, Gorunum.O(14), 0);
+        _kategoriGrafigi.Margin = new Padding(0);
+        grafikler.Controls.Add(_hareketGrafigi, 0, 0);
+        grafikler.Controls.Add(_kategoriGrafigi, 1, 0);
+
         Controls.Add(alt);
+        Controls.Add(grafikler);
         Controls.Add(kartlar);
         Controls.Add(ust);
     }
 
-    private static GroupControl Bolum(string baslik, Control icerik, Padding margin)
-    {
-        var g = new GroupControl { Text = baslik, Dock = DockStyle.Fill, Margin = margin };
-        g.AppearanceCaption.Font = Gorunum.BolumBaslikFont;
-        icerik.Dock = DockStyle.Fill;
-        g.Controls.Add(icerik);
-        return g;
-    }
+    private static KartPanel Bolum(string baslik, Control icerik, Padding margin) => new(baslik, icerik) { Margin = margin };
 
     private static GridView IzgaraHazirla(GridControl izgara)
     {
-        var v = new GridView(izgara);
-        izgara.MainView = v;
-        izgara.ViewCollection.Add(v);
-        v.OptionsBehavior.Editable = false;
-        v.OptionsView.ShowGroupPanel = false;
-        v.OptionsView.ShowIndicator = false;
-        v.OptionsView.ShowVerticalLines = DefaultBoolean.False;
-        v.OptionsView.ShowHorizontalLines = DefaultBoolean.True;
-        v.OptionsView.EnableAppearanceEvenRow = false;
-        v.OptionsSelection.EnableAppearanceFocusedCell = false;
-        v.OptionsCustomization.AllowGroup = false;
-        v.OptionsMenu.EnableColumnMenu = false;
-        v.FocusRectStyle = DrawFocusRectStyle.None;
-        v.RowHeight = 34;
-        v.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        return v;
+        return Arayuz.Izgara(izgara, "Kayıt yok");
     }
 
-    private static void SeviyeRengi(RowCellStyleEventArgs e, GridView v, string sutun)
-    {
-        if (e.Column.FieldName != sutun) return;
-        if (v.GetRow(e.RowHandle) is not ISeviyeli satir) return;
-        e.Appearance.ForeColor = satir.Seviye switch
-        {
-            Seviye.Kritik => Gorunum.Kritik,
-            Seviye.Dikkat => Gorunum.Dikkat,
-            Seviye.Yolda => Gorunum.Yolda,
-            Seviye.Normal => Gorunum.Normal,
-            _ => Gorunum.Pasif
-        };
-        e.Appearance.Font = new Font(e.Appearance.Font, FontStyle.Bold);
-    }
 
     public override async Task YenileAsync()
     {
@@ -128,6 +101,9 @@ public class PanoSayfasi : Sayfa
             var ozet = await servis.OzetAsync();
             var rampalar = await servis.BugunkuRampalarAsync();
             var tukenecek = await servis.YakindaTukenecekAsync(8);
+
+            _hareketGrafigi.Ayarla(await servis.GunlukHareketlerAsync());
+            _kategoriGrafigi.Ayarla(await servis.KategoriDegerleriAsync());
 
             var saat = TimeZoneInfo.ConvertTime(DateTime.UtcNow, PanoServisi.TurkiyeSaati()).Hour;
             var selam = saat < 12 ? "Günaydın" : saat < 18 ? "İyi günler" : "İyi akşamlar";
@@ -142,11 +118,11 @@ public class PanoSayfasi : Sayfa
             _degerKart.Ayarla($"₺{ozet.ToplamStokDegeri:N0}", "toplam stok değeri");
 
             _rampaIzgara.DataSource = rampalar.Select(RampaGorunumSatiri.Olustur).ToList();
-            SutunlariAyarla(_rampaGorunum, ("Saat", 60), ("Rampa", 60), ("Arac", 0), ("Durum", 130));
+            SutunlariAyarla(_rampaGorunum, ("Saat", 70), ("Rampa", 75), ("Arac", 0), ("Durum", 140));
             _rampaGorunum.Columns["Arac"].Caption = "Araç";
 
             _tukenmeIzgara.DataSource = tukenecek.Select(TukenmeGorunumSatiri.Olustur).ToList();
-            SutunlariAyarla(_tukenmeGorunum, ("Urun", 0), ("Stok", 70), ("Kalan", 90));
+            SutunlariAyarla(_tukenmeGorunum, ("Urun", 0), ("Stok", 75), ("Kalan", 120));
             _tukenmeGorunum.Columns["Urun"].Caption = "Ürün";
 
             if (rampalar.Count == 0) _rampaGorunum.OptionsView.ShowViewCaption = false;
@@ -168,7 +144,7 @@ public class PanoSayfasi : Sayfa
             var c = v.Columns[ad];
             if (c is null) continue;
             c.VisibleIndex = sira++;
-            if (genislik > 0) { c.Width = genislik; c.OptionsColumn.FixedWidth = true; }
+            if (genislik > 0) { c.Width = Gorunum.O(genislik); c.OptionsColumn.FixedWidth = true; }
         }
     }
 }

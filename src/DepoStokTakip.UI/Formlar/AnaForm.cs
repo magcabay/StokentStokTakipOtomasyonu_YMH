@@ -7,7 +7,6 @@ using DepoStokTakip.UI.Ortak;
 using DepoStokTakip.UI.Sayfalar;
 using DevExpress.XtraBars;
 using DevExpress.XtraBars.FluentDesignSystem;
-using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraEditors.Repository;
@@ -21,7 +20,7 @@ namespace DepoStokTakip.UI.Formlar;
 public class AnaForm : FluentDesignForm
 {
     private readonly FluentDesignFormContainer _icerik = new();
-    private readonly AccordionControl _menu = new();
+    private readonly KoyuMenu _menu = new();
     private readonly FluentDesignFormControl _ustCubuk = new();
     private readonly FluentFormDefaultManager _yonetici;
     private readonly BarEditItem _arama = new();
@@ -32,7 +31,6 @@ public class AnaForm : FluentDesignForm
 
     private readonly Dictionary<string, Func<Sayfa>> _sayfaFabrikalari = new();
     private readonly Dictionary<string, Sayfa> _acikSayfalar = new();
-    private readonly Dictionary<string, AccordionControlElement> _menuElemanlari = new();
     private Sayfa? _aktifSayfa;
 
     public bool CikisYapildi { get; private set; }
@@ -41,7 +39,6 @@ public class AnaForm : FluentDesignForm
     {
         _yonetici = new FluentFormDefaultManager(new Container());
         ((ISupportInitialize)_ustCubuk).BeginInit();
-        ((ISupportInitialize)_menu).BeginInit();
         ((ISupportInitialize)_yonetici).BeginInit();
         SuspendLayout();
 
@@ -60,11 +57,9 @@ public class AnaForm : FluentDesignForm
         Controls.Add(_menu);
         Controls.Add(_ustCubuk);
         ControlContainer = _icerik;
-        NavigationControl = _menu;
         FluentDesignFormControl = _ustCubuk;
 
         ((ISupportInitialize)_yonetici).EndInit();
-        ((ISupportInitialize)_menu).EndInit();
         ((ISupportInitialize)_ustCubuk).EndInit();
         ResumeLayout(false);
 
@@ -74,40 +69,29 @@ public class AnaForm : FluentDesignForm
     // ------------------------------------------------------------------ Menü
     private void MenuyuKur()
     {
-        _menu.Dock = DockStyle.Left;
-        _menu.ViewType = AccordionControlViewType.HamburgerMenu;
-        _menu.Width = 230;
-        _menu.ElementClick += async (_, e) =>
-        {
-            if (e.Element.Tag is string anahtar) await SayfaGosterAsync(anahtar);
-        };
+        _menu.Secildi += async (_, anahtar) => await SayfaGosterAsync(anahtar);
 
         Ekle("pano", "Pano", Gorunum.Ikonlar.Pano, () => new PanoSayfasi());
-        Ekle("stok", "Stok", Gorunum.Ikonlar.Stok, () => new YakindaSayfasi("Stok", "Ürün bazında ve göz bazında anlık stok listesi burada olacak.", Gorunum.Ikonlar.Stok));
-        Ekle("giris", "Mal kabul", Gorunum.Ikonlar.Giris, () => new YakindaSayfasi("Mal kabul", "Gelen sevkiyatı barkodla kabul edip göze yerleştirme ekranı.", Gorunum.Ikonlar.Giris));
-        Ekle("cikis", "Sipariş ve toplama", Gorunum.Ikonlar.Cikis, () => new YakindaSayfasi("Sipariş ve toplama", "Siparişler, FEFO toplama listesi ve sevk hazırlığı.", Gorunum.Ikonlar.Cikis));
-        Ekle("sevkiyat", "Sevkiyatlar", Gorunum.Ikonlar.Sevkiyat, () => new YakindaSayfasi("Sevkiyatlar", "Tır, gemi ve uçak sevkiyatları, rampa takvimi.", Gorunum.Ikonlar.Sevkiyat));
-        Ekle("depo3b", "3D depo", Gorunum.Ikonlar.Depo3B, () => new YakindaSayfasi("3D depo", "Depo yerleşiminin üç boyutlu görünümü (Faz 2).", Gorunum.Ikonlar.Depo3B));
-        Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new YakindaSayfasi("Stok tahmini", "Hangi ürünün ne zaman biteceği ve sipariş önerileri (Faz 2).", Gorunum.Ikonlar.Tahmin));
-        Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new YakindaSayfasi("Raporlar", "Stok, hareket ve performans raporları.", Gorunum.Ikonlar.Rapor));
+        Grup("OPERASYON");
+        Ekle("stok", "Stok", Gorunum.Ikonlar.Stok, () => new StokSayfasi());
+        Ekle("giris", "Mal kabul", Gorunum.Ikonlar.Giris, () => new MalKabulSayfasi());
+        Ekle("cikis", "Sipariş ve toplama", Gorunum.Ikonlar.Cikis, () => new SiparisSayfasi());
+        Ekle("sevkiyat", "Sevkiyatlar", Gorunum.Ikonlar.Sevkiyat, () => new SevkiyatSayfasi());
+        Grup("ANALİZ");
+        Ekle("depo3b", "3D depo", Gorunum.Ikonlar.Depo3B, () => new Depo3BSayfasi());
+        Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new TahminSayfasi());
+        Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new RaporSayfasi());
         Ekle("asistan", "Asistan", Gorunum.Ikonlar.Asistan, () => new YakindaSayfasi("Asistan", "Yapay zeka destekli depo asistanı (Faz 3).", Gorunum.Ikonlar.Asistan));
-
+        Grup("SİSTEM");
         Ekle("ayarlar", "Ayarlar", Gorunum.Ikonlar.Ayarlar, () => new YakindaSayfasi("Ayarlar", "Kullanıcılar, depo yerleşimi ve genel ayarlar.", Gorunum.Ikonlar.Ayarlar));
     }
+
+    private void Grup(string baslik) => _menu.Grup(baslik);
 
     private void Ekle(string anahtar, string baslik, string ikon, Func<Sayfa> fabrika)
     {
         _sayfaFabrikalari[anahtar] = fabrika;
-        _menu.Elements.Add(Eleman(anahtar, baslik, ikon));
-    }
-
-    private AccordionControlElement Eleman(string anahtar, string baslik, string ikon)
-    {
-        var e = new AccordionControlElement(ElementStyle.Item) { Text = baslik, Tag = anahtar, Height = 40 };
-        Gorunum.IkonBagla(ikon, svg => e.ImageOptions.SvgImage = svg);
-        e.ImageOptions.SvgImageSize = new Size(20, 20);
-        _menuElemanlari[anahtar] = e;
-        return e;
+        _menu.Ekle(anahtar, baslik, ikon);
     }
 
     // ------------------------------------------------------------------ Üst çubuk
@@ -196,7 +180,7 @@ public class AnaForm : FluentDesignForm
             _acikSayfalar[anahtar] = sayfa;
         }
 
-        if (_menuElemanlari.TryGetValue(anahtar, out var eleman)) _menu.SelectedElement = eleman;
+        _menu.Sec(anahtar);
         if (!ReferenceEquals(_aktifSayfa, sayfa))
         {
             _icerik.SuspendLayout();
@@ -205,6 +189,8 @@ public class AnaForm : FluentDesignForm
             _icerik.ResumeLayout();
             _aktifSayfa = sayfa;
         }
+        sayfa.SayfaZemininiUygula();
+        _icerik.BackColor = Gorunum.SayfaZemin;
         Text = $"{sayfa.Baslik} · depoStokTakip";
         await sayfa.YenileAsync();
     }

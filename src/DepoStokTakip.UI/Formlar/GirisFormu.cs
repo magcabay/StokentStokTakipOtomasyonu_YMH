@@ -22,14 +22,14 @@ public class GirisFormu : XtraForm
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         MinimizeBox = true;
-        ClientSize = new Size(420, 470);
+        ClientSize = new Size(Gorunum.O(860), Gorunum.O(540));
         IconOptions.SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Logo, Gorunum.Vurgu);
         KeyPreview = true;
 
         var icerik = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(48, 40, 48, 32),
+            Padding = new Padding(Gorunum.O(56), Gorunum.O(78), Gorunum.O(56), Gorunum.O(28)),
             ColumnCount = 1,
             RowCount = 9,
             BackColor = Color.Transparent
@@ -39,9 +39,9 @@ public class GirisFormu : XtraForm
         var logo = Gorunum.IkonEtiketi(Gorunum.Ikonlar.Logo, 56);
         logo.Anchor = AnchorStyles.None;
 
-        var baslik = Etiket("depoStokTakip", Gorunum.BaslikFont);
-        var alt = Etiket("Depo takip ve yönetim sistemi", Gorunum.AltBaslikFont);
-        alt.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        var baslik = Etiket("Hoş geldiniz", Gorunum.KartDegerFont);
+        var alt = Etiket("Devam etmek için hesabınızla giriş yapın", Gorunum.AltBaslikFont);
+        alt.Appearance.ForeColor = Gorunum.Ikincil;
 
         Alan(_kullanici, "Kullanıcı adı");
         Alan(_sifre, "Şifre");
@@ -56,22 +56,22 @@ public class GirisFormu : XtraForm
         _girisButonu.Text = "Giriş yap";
         _girisButonu.Dock = DockStyle.Fill;
         _girisButonu.Height = 38;
-        _girisButonu.Appearance.BackColor = DXSkinColors.FillColors.Primary;
+        Arayuz.Birincil(_girisButonu);
         _girisButonu.Appearance.Font = new Font("Segoe UI Semibold", 10f);
         _girisButonu.Click += async (_, _) => await GirisYapAsync();
 
         var ipucu = Etiket("Örnek: admin / admin123", Gorunum.KartEtiketFont);
-        ipucu.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        ipucu.Appearance.ForeColor = Gorunum.Ikincil;
 
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));  // logo
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));  // başlık
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));  // alt başlık
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));  // kullanıcı
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));  // şifre
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));  // hata
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));  // buton
+        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, Gorunum.O(70)));  // logo
+        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, Gorunum.O(52)));  // başlık
+        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, Gorunum.O(40)));  // alt başlık
+        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, Gorunum.O(54)));  // kullanıcı
+        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, Gorunum.O(54)));  // şifre
+        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, Gorunum.O(28)));  // hata
+        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, Gorunum.O(48)));  // buton
         icerik.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));  // ipucu
+        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, Gorunum.O(24)));  // ipucu
 
         icerik.Controls.Add(logo, 0, 0);
         icerik.Controls.Add(baslik, 0, 1);
@@ -82,6 +82,7 @@ public class GirisFormu : XtraForm
         icerik.Controls.Add(_girisButonu, 0, 6);
         icerik.Controls.Add(ipucu, 0, 8);
         Controls.Add(icerik);
+        Controls.Add(new TanitimPaneli { Dock = DockStyle.Left, Width = Gorunum.O(400) });
 
         AcceptButton = null; // Enter'ı kendimiz yönetiyoruz (async)
         KeyDown += async (_, e) =>
@@ -115,7 +116,7 @@ public class GirisFormu : XtraForm
         kutu.Properties.NullValuePrompt = ipucu;
         kutu.Properties.Appearance.Font = new Font("Segoe UI", 11f);
         kutu.Properties.AutoHeight = false;
-        kutu.Height = 36;
+        kutu.Height = Gorunum.O(40);
     }
 
     private bool _calisiyor;
@@ -144,7 +145,7 @@ public class GirisFormu : XtraForm
         catch (Exception ex) when (ex is Npgsql.NpgsqlException or System.Net.Sockets.SocketException or TimeoutException
                                    || ex.GetBaseException() is Npgsql.NpgsqlException or System.Net.Sockets.SocketException)
         {
-            _hata.Text = "Veritabanına bağlanılamadı. Mac açık ve PostgreSQL çalışıyor mu?";
+            _hata.Text = "Veritabanına bağlanılamadı. PostgreSQL çalışıyor mu?";
         }
         finally
         {

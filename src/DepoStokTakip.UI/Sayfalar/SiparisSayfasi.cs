@@ -1,0 +1,146 @@
+using DepoStokTakip.Business.Siparisler;
+using DepoStokTakip.Business.Stok;
+using DepoStokTakip.DataAccess;
+using DepoStokTakip.Entities.Siparisler;
+using DepoStokTakip.UI.Ortak;
+using DevExpress.XtraEditors;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
+
+namespace DepoStokTakip.UI.Sayfalar;
+
+/// <summary>Açık satış siparişleri (acil olan üstte) ve seçili siparişin FEFO toplama listesi.</summary>
+public class SiparisSayfasi : Sayfa
+{
+    private readonly LabelControl _ozet, _secili, _uyari;
+    private readonly GridControl _izgara = new(), _planIzgara = new();
+    private readonly GridView _gorunum, _planGorunum;
+    private readonly SimpleButton _onayla;
+
+    public override string Baslik => "Sipariş ve toplama";
+
+    public SiparisSayfasi()
+    {
+        _ozet = Etiket("", Gorunum.AltBaslikFont, Gorunum.Ikincil);
+        var baslik = Arayuz.Panel(DockStyle.Top, 58);
+        baslik.Controls.Add(_ozet);
+        baslik.Controls.Add(Etiket("Sipariş ve toplama", Gorunum.BaslikFont));
+        var cubuk = Arayuz.Cubuk(52, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()));
+
+        _gorunum = Arayuz.Izgara(_izgara, "Açık satış siparişi yok");
+        _gorunum.FocusedRowObjectChanged += async (_, _) => await PlanAsync();
+        _gorunum.RowCellStyle += (_, e) =>
+        {
+            if (e.Column.FieldName != nameof(Satir.Oncelik) || _gorunum.GetRow(e.RowHandle) is not Satir s) return;
+            e.Appearance.ForeColor = s.Seviye switch
+            {
+                SiparisOnceligi.Acil => Gorunum.Kritik, SiparisOnceligi.Yuksek => Gorunum.Dikkat, _ => Gorunum.Pasif
+            };
+            e.Appearance.Font = new Font(e.Appearance.Font, FontStyle.Bold);
+        };
+
+        _planGorunum = Arayuz.Izgara(_planIzgara, "Toplanacak adım yok");
+        _secili = Etiket("", Gorunum.BolumBaslikFont);
+        _uyari = Etiket("", Gorunum.AltBaslikFont);
+        var ust = Arayuz.Panel(DockStyle.Top, 76);
+        ust.Controls.Add(_uyari);
+        ust.Controls.Add(_secili);
+        _onayla = Arayuz.Dugme("Toplamayı onayla ve stoktan düş", 300, async (_, _) => await OnaylaAsync());
+        Arayuz.Birincil(_onayla);
+        _onayla.Dock = DockStyle.Bottom;
+        _onayla.Height = Gorunum.O(42);
+        _onayla.Enabled = false;
+
+        var bolme = new SplitContainerControl { Dock = DockStyle.Fill, FixedPanel = SplitFixedPanel.Panel2, SplitterPosition = Gorunum.O(380) };
+        bolme.Panel1.Controls.Add(Arayuz.Bolum("Açık siparişler", _izgara));
+        bolme.Panel2.Controls.Add(Arayuz.Bolum("Toplama listesi (göz sırasıyla)", _planIzgara));
+        bolme.Panel2.Controls.Add(ust);
+        bolme.Panel2.Controls.Add(_onayla);
+
+        Controls.Add(bolme);
+        Controls.Add(cubuk);
+        Controls.Add(baslik);
+    }
+
+    private static SatisSiparisServisi Servis(DepoDbContext db) => new(db, new StokHareketServisi(db));
+
+    public override async Task YenileAsync()
+    {
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var satirlar = (await Servis(db).AcikSiparislerAsync()).Select(s => new Satir
+            {
+                Id = s.Id, No = s.SiparisNo, Musteri = s.Cari?.Unvan ?? "", Seviye = s.Oncelik,
+                Oncelik = s.Oncelik switch
+                {
+                    SiparisOnceligi.Acil => "Acil", SiparisOnceligi.Yuksek => "Yüksek",
+                    SiparisOnceligi.Dusuk => "Düşük", _ => "Normal"
+                },
+                Istenen = s.IstenenTarih?.ToLocalTime().ToString("dd.MM.yyyy") ?? "",
+                Kalem = s.Kalemler.Count, Tutar = s.ToplamTutar
+            }).ToList();
+            _ozet.Text = $"{satirlar.Count} açık sipariş";
+            _izgara.DataSource = satirlar;
+            Arayuz.Sutunlar(_gorunum, (nameof(Satir.No), "Sipariş", 85), (nameof(Satir.Musteri), "Müşteri", 0),
+                (nameof(Satir.Oncelik), "Öncelik", 75), (nameof(Satir.Istenen), "İstenen", 90),
+                (nameof(Satir.Kalem), "Kalem", 55), (nameof(Satir.Tutar), "Tutar (₺)", 90));
+            await PlanAsync();
+        }
+        catch (Exception ex) { _ozet.Text = "Veriler yüklenemedi: " + ex.GetBaseException().Message; }
+    }
+
+    private async Task PlanAsync()
+    {
+        _onayla.Enabled = false;
+        _planIzgara.DataSource = null;
+        _uyari.Text = "";
+        if (_gorunum.GetFocusedRow() is not Satir s) { _secili.Text = "Sipariş seçin"; return; }
+        _secili.Text = $"{s.No} · {s.Musteri}";
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var plan = await Servis(db).ToplamaListesiAsync(s.Id);
+            if (!ReferenceEquals(_gorunum.GetFocusedRow(), s)) return;
+            if (!plan.Basarili) { _uyari.Text = plan.Mesaj; return; }
+
+            _planIzgara.DataSource = plan.Veri!.Adimlar.Select(a => new
+            {
+                Goz = a.GozKodu, Urun = a.UrunAdi, Lot = a.LotNo, a.Miktar
+            }).ToList();
+            Arayuz.Sutunlar(_planGorunum, ("Goz", "Göz", 100), ("Urun", "Ürün", 0), ("Lot", "Lot", 80), ("Miktar", "Miktar", 80));
+            _uyari.Text = string.Join(Environment.NewLine, plan.Veri.Eksikler);
+            _uyari.Appearance.ForeColor = Gorunum.Kritik;
+            _onayla.Enabled = plan.Veri.Adimlar.Count > 0;
+        }
+        catch (Exception ex) { _uyari.Text = ex.GetBaseException().Message; }
+    }
+
+    private async Task OnaylaAsync()
+    {
+        if (_gorunum.GetFocusedRow() is not Satir s) return;
+        if (!Arayuz.Onay(this, $"{s.No} için listedeki ürünler stoktan düşülsün mü?")) return;
+        _onayla.Enabled = false;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var sonuc = await Servis(db).ToplamayiOnaylaAsync(s.Id, Oturum.Kullanici?.Id);
+            if (sonuc.Basarili) XtraMessageBox.Show(FindForm(), sonuc.Mesaj, "Tamam");
+            else Arayuz.Hata(this, sonuc.Mesaj);
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+        await YenileAsync();
+    }
+
+    private sealed class Satir
+    {
+        public int Id { get; init; }
+        public string No { get; init; } = "";
+        public string Musteri { get; init; } = "";
+        public string Oncelik { get; init; } = "";
+        public string Istenen { get; init; } = "";
+        public int Kalem { get; init; }
+        public decimal Tutar { get; init; }
+        public SiparisOnceligi Seviye { get; init; }
+    }
+}

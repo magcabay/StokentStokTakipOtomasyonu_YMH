@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="DevExpress.Images" Version="26.1.6" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
     <PackageReference Include="DevExpress.Win" Version="$(DevExpressSurumu)" />
     <PackageReference Include="DevExpress.Win.Navigation" Version="$(DevExpressSurumu)" />
     <PackageReference Include="DevExpress.Win.Grid" Version="$(DevExpressSurumu)" />
@@ -32,6 +33,7 @@
   <!-- Kendi SVG ikonlarımız: {r} yer tutucusu tema rengine göre değiştirilir -->
   <ItemGroup>
     <EmbeddedResource Include="Ikonlar\*.svg" LogicalName="Ikon.%(Filename).svg" />
+    <EmbeddedResource Include="wwwroot\depo3b.html" LogicalName="Web.depo3b.html" />
   </ItemGroup>
 
   <!-- Veritabanı bağlantısı: Git'e gönderilmez, varsa çıktı klasörüne kopyalanır -->

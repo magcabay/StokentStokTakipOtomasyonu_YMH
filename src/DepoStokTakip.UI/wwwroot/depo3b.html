@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",sans-serif;color:#111827}
+  #duzen{display:flex;height:100%} #yan{width:300px;background:#fff;border-right:1px solid #e5e7eb;display:flex;flex-direction:column}
+  #sahne{flex:1;position:relative;min-width:0}
+  #ara{margin:12px;padding:10px 12px;border:1px solid #d1d5db;border-radius:9px;font:inherit}
+  #suz{display:flex;gap:6px;padding:0 12px 10px}
+  button{font:inherit;font-size:13px;border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:7px 11px;cursor:pointer}
+  button.secili{background:#2563eb;border-color:#2563eb;color:#fff}
+  #liste{flex:1;overflow:auto;border-top:1px solid #e5e7eb}
+  .satir{padding:10px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:13px}
+  .satir:hover{background:#eff6ff} .satir.secili{background:#dbeafe}
+  .satir b{display:block;font-size:13.5px} .satir small{color:#6b7280}
+  #detay{border-top:1px solid #e5e7eb;padding:14px;font-size:13px;max-height:40%;overflow:auto;background:#f8fafc}
+  #detay h3{margin:0 0 6px;font-size:17px} .cubuk{height:8px;background:#e5e7eb;border-radius:4px;margin:8px 0;overflow:hidden}
+  .cubuk i{display:block;height:100%;background:#2563eb}
+  .yuzen{position:absolute;background:#ffffffee;border-radius:11px;box-shadow:0 8px 26px #0f172a26;font-size:13px}
+  #kamera{top:14px;right:14px;padding:8px;display:flex;gap:6px}
+  #aciklama{left:14px;bottom:14px;padding:10px 14px;display:flex;gap:14px;flex-wrap:wrap}
+  .n{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+  #balon{pointer-events:none;display:none;padding:7px 10px;white-space:pre}
+  #hata{left:20%;right:20%;top:40%;display:none;padding:18px;text-align:center}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="duzen">
+  <div id="yan">
+    <input id="ara" placeholder="Ürün veya göz kodu ara…">
+    <div id="suz"><button data-s="dolu" class="secili">Dolu gözler</button><button data-s="kritik">Kritik</button><button data-s="soguk">Soğuk</button></div>
+    <div id="liste"></div>
+    <div id="detay">Listeden veya sahneden bir göz seçin.</div>
+  </div>
+  <div id="sahne">
+    <div id="kamera" class="yuzen"><button data-m="genel" class="secili">Genel</button><button data-m="plan">Üstten</button><button data-m="gez">Gezinti</button></div>
+    <div id="aciklama" class="yuzen">
+      <span><i class="n" style="background:#22a06b"></i>Az dolu</span><span><i class="n" style="background:#2563eb"></i>Yarıdan fazla</span>
+      <span><i class="n" style="background:#7c3aed"></i>Dolu</span><span><i class="n" style="background:#dc2626"></i>Kritik ürün</span>
+      <span id="ipucu"></span>
+    </div>
+    <div id="balon" class="yuzen"></div>
+    <div id="hata" class="yuzen">3D motoru yüklenemedi. İnternet bağlantısını kontrol edip Yenile'ye basın.</div>
+  </div>
+</div>
+<script>setTimeout(()=>{ if(!window.hazir) document.getElementById('hata').style.display='block' },9000)</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const gozler = /*VERI*/[];
+window.hazir = true; const $ = id => document.getElementById(id); $('hata').style.display='none';
+
+const kap=$('sahne');
+const sahne = new THREE.Scene(); sahne.background = new THREE.Color(0xe9eef6);
+const kamera = new THREE.PerspectiveCamera(48, 1, .1, 1000);
+const cizici = new THREE.WebGLRenderer({antialias:true}); cizici.setPixelRatio(devicePixelRatio);
+cizici.shadowMap.enabled=true; cizici.shadowMap.type=THREE.PCFSoftShadowMap; kap.prepend(cizici.domElement);
+sahne.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 2));
+const gunes = new THREE.DirectionalLight(0xffffff, 1.6); gunes.castShadow=true; gunes.shadow.mapSize.set(2048,2048); sahne.add(gunes);
+
+const malzeme = c => new THREE.MeshStandardMaterial({color:c, roughness:.7});
+const dikme=malzeme(0x334155), tabla=malzeme(0xf59e0b), sogukTabla=malzeme(0x06b6d4), palet=malzeme(0xb08456);
+const renk = g => g.kritik ? 0xdc2626 : g.doluluk<.5 ? 0x22a06b : g.doluluk<.85 ? 0x2563eb : 0x7c3aed;
+function parca(w,h,d,m,x,y,z){ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; sahne.add(o); return o; }
+
+const sinir = new THREE.Box3(), hedefler=[], koridorlar=new Map(), direkler=new Map();
+for (const g of gozler) {
+  const x=+g.x,y=+g.y,z=+g.z,en=+g.en,boy=+g.boy,d=+g.derinlik;
+  // Raf iskeleti: dikmeler ve her katın turuncu (soğukta mavi) kirişi
+  const rafKodu=g.kod.split('-').slice(0,2).join('-'), r=direkler.get(rafKodu)||{x1:x,x2:x+en,z,d,h:0}; r.x1=Math.min(r.x1,x); r.x2=Math.max(r.x2,x+en); r.h=Math.max(r.h,y+boy); direkler.set(rafKodu,r);
+  const t=g.soguk?sogukTabla:tabla;
+  parca(en,.07,.07,t,x+en/2,y+.06,z); parca(en,.07,.07,t,x+en/2,y+.06,z+d); if(g.icerik.length) parca(en*.98,.05,d*.96,palet,x+en/2,y+.05,z+d/2);
+  // Tıklanabilir görünmez hacim (boş gözler de seçilebilsin)
+  const hacim = new THREE.Mesh(new THREE.BoxGeometry(en*.94,boy*.9,d*.94), new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  hacim.position.set(x+en/2,y+boy/2,z+d/2); sahne.add(hacim);
+  const o={veri:g,hacim,mallar:[]}; hacim.userData=o; hedefler.push(hacim);
+  if (g.icerik.length) {
+    const h=Math.max(.45,+g.doluluk)*boy*.82;
+    o.mallar.push(parca(en*.78,h,d*.78,new THREE.MeshStandardMaterial({color:renk(g),roughness:.55}),x+en/2,y+h/2+.08,z+d/2));
+    o.mallar.push(parca(en*.79,.05,d*.2,malzeme(0xf8fafc),x+en/2,y+h+.075,z+d/2));
+  }
+  const kod=g.kod.split('-')[0]; const k=koridorlar.get(kod)||new THREE.Box3(); k.expandByObject(hacim); koridorlar.set(kod,k);
+  sinir.expandByObject(hacim);
+}
+// Dikmeler yalnızca raf ünitesinin uçlarında; en üste kapatma kirişi
+for (const r of direkler.values()) { for (const px of [r.x1,r.x2]) for (const pz of [r.z,r.z+r.d]) parca(.09,r.h,.09,dikme,px,r.h/2,pz);
+  for (const pz of [r.z,r.z+r.d]) parca(r.x2-r.x1,.06,.06,dikme,(r.x1+r.x2)/2,r.h,pz); }
+if (!gozler.length) sinir.set(new THREE.Vector3(0,0,0), new THREE.Vector3(10,3,10));
+const merkez=sinir.getCenter(new THREE.Vector3()), boyut=sinir.getSize(new THREE.Vector3());
+const zemin=new THREE.Mesh(new THREE.PlaneGeometry(boyut.x+10,boyut.z+10), malzeme(0xcbd5e1));
+zemin.rotation.x=-Math.PI/2; zemin.position.set(merkez.x,-.02,merkez.z); zemin.receiveShadow=true; sahne.add(zemin);
+const kare=new THREE.GridHelper(Math.max(boyut.x,boyut.z)+10, 40, 0xb6c2d2, 0xbfcadb); kare.position.set(merkez.x,-.01,merkez.z); sahne.add(kare);
+gunes.position.set(merkez.x+boyut.x*.4, 30, merkez.z+boyut.z*.8); gunes.target.position.copy(merkez); sahne.add(gunes.target);
+const yar=Math.max(boyut.x,boyut.z)*.8+4; Object.assign(gunes.shadow.camera,{left:-yar,right:yar,top:yar,bottom:-yar,far:120}); gunes.shadow.camera.updateProjectionMatrix();
+
+function etiket(metin){ const c=document.createElement('canvas'); c.width=256; c.height=96; const x=c.getContext('2d');
+  x.fillStyle='#111827'; x.beginPath(); x.roundRect(4,4,248,88,22); x.fill(); x.fillStyle='#fff'; x.font='600 46px Segoe UI'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(metin,128,50);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})); s.scale.set(1.9,.72,1); return s; }
+for (const [kod,k] of koridorlar) { const s=etiket(`${kod} rafı`); const m=k.getCenter(new THREE.Vector3()); s.position.set(m.x,k.max.y+.9,m.z); sahne.add(s); }
+
+const kontrol=new OrbitControls(kamera,cizici.domElement); kontrol.enableDamping=true; kontrol.maxPolarAngle=Math.PI*.48;
+let mod='genel', yon=0, egim=0, ucus=null; const tuslar={};
+function boyutla(){ const w=kap.clientWidth,h=kap.clientHeight; if(!w||!h) return; cizici.setSize(w,h); kamera.aspect=w/h; kamera.updateProjectionMatrix(); }
+// Kamerayı sahne ekranı dolduracak uzaklığa koyar
+// Açılışta boş alana değil, mal duran ana raflara odaklanır
+const odak=new THREE.Box3(); hedefler.forEach(h=>{ const g=h.userData.veri; if(g.icerik.length && !g.soguk) odak.expandByObject(h); }); if(odak.isEmpty()) odak.copy(sinir); odak.expandByScalar(1.5);
+function sigdir(yonu){ const merkez=odak.getCenter(new THREE.Vector3()), r=odak.getSize(new THREE.Vector3()).length()/2, a=THREE.MathUtils.degToRad(kamera.fov)/2; const u=r/Math.sin(Math.min(a, Math.atan(Math.tan(a)*kamera.aspect)))*1.45;
+  kamera.position.copy(merkez).addScaledVector(yonu.normalize(),u); kontrol.target.copy(merkez); kontrol.update(); }
+function modSec(m){
+  mod=m; ucus=null; document.querySelectorAll('#kamera button').forEach(b=>b.classList.toggle('secili',b.dataset.m===m));
+  kontrol.enabled=m!=='gez'; kontrol.enableRotate=m==='genel';
+  $('ipucu').textContent = m==='gez' ? 'W A S D / ok tuşları: yürü · Sürükle: bak' : m==='plan' ? 'Tekerlek: yakınlaş · Sağ sürükle: kaydır' : 'Sürükle: döndür · Tekerlek: yakınlaş';
+  if(m==='gez'){ kamera.position.set(merkez.x,1.7,sinir.max.z+4); yon=0; egim=.05; return; }
+  sigdir(m==='plan' ? new THREE.Vector3(0,1,.001) : new THREE.Vector3(.45,.75,1));
+}
+document.querySelectorAll('#kamera button').forEach(b=>b.onclick=()=>{b.blur(); modSec(b.dataset.m);});
+
+let secili=null; const cerceve=new THREE.Box3Helper(new THREE.Box3(),0xfacc15); cerceve.visible=false; cerceve.material.depthTest=false; sahne.add(cerceve);
+function sec(o,uc){
+  secili=o; cerceve.visible=!!o; const p=$('detay'); p.textContent='';
+  const ekle=(m,t='div',ust=p)=>{const e=document.createElement(t); e.textContent=m; ust.appendChild(e); return e;};
+  if(!o){ ekle('Listeden veya sahneden bir göz seçin.'); return; }
+  const g=o.veri; cerceve.box.setFromObject(o.hacim);
+  ekle(g.kod,'h3'); ekle(`Doluluk %${Math.round(g.doluluk*100)}${g.soguk?' · soğuk bölge':''}${g.kritik?' · kritik ürün':''}`);
+  ekle('','i',ekle('','div')).style.width=`${Math.round(g.doluluk*100)}%`; p.lastChild.className='cubuk';
+  (g.icerik.length?g.icerik:['Göz boş']).forEach(m=>ekle(m));
+  document.querySelectorAll('.satir').forEach(s=>s.classList.toggle('secili',s.dataset.k===g.kod));
+  if(uc && mod!=='gez'){ const h=o.hacim.position.clone(); ucus={hedef:h, konum:h.clone().add(new THREE.Vector3(2.5,3,mod==='plan'?.01:6.5))}; if(mod==='plan') ucus.konum=h.clone().add(new THREE.Vector3(0,11,.01)); }
+}
+let suzgec='dolu';
+function listele(){
+  const m=$('ara').value.trim().toLocaleLowerCase('tr'); const l=$('liste'); l.textContent='';
+  const uyan=hedefler.map(h=>h.userData).filter(o=>{ const g=o.veri; if(m) return [g.kod,...g.icerik].some(s=>s.toLocaleLowerCase('tr').includes(m));
+    return suzgec==='kritik'?g.kritik : suzgec==='soguk'?g.soguk&&g.icerik.length : g.icerik.length>0; });
+  hedefler.forEach(h=>h.userData.mallar.forEach(k=>{ const s=!!m && !uyan.includes(h.userData); k.material = k.userData.asil ??= k.material; if(s) k.material=soluk; }));
+  for(const o of uyan.sort((a,b)=>a.veri.kod.localeCompare(b.veri.kod)).slice(0,150)){
+    const s=document.createElement('div'); s.className='satir'; s.dataset.k=o.veri.kod;
+    const b=document.createElement('b'); b.textContent=o.veri.kod; const k=document.createElement('small'); k.textContent=o.veri.icerik.join(' · ')||'Boş göz';
+    s.append(b,k); s.onclick=()=>sec(o,true); l.appendChild(s);
+  }
+  if(!uyan.length){ const s=document.createElement('div'); s.className='satir'; s.textContent='Eşleşen göz yok.'; l.appendChild(s); }
+}
+const soluk=new THREE.MeshStandardMaterial({color:0xcbd5e1,transparent:true,opacity:.25});
+$('ara').oninput=listele;
+$('ara').onkeydown=e=>{ if(e.key==='Enter') document.querySelector('.satir[data-k]')?.click(); };
+document.querySelectorAll('#suz button').forEach(b=>b.onclick=()=>{ suzgec=b.dataset.s; $('ara').value=''; document.querySelectorAll('#suz button').forEach(x=>x.classList.toggle('secili',x===b)); listele(); });
+
+const isin=new THREE.Raycaster(); let bas=null, surukle=false;
+function bul(e){ const r=cizici.domElement.getBoundingClientRect(); isin.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1), kamera);
+  const v=isin.intersectObjects(hedefler); return (v.find(i=>i.object.userData.veri.icerik.length)||v[0])?.object.userData; }
+cizici.domElement.addEventListener('pointerdown',e=>{bas=[e.clientX,e.clientY]; surukle=true; ucus=null; document.activeElement.blur();});
+cizici.domElement.addEventListener('pointermove',e=>{
+  if(surukle && mod==='gez'){ yon-=e.movementX*.004; egim=Math.max(-1,Math.min(1,egim-e.movementY*.004)); }
+  const b=$('balon'); const o=surukle?null:bul(e); b.style.display=o?'block':'none'; cizici.domElement.style.cursor=o?'pointer':'default';
+  if(o){ b.textContent=`${o.veri.kod}\n${o.veri.icerik[0]||'Boş göz'}`; b.style.left=(e.offsetX+16)+'px'; b.style.top=(e.offsetY+16)+'px'; }
+});
+addEventListener('pointerup',e=>{ surukle=false; if(e.target===cizici.domElement && bas && Math.hypot(e.clientX-bas[0],e.clientY-bas[1])<5) sec(bul(e)||null,false); });
+addEventListener('keydown',e=>{ if(document.activeElement.tagName==='INPUT') return; tuslar[e.code]=true; if(e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup',e=>tuslar[e.code]=false);
+new ResizeObserver(()=>{ boyutla(); if(mod!=='gez' && !secili) modSec(mod); }).observe(kap);
+boyutla(); modSec('genel'); listele();
+const saat=new THREE.Clock();
+cizici.setAnimationLoop(()=>{
+  const dt=Math.min(saat.getDelta(),.1);
+  if(mod==='gez'){
+    const t=(a,b)=>tuslar[a]||tuslar[b]?1:0;
+    const ileri=t('KeyW','ArrowUp')-t('KeyS','ArrowDown'), yan=t('KeyD','ArrowRight')-t('KeyA','ArrowLeft'), hiz=5*dt;
+    kamera.position.x+=(-Math.sin(yon)*ileri+Math.cos(yon)*yan)*hiz; kamera.position.z+=(-Math.cos(yon)*ileri-Math.sin(yon)*yan)*hiz;
+    kamera.rotation.set(egim,yon,0,'YXZ');
+  } else {
+    if(ucus){ const a=1-Math.pow(.002,dt); kamera.position.lerp(ucus.konum,a); kontrol.target.lerp(ucus.hedef,a); if(kamera.position.distanceTo(ucus.konum)<.05) ucus=null; }
+    kontrol.update();
+  }
+  cizici.render(sahne,kamera);
+});
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿using DepoStokTakip.Business.Guvenlik;
+using DepoStokTakip.Business.Guvenlik;
 using DepoStokTakip.Business.Lojistik;
 using DepoStokTakip.Business.Lokasyon;
 using DepoStokTakip.Business.Stok;
@@ -7,6 +7,7 @@ using DepoStokTakip.Entities.Cariler;
 using DepoStokTakip.Entities.Kullanicilar;
 using DepoStokTakip.Entities.Lojistik;
 using DepoStokTakip.Entities.Lokasyon;
+using DepoStokTakip.Entities.Siparisler;
 using DepoStokTakip.Entities.Stok;
 using DepoStokTakip.Entities.Urunler;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,7 @@ await db.Database.ExecuteSqlRawAsync("""
 
 if (await db.Kullanicilar.AnyAsync())
 {
+    await OrnekSiparisleriEkleAsync(db);
     Console.WriteLine("Veri zaten var, örnek veri eklenmedi. Baştan kurmak için: -- --sifirla");
     return;
 }
@@ -288,4 +290,32 @@ foreach (var t in await pano.YakindaTukenecekAsync(5))
     Console.WriteLine($"  Tükenecek: {t.UrunAdi} — stok {t.Stok}, günlük {t.GunlukTuketim}, {(t.KalanGun?.ToString() ?? "?")} gün");
 foreach (var rs in await pano.BugunkuRampalarAsync())
     Console.WriteLine($"  Rampa {rs.RampaKodu} {rs.Baslangic:HH:mm} UTC {rs.TasimaTuru} {rs.AracTanimi} {rs.Yon} {rs.Durum}");
+await OrnekSiparisleriEkleAsync(db);
 Console.WriteLine("Kurulum tamam.");
+
+static async Task OrnekSiparisleriEkleAsync(DepoDbContext db)
+{
+    if (await db.Siparisler.OfType<SatisSiparisi>().AnyAsync()) return;
+    var musteriler = await db.Musteriler.OrderBy(m => m.Kod).ToListAsync();
+    var urunler = await db.Urunler.Where(u => db.StokKayitlari.Any(s => s.UrunId == u.Id && s.Miktar > 20))
+        .OrderBy(u => u.Id).ToListAsync();
+    if (musteriler.Count == 0 || urunler.Count < 6) return;
+
+    var oncelikler = new[] { SiparisOnceligi.Acil, SiparisOnceligi.Yuksek, SiparisOnceligi.Normal, SiparisOnceligi.Normal, SiparisOnceligi.Dusuk };
+    for (var i = 0; i < oncelikler.Length; i++)
+    {
+        var siparis = new SatisSiparisi
+        {
+            SiparisNo = $"SS-{i + 1:0000}", CariId = musteriler[i % musteriler.Count].Id, Oncelik = oncelikler[i],
+            Durum = SiparisDurumu.Onaylandi, Tarih = DateTime.UtcNow.AddDays(-i), IstenenTarih = DateTime.UtcNow.AddDays(i + 1)
+        };
+        for (var k = 0; k < 2 + i % 3; k++)
+        {
+            var urun = urunler[(i * 3 + k) % urunler.Count];
+            siparis.Kalemler.Add(new SiparisKalemi { UrunId = urun.Id, Miktar = 5 + k * 4 + i, BirimFiyat = urun.BirimFiyat });
+        }
+        db.Siparisler.Add(siparis);
+    }
+    await db.SaveChangesAsync();
+    Console.WriteLine("Örnek satış siparişleri eklendi.");
+}

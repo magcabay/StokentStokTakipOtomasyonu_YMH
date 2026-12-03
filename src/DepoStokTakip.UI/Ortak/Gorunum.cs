@@ -29,6 +29,37 @@ public static class Gorunum
     public static Color Yolda => KoyuMu ? Color.FromArgb(110, 170, 240) : Color.FromArgb(21, 101, 192);
     public static Color Pasif => KoyuMu ? Color.FromArgb(150, 150, 150) : Color.FromArgb(110, 110, 110);
 
+    // ---- Yüzey ve metin renkleri ----
+    public static Color Metin => KoyuMu ? Color.FromArgb(235, 235, 238) : Color.FromArgb(28, 33, 40);
+    public static Color Ikincil => KoyuMu ? Color.FromArgb(160, 166, 176) : Color.FromArgb(96, 105, 118);
+    public static Color KartZemin => KoyuMu ? Color.FromArgb(44, 44, 48) : Color.White;
+    public static Color SayfaZemin => KoyuMu ? Color.FromArgb(32, 32, 36) : Color.FromArgb(241, 244, 249);
+    public static Color Cizgi => KoyuMu ? Color.FromArgb(66, 66, 72) : Color.FromArgb(228, 231, 236);
+    public static Color GirisRengi => Color.FromArgb(37, 120, 230);
+    public static Color CikisRengi => Color.FromArgb(245, 142, 40);
+    public static Color Mor => Color.FromArgb(124, 90, 220);
+
+    /// <summary>96 DPI'ya göre verilen ölçüyü ekran ölçeğine çevirir (yazılar büyürken kutular da büyüsün).</summary>
+    public static int O(int px) => (int)Math.Round(px * Olcek);
+    private static readonly float Olcek = OlcekOku();
+    private static float OlcekOku()
+    {
+        using var g = Graphics.FromHwnd(IntPtr.Zero);
+        return g.DpiX / 96f;
+    }
+
+    public static System.Drawing.Drawing2D.GraphicsPath Yuvarlak(Rectangle r, int yaricap)
+    {
+        var yol = new System.Drawing.Drawing2D.GraphicsPath();
+        var c = Math.Max(1, yaricap * 2);
+        yol.AddArc(r.X, r.Y, c, c, 180, 90);
+        yol.AddArc(r.Right - c, r.Y, c, c, 270, 90);
+        yol.AddArc(r.Right - c, r.Bottom - c, c, c, 0, 90);
+        yol.AddArc(r.X, r.Bottom - c, c, c, 90, 90);
+        yol.CloseFigure();
+        return yol;
+    }
+
     // ---- Yazı tipleri ----
     public static readonly Font BaslikFont = new("Segoe UI Semibold", 15f);
     public static readonly Font AltBaslikFont = new("Segoe UI", 10f);

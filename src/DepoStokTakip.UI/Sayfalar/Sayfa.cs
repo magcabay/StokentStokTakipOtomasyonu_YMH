@@ -13,10 +13,18 @@ public abstract class Sayfa : XtraUserControl
     protected Sayfa()
     {
         Dock = DockStyle.Fill;
-        Padding = new Padding(28, 20, 28, 20);
+        Padding = new Padding(Gorunum.O(26), Gorunum.O(18), Gorunum.O(26), Gorunum.O(18));
+        SayfaZemininiUygula();
     }
 
     public abstract string Baslik { get; }
+
+    /// <summary>Kartların öne çıkması için sayfa zemini hafif renkli.</summary>
+    public void SayfaZemininiUygula()
+    {
+        Appearance.BackColor = Gorunum.SayfaZemin;
+        Appearance.Options.UseBackColor = true;
+    }
 
     /// <summary>Sayfa her gösterildiğinde ve tema değiştiğinde çağrılır.</summary>
     public virtual Task YenileAsync() => Task.CompletedTask;
@@ -55,7 +63,7 @@ public class YakindaSayfasi : Sayfa
 
         var b = Etiket(baslik, Gorunum.BaslikFont); b.Dock = DockStyle.Fill;
         b.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
-        var a = Etiket(aciklama, Gorunum.AltBaslikFont, DevExpress.LookAndFeel.DXSkinColors.ForeColors.DisabledText);
+        var a = Etiket(aciklama, Gorunum.AltBaslikFont, Gorunum.Ikincil);
         a.Dock = DockStyle.Fill; a.AutoSizeMode = LabelAutoSizeMode.None;
         a.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
 
