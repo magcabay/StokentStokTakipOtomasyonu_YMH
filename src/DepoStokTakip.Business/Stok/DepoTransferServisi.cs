@@ -7,7 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DepoStokTakip.Business.Stok;
 
-public record TransferSatiri(int Id, string No, string Yon, string Kaynak, string Hedef, string Iplik, decimal Kg, string Durum, DateTime Tarih);
+public record TransferSatiri(int Id, string No, string Yon, string Kaynak, string Hedef, string Iplik, decimal Kg, string Durum, DateTime Tarih,
+    TransferDurumu DurumKodu, int KaynakDepoId, int HedefDepoId, string Siradaki);
+
+public record KaynakAdayi(int DepoId, string Il, decimal Kg, int Km);
 
 public record DengeOnerisi(int KaynakDepoId, string Kaynak, int HedefDepoId, string Hedef, int UrunId, string Iplik,
     decimal HedefStok, decimal Asgari, decimal Kg, int MesafeKm);
@@ -23,7 +26,45 @@ public class DepoTransferServisi(DepoDbContext db)
         return liste.Select(t => new TransferSatiri(t.Id, t.No, t.HedefDepoId == depoId ? "Gelecek" : "Gidecek",
             depolar.GetValueOrDefault(t.KaynakDepoId, "?"), depolar.GetValueOrDefault(t.HedefDepoId, "?"), t.Urun!.Ad, t.Miktar,
             t.Durum switch { TransferDurumu.Istendi => "İstendi", TransferDurumu.Yolda => "Yolda", TransferDurumu.Tamamlandi => "Tamamlandı", _ => "Reddedildi" },
-            t.OlusturmaTarihi.ToLocalTime())).ToList();
+            t.OlusturmaTarihi.ToLocalTime(), t.Durum, t.KaynakDepoId, t.HedefDepoId,
+            t.Durum switch
+            {
+                TransferDurumu.Istendi => $"{depolar.GetValueOrDefault(t.KaynakDepoId, "?")} sevk edecek",
+                TransferDurumu.Yolda => $"{depolar.GetValueOrDefault(t.HedefDepoId, "?")} teslim alacak",
+                _ => "—"
+            })).ToList();
+    }
+
+    /// <summary>Bu ipliği gönderebilecek depolar: kullanılabilir stoğu olanlar, hedefe yakından uzağa.</summary>
+    public async Task<List<KaynakAdayi>> KaynakAdaylariAsync(int urunId, int hedefDepoId, CancellationToken ct = default)
+    {
+        var depolar = await db.DepoBinalari.AsNoTracking().Where(d => d.AktifMi).ToDictionaryAsync(d => d.Id, ct);
+        if (!depolar.TryGetValue(hedefDepoId, out var hedef)) return [];
+        var stok = await db.StokKayitlari.IgnoreQueryFilters()
+            .Where(s => s.UrunId == urunId && s.Goz!.Raf!.Bolge!.Tip == BolgeTipi.Normal && !s.Goz.Kilitli)
+            .GroupBy(s => s.Goz!.Raf!.Bolge!.DepoBinasiId)
+            .Select(g => new { Depo = g.Key, Kg = g.Sum(s => s.Miktar - s.RezerveMiktar) }).ToListAsync(ct);
+        return stok.Where(x => x.Kg >= 1 && x.Depo != hedefDepoId && depolar.ContainsKey(x.Depo))
+            .Select(x => new KaynakAdayi(x.Depo, depolar[x.Depo].Il, x.Kg, (int)Mesafe.Km(depolar[x.Depo].Enlem, depolar[x.Depo].Boylam, hedef.Enlem, hedef.Boylam)))
+            .OrderBy(a => a.Km).ToList();
+    }
+
+    /// <summary>Genel merkez için tek adım: istek, sevk ve teslim alma birlikte; biri başarısızsa hiçbiri olmaz.</summary>
+    public async Task<Sonuc> HemenAktarAsync(int kaynakDepoId, int hedefDepoId, int urunId, decimal kg, int? kullaniciId, CancellationToken ct = default)
+    {
+        if (db.AktifDepoId is not null) return Sonuc.Hata("Tek adımda aktarmayı yalnız genel merkez yapar.");
+        await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
+        var sonuc = await IsteAsync(kaynakDepoId, hedefDepoId, urunId, kg, kullaniciId, ct);
+        if (!sonuc.Basarili) return sonuc;
+        var id = await db.DepoTransferleri.Where(t => t.KaynakDepoId == kaynakDepoId && t.HedefDepoId == hedefDepoId && t.UrunId == urunId)
+            .OrderByDescending(t => t.Id).Select(t => t.Id).FirstAsync(ct);
+        sonuc = await SevkEtAsync(id, kullaniciId, ct);
+        if (!sonuc.Basarili) { db.ChangeTracker.Clear(); return sonuc; }
+        db.ChangeTracker.Clear();
+        sonuc = await TeslimAlAsync(id, kullaniciId, ct);
+        if (!sonuc.Basarili) { db.ChangeTracker.Clear(); return sonuc; }
+        if (tx is not null) await tx.CommitAsync(ct);
+        return Sonuc.Tamam($"{kg:#,##0.##} kg aktarıldı: kaynaktan düştü, hedef depoya girdi.");
     }
 
     public async Task<Sonuc> IsteAsync(int kaynakDepoId, int hedefDepoId, int urunId, decimal kg, int? kullaniciId, CancellationToken ct = default)

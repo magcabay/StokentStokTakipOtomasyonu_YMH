@@ -95,6 +95,7 @@ public class AnaForm : FluentDesignForm
         Ekle("sayim", "Sayım, iade, fire", Gorunum.Ikonlar.Uyari, () => new SayimSayfasi());
         Ekle("depo", "Depo işlemleri", Gorunum.Ikonlar.Depo3B, () => new DepoIslemSayfasi());
         Ekle("rampa", "Rampa takvimi", Gorunum.Ikonlar.Sevkiyat, () => new RampaSayfasi());
+        Ekle("kamera", "Kameralar", Gorunum.Ikonlar.Kamera, () => new KameraSayfasi());
         Ekle("terminal", "El terminali", Gorunum.Ikonlar.Barkod, () => new TerminalSayfasi());
         Grup("ANALİZ");
         Ekle("depo3b", "3D depo", Gorunum.Ikonlar.Depo3B, () => new Depo3BSayfasi());

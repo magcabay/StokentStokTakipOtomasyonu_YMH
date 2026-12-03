@@ -545,6 +545,50 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.ToTable("Gozler");
                 });
 
+            modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.Kamera", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Adres")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("AktifMi")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("DepoId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("KameraTuru")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Kaynak")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepoId");
+
+                    b.ToTable("Kameralar");
+
+                    b.HasDiscriminator<int>("KameraTuru");
+
+                    b.UseTphMappingStrategy();
+                });
+
             modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.Raf", b =>
                 {
                     b.Property<int>("Id")
@@ -1363,6 +1407,29 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.HasDiscriminator().HasValue(4);
                 });
 
+            modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.ForkliftKamerasi", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Lokasyon.Kamera");
+
+                    b.Property<string>("ForkliftNo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasDiscriminator().HasValue(2);
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.RampaKamerasi", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Lokasyon.Kamera");
+
+                    b.Property<int>("RampaId")
+                        .HasColumnType("integer");
+
+                    b.HasIndex("RampaId");
+
+                    b.HasDiscriminator().HasValue(1);
+                });
+
             modelBuilder.Entity("DepoStokTakip.Entities.Siparisler.SatinAlmaSiparisi", b =>
                 {
                     b.HasBaseType("DepoStokTakip.Entities.Siparisler.Siparis");
@@ -1816,6 +1883,17 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("Kategori");
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Lokasyon.RampaKamerasi", b =>
+                {
+                    b.HasOne("DepoStokTakip.Entities.Lokasyon.Rampa", "Rampa")
+                        .WithMany()
+                        .HasForeignKey("RampaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Rampa");
                 });
 
             modelBuilder.Entity("DepoStokTakip.Entities.Lojistik.Sevkiyat", b =>

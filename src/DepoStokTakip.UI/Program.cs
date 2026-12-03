@@ -33,6 +33,7 @@ internal static class Program
     private static void Calistir()
     {
         ApplicationConfiguration.Initialize();
+        DevExpress.XtraEditors.Controls.Localizer.Active = new TurkceDugmeler();
         WindowsFormsSettings.SetPerMonitorDpiAware();
         WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.75f);
         WindowsFormsSettings.AllowRoundedWindowCorners = DevExpress.Utils.DefaultBoolean.True;
@@ -58,4 +59,17 @@ internal static class Program
         XtraMessageBox.Show(
             $"Beklenmeyen bir hata oluştu.\n\n{ex.GetBaseException().Message}",
             "depoStokTakip", MessageBoxButtons.OK, MessageBoxIcon.Error);
+}
+
+/// <summary>Mesaj kutusu düğmelerini Türkçe yazar (kalıtımla hazır metinleri ezer).</summary>
+internal sealed class TurkceDugmeler : DevExpress.XtraEditors.Controls.Localizer
+{
+    public override string GetLocalizedString(DevExpress.XtraEditors.Controls.StringId id) => id switch
+    {
+        DevExpress.XtraEditors.Controls.StringId.XtraMessageBoxYesButtonText => "Evet",
+        DevExpress.XtraEditors.Controls.StringId.XtraMessageBoxNoButtonText => "Hayır",
+        DevExpress.XtraEditors.Controls.StringId.XtraMessageBoxOkButtonText => "Tamam",
+        DevExpress.XtraEditors.Controls.StringId.XtraMessageBoxCancelButtonText => "Vazgeç",
+        _ => base.GetLocalizedString(id)
+    };
 }

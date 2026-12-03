@@ -20,6 +20,9 @@ public static class Giris
         s.Properties.MinValue = 0;
         s.Properties.MaxValue = enCok;
         s.Properties.IsFloatValue = true;
+        // Kutuya girince eski sayı seçilir; yazılan rakam yanına eklenmez
+        s.Enter += (_, _) => { if (s.IsHandleCreated) s.BeginInvoke(s.SelectAll); };
+        s.MouseUp += (_, _) => { if (s.Value == 0) s.SelectAll(); };
         return s;
     }
 

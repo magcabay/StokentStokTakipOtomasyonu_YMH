@@ -60,7 +60,7 @@ public class HareketGrafigi : YuzeyKontrolu
     }
 }
 
-/// <summary>Kategorilere göre stok değeri: yatay çubuklar.</summary>
+/// <summary>Elyaf gruplarına göre stok miktarı: yatay çubuklar.</summary>
 public class KategoriGrafigi : YuzeyKontrolu
 {
     private List<KategoriDegeri> _veri = new();
@@ -72,7 +72,7 @@ public class KategoriGrafigi : YuzeyKontrolu
         var b = Gorunum.O(16);
         var baslikH = Gorunum.BolumBaslikFont.Height;
         var yaziH = Gorunum.KartEtiketFont.Height;
-        Yaz(g, "Elyaf grubuna göre stok değeri", Gorunum.BolumBaslikFont, Gorunum.Metin,
+        Yaz(g, "Elyaf grubuna göre stok", Gorunum.BolumBaslikFont, Gorunum.Metin,
             new Rectangle(b, b / 2, alan.Width - 2 * b, baslikH));
         if (_veri.Count == 0) return;
 
@@ -84,7 +84,7 @@ public class KategoriGrafigi : YuzeyKontrolu
         {
             var y = ust + satir * i;
             Yaz(g, _veri[i].Kategori, Gorunum.KartEtiketFont, Gorunum.Metin, new Rectangle(b, y, genislik * 2 / 3, yaziH));
-            Yaz(g, $"₺{_veri[i].Deger:N0}", Gorunum.KartEtiketFont, Gorunum.Ikincil, new Rectangle(b, y, genislik, yaziH), TextFormatFlags.Right);
+            Yaz(g, $"{_veri[i].Deger:N0} kg", Gorunum.KartEtiketFont, Gorunum.Ikincil, new Rectangle(b, y, genislik, yaziH), TextFormatFlags.Right);
             var cubukY = y + yaziH + 1;
             var kalin = Math.Max(3, Math.Min(Gorunum.O(7), satir - yaziH - 3));
             using var iz = new SolidBrush(Gorunum.Cizgi);

@@ -21,11 +21,8 @@ public class PanoSayfasi : Sayfa
     private readonly KartKontrolu _kritikKart = new("Kritik stok", Gorunum.Ikonlar.Uyari, () => Gorunum.Kritik);
     private readonly KartKontrolu _dolulukKart = new("Depo doluluğu", Gorunum.Ikonlar.Depo3B, () => Gorunum.Mor);
     private readonly KartKontrolu _yoldaKart = new("Yoldaki araç", Gorunum.Ikonlar.Sevkiyat, () => Gorunum.GirisRengi);
-    private static bool Yonetici => Oturum.Kullanici?.Rol is Entities.Kullanicilar.KullaniciRolu.Yonetici or Entities.Kullanicilar.KullaniciRolu.DepoSorumlusu;
     private static bool Saha => Oturum.Kullanici?.Rol is Entities.Kullanicilar.KullaniciRolu.Operator or Entities.Kullanicilar.KullaniciRolu.BirimSefi;
-    private readonly KartKontrolu _degerKart = Yonetici
-        ? new("Stok değeri", Gorunum.Ikonlar.Stok, () => Gorunum.Normal)
-        : new("Bekleyen sipariş", Gorunum.Ikonlar.Cikis, () => Gorunum.CikisRengi);
+    private readonly KartKontrolu _siparisKart = new("Bekleyen sipariş", Gorunum.Ikonlar.Cikis, () => Gorunum.CikisRengi);
     private readonly HareketGrafigi _hareketGrafigi = new();
     private readonly KategoriGrafigi _kategoriGrafigi = new();
     private readonly GridControl _rampaIzgara = new();
@@ -91,9 +88,9 @@ public class PanoSayfasi : Sayfa
         kartlar.Controls.Add(_kritikKart, 0, 0);
         kartlar.Controls.Add(_dolulukKart, 1, 0);
         kartlar.Controls.Add(_yoldaKart, 2, 0);
-        kartlar.Controls.Add(_degerKart, 3, 0);
-        _degerKart.Margin = new Padding(0);
-        if (!Yonetici) _degerKart.Click += (_, _) => SayfayaGit("cikis");
+        kartlar.Controls.Add(_siparisKart, 3, 0);
+        _siparisKart.Margin = new Padding(0);
+        _siparisKart.Click += (_, _) => SayfayaGit("cikis");
         _kritikKart.Click += (_, _) => SayfayaGit("stok");
         _yoldaKart.Click += (_, _) => SayfayaGit("sevkiyat");
         _dolulukKart.Click += (_, _) => SayfayaGit("depo3b");
@@ -168,12 +165,8 @@ public class PanoSayfasi : Sayfa
             _dolulukKart.Ayarla($"%{ozet.DolulukYuzdesi:0.#}", "dolu göz oranı",
                 ozet.DolulukYuzdesi >= 90 ? Gorunum.Kritik : ozet.DolulukYuzdesi >= 75 ? Gorunum.Dikkat : null);
             _yoldaKart.Ayarla(ozet.YoldakiAracSayisi.ToString(), "tır, gemi ve uçak", Gorunum.Yolda);
-            if (Yonetici) _degerKart.Ayarla($"₺{ozet.ToplamStokDegeri:N0}", "toplam stok değeri");
-            else
-            {
-                var acik = await new Business.Siparisler.SatisSiparisServisi(db, new Business.Stok.StokHareketServisi(db)).AcikSiparislerAsync();
-                _degerKart.Ayarla(acik.Count.ToString(), "toplanacak satış siparişi");
-            }
+            var acik = await new Business.Siparisler.SatisSiparisServisi(db, new Business.Stok.StokHareketServisi(db)).AcikSiparislerAsync();
+            _siparisKart.Ayarla(acik.Count.ToString(), "toplanacak satış siparişi");
 
             _rampaIzgara.DataSource = rampalar.Select(RampaGorunumSatiri.Olustur).ToList();
             SutunlariAyarla(_rampaGorunum, ("Saat", 70), ("Rampa", 75), ("Arac", 0), ("Durum", 140));

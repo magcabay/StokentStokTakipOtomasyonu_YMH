@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;height:100%;background:#12141a;color:#e5e7eb;font-family:"Segoe UI",sans-serif;overflow:hidden}
+  video{width:100%;height:100%;object-fit:cover}
+  div{position:absolute;left:8px;top:6px;font-size:12px;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<video autoplay muted playsinline></video><div id="ad"></div>
+<script>
+const veri = /*VERI*/[];
+const ad = document.getElementById('ad'); ad.textContent = '● ' + (veri[0] || 'Kamera');
+navigator.mediaDevices.getUserMedia({video:true})
+  .then(a => document.querySelector('video').srcObject = a)
+  .catch(e => ad.textContent += ' · kamera açılamadı: ' + e.message);
+</script>
+</body>
+</html>

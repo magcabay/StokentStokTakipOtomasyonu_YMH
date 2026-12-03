@@ -78,7 +78,7 @@ public class StokSayfasi : Sayfa
             await using var db = DbBaglanti.Olustur();
             _satirlar = (await new StokSorguServisi(db).ListeAsync()).Select(Satir.Olustur).ToList();
             var kritik = _satirlar.Count(s => s.Seviye == Seviye.Kritik);
-            _ozet.Text = $"{_satirlar.Count} iplik çeşidi · {_satirlar.Sum(s => s.Miktar):N0} kg · {kritik} kritik · toplam değer ₺{_satirlar.Sum(s => s.Deger):N0}";
+            _ozet.Text = $"{_satirlar.Count} iplik çeşidi · {_satirlar.Sum(s => s.Miktar):N0} kg · {kritik} kritik";
             Suz();
             await DetayAsync();
         }

@@ -33,7 +33,8 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - Hedef: büyük şirket ölçeği, onlarca depo ve büyük veri (3-5 değil). Ölçek ve kapsam tartışılıyor.
 
 ## Kamera (kullanıcı istedi; Faz 2 sonrası)
-- Rampa/tır ve forklift kameraları: webcam / IP kamera bağlanabilen yapı; donanım olmadığı için plaka ve forklift takibi benzetim
+- [x] Kameralar ekranı: rampa/forklift kameraları (benzetim, bilgisayar kamerası, IP anlık görüntü); plaka okuyup tırı rampaya alma (benzetim)
+- [ ] Denenmedi: gerçek webcam / IP kamera. RTSP yok.
 
 ## PROJE SONU HATIRLATMASI
 - Her şey bitince kullanıcıya hatırlat: her şeyin çalıştığını kontrol etsin (deneme listesi ver)
@@ -43,4 +44,10 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - [x] Rampa takvimi gün/hafta görünümü; harita listeleri (tümü / bugün / yolda / geciken)
 - [x] Terminal işlemi 3D'ye anında yansıyor; tahmin ekranında geçmiş tüketim, güven bandı, yoldaki sevkiyatlar, taşıma önerisi, stoksuz kalma uyarısı
 - [ ] (isteğe bağlı, yapılmadı) Telefondan web terminali / kamera ile barkod
-- Sıradaki: kamera, sonra Faz 3 (ML.NET SSA, asistan, simülasyon eksikleri)
+- Sıradaki: Faz 3 (ML.NET SSA, asistan, simülasyon eksikleri)
+
+## Kullanım düzeltmeleri (3 Ara)
+- [x] Transfer tek ekran: iplik / nereden / nereye / kg, merkez için "Hemen aktar", seçili satırda "sıradaki adım" düğmesi (uygulamada denendi)
+- [x] Stok değeri (₺) ekranlardan kaldırıldı, raporlarda duruyor; mesaj düğmeleri Türkçe
+- [x] Yönetici ile tüm düğme taraması: çökme yok
+- [ ] Yarın: diğer rollerle (sorumlu, operatör, müdür, şefler) tarama; depo içi transferde hedef gözü listeden seçme

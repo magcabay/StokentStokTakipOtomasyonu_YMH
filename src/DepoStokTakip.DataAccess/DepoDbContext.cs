@@ -47,6 +47,7 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
     public DbSet<Raf> Raflar => Set<Raf>();
     public DbSet<Goz> Gozler => Set<Goz>();
     public DbSet<Rampa> Rampalar => Set<Rampa>();
+    public DbSet<Kamera> Kameralar => Set<Kamera>();
 
     public DbSet<Cari> Cariler => Set<Cari>();
     public DbSet<Tedarikci> Tedarikciler => Set<Tedarikci>();
@@ -143,6 +144,12 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         {
             e.HasIndex(x => new { x.DepoBinasiId, x.Kod }).IsUnique();
             e.HasOne(x => x.DepoBinasi).WithMany(x => x.Rampalar).HasForeignKey(x => x.DepoBinasiId);
+        });
+
+        b.Entity<Kamera>(e =>
+        {
+            e.HasDiscriminator<int>("KameraTuru").HasValue<RampaKamerasi>(1).HasValue<ForkliftKamerasi>(2);
+            e.HasIndex(x => x.DepoId);
         });
 
         // ---------- Cariler (TPH: tek tablo, "CariTuru" sütunu ile ayrılır) ----------
@@ -295,6 +302,7 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         b.Entity<Sevkiyat>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
         b.Entity<SayimOturumu>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
         b.Entity<SayimSatiri>().HasQueryFilter(x => AktifDepoId == null || x.SayimOturumu!.DepoId == AktifDepoId);
+        b.Entity<Kamera>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
         b.Entity<StokHareket>().HasIndex(x => new { x.DepoId, x.Tarih });
     }
 }

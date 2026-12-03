@@ -111,7 +111,7 @@ public class PanoServisi(DepoDbContext db)
             .Select(s => new { Kategori = s.Urun!.Kategori!.Ad, s.Miktar, s.Urun.BirimFiyat })
             .ToListAsync(ct);
         return kayitlar.GroupBy(k => k.Kategori)
-            .Select(g => new KategoriDegeri(g.Key, g.Sum(k => k.Miktar * k.BirimFiyat)))
+            .Select(g => new KategoriDegeri(g.Key, g.Sum(k => k.Miktar)))
             .OrderByDescending(k => k.Deger).Take(adet).ToList();
     }
 

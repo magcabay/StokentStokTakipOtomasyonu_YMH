@@ -51,10 +51,10 @@ public class DepolarSayfasi : Sayfa
             _izgara.DataSource = liste;
             Arayuz.Sutunlar(_gorunum, (nameof(DepoOzeti.Kod), "Kod", 55), (nameof(DepoOzeti.Ad), "Depo", 0), (nameof(DepoOzeti.Tur), "Tür", 130),
                 (nameof(DepoOzeti.Mudur), "Müdür", 110), (nameof(DepoOzeti.Doluluk), "Doluluk %", 75), (nameof(DepoOzeti.StokKg), "Stok kg", 80),
-                (nameof(DepoOzeti.StokDegeri), "Değer ₺", 95), (nameof(DepoOzeti.KritikUrun), "Kritik", 55), (nameof(DepoOzeti.AcikSiparis), "Sipariş", 60),
+                (nameof(DepoOzeti.KritikUrun), "Kritik", 55), (nameof(DepoOzeti.AcikSiparis), "Sipariş", 60),
                 (nameof(DepoOzeti.AktifSevkiyat), "Sevkiyat", 65), (nameof(DepoOzeti.Personel), "Kişi", 45));
             _ozet.Text = $"{liste.Count} depo · {liste.Sum(d => d.Goz):#,##0} göz · {liste.Sum(d => d.StokKg) / 1000:#,##0} ton · " +
-                         $"₺{liste.Sum(d => d.StokDegeri):#,##0} · {liste.Sum(d => d.Personel)} çalışan";
+                         $"{liste.Sum(d => d.Personel)} çalışan";
         }
         catch (Exception ex) { _ozet.Text = ex.GetBaseException().Message; }
     }
