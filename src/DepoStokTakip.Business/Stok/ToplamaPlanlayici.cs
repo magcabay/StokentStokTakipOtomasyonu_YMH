@@ -1,3 +1,5 @@
+using DepoStokTakip.Entities.Stok;
+using DepoStokTakip.Entities.Urunler;
 using DepoStokTakip.Business.Ortak;
 using DepoStokTakip.DataAccess;
 using Microsoft.EntityFrameworkCore;
@@ -18,13 +20,28 @@ public class ToplamaPlanlayici(DepoDbContext db)
 
         var kayitlar = await db.StokKayitlari
             .Include(s => s.Goz)
-            .Where(s => s.UrunId == urunId && s.Miktar > s.RezerveMiktar && !s.Goz!.Kilitli)
+            .Where(s => s.UrunId == urunId && s.Miktar > s.RezerveMiktar && !s.Goz!.Kilitli
+                        && s.Goz.Raf!.Bolge!.Tip != Entities.Lokasyon.BolgeTipi.Iade)   // karantinadaki mal toplanmaz
             .ToListAsync(ct);
 
-        var sirali = kayitlar
+        IEnumerable<StokKaydi> sirali = kayitlar
             .OrderBy(s => s.Skt ?? DateOnly.MaxValue)   // FEFO
             .ThenBy(s => s.OlusturmaTarihi)             // FIFO
             .ThenBy(s => s.Goz!.Tip);                   // eşitse önce toplama gözü
+
+        // İplikte lot karışırsa kumaşta renk/ton farkı (abraj) çıkar: tek lot yetiyorsa sadece o lottan toplanır
+        var uyari = "";
+        if (await db.Urunler.FirstOrDefaultAsync(u => u.Id == urunId, ct) is IplikUrunu)
+        {
+            var liste = sirali.ToList();
+            var tekLot = liste.GroupBy(s => s.LotNo).FirstOrDefault(g => g.Sum(s => s.KullanilabilirMiktar) >= miktar);
+            if (tekLot is not null) sirali = liste.Where(s => s.LotNo == tekLot.Key).OrderBy(s => s.OlusturmaTarihi);
+            else
+            {
+                sirali = liste.OrderBy(s => s.OlusturmaTarihi);
+                if (liste.Select(s => s.LotNo).Distinct().Count() > 1) uyari = "Tek lot yetmiyor: farklı lot karışacak.";
+            }
+        }
 
         var plan = new List<ToplamaAdimi>();
         var kalan = miktar;
@@ -38,6 +55,6 @@ public class ToplamaPlanlayici(DepoDbContext db)
 
         return kalan > 0
             ? Sonuc<List<ToplamaAdimi>>.Hata($"Yetersiz stok: {miktar - kalan} karşılanabiliyor, {kalan} eksik.")
-            : Sonuc<List<ToplamaAdimi>>.Tamam(plan);
+            : Sonuc<List<ToplamaAdimi>>.Tamam(plan, uyari);
     }
 }

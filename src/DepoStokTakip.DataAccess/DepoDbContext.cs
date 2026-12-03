@@ -73,6 +73,8 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
             e.HasOne(x => x.UstKategori).WithMany(x => x.AltKategoriler)
              .HasForeignKey(x => x.UstKategoriId).OnDelete(DeleteBehavior.Restrict);
         });
+        b.Entity<Urun>().HasDiscriminator<int>("UrunTuru").HasValue<Urun>(0).HasValue<IplikUrunu>(1);
+        b.Entity<IplikUrunu>().Property(x => x.BobinKg).HasPrecision(8, 3);
         b.Entity<Urun>(e =>
         {
             e.HasIndex(x => x.Sku).IsUnique();

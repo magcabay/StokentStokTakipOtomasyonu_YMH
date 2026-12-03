@@ -8,7 +8,7 @@ namespace DepoStokTakip.Business.Stok;
 public enum StokDurumu { Normal, Azaliyor, Kritik, Tukendi }
 
 public record StokListeSatiri(int UrunId, string Sku, string Barkod, string Ad, string Kategori, Birim Birim,
-    decimal Miktar, decimal MinStok, decimal Deger)
+    decimal Miktar, decimal MinStok, decimal Deger, IplikUrunu? Iplik = null)
 {
     public StokDurumu Durum => StokSorguServisi.DurumBelirle(Miktar, MinStok);
 }
@@ -38,8 +38,9 @@ public class StokSorguServisi(DepoDbContext db)
             })
             .ToListAsync(ct);
 
+        var iplikler = await db.Urunler.AsNoTracking().OfType<IplikUrunu>().ToDictionaryAsync(i => i.Id, ct);
         return satirlar.Select(u => new StokListeSatiri(u.Id, u.Sku, u.Barkod, u.Ad, u.Kategori, u.Birim,
-            u.Miktar, u.MinStok, u.Miktar * u.BirimFiyat)).ToList();
+            u.Miktar, u.MinStok, u.Miktar * u.BirimFiyat, iplikler.GetValueOrDefault(u.Id))).ToList();
     }
 
     public async Task<List<GozStokSatiri>> GozDagilimiAsync(int urunId, CancellationToken ct = default)

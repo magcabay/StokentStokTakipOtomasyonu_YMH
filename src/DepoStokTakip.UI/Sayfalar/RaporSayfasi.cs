@@ -10,7 +10,7 @@ namespace DepoStokTakip.UI.Sayfalar;
 /// <summary>Rapor seç, gör, Excel veya PDF olarak kaydet.</summary>
 public class RaporSayfasi : Sayfa
 {
-    private readonly Rapor[] _raporlar = [new StokDurumRaporu(), new HareketRaporu(), new AbcRaporu()];
+    private readonly Rapor[] _raporlar = [new StokDurumRaporu(), new LotRaporu(), new HareketRaporu(), new AbcRaporu()];
     private readonly ComboBoxEdit _secim = new() { Width = Gorunum.O(240) };
     private readonly LabelControl _ozet;
     private readonly GridControl _izgara = new();
@@ -32,7 +32,8 @@ public class RaporSayfasi : Sayfa
         _secim.SelectedIndexChanged += async (_, _) => await YenileAsync();
         var cubuk = Arayuz.Cubuk(52, _secim,
             Arayuz.Dugme("Excel'e aktar", 130, (_, _) => Kaydet("Excel dosyası|*.xlsx", d => _gorunum!.ExportToXlsx(d))),
-            Arayuz.Dugme("PDF'e aktar", 120, (_, _) => Kaydet("PDF dosyası|*.pdf", d => _gorunum!.ExportToPdf(d))));
+            Arayuz.Dugme("PDF'e aktar", 120, (_, _) => Kaydet("PDF dosyası|*.pdf", d => Baski.Pdf(_izgara, _secim.Text, "", d))),
+            Arayuz.Birincil(Arayuz.Dugme("Önizle ve yazdır", 160, (_, _) => Baski.Onizle(this, _izgara, _secim.Text, ""))));
 
         _gorunum = Arayuz.Izgara(_izgara, "Bu rapor için kayıt yok");
         _gorunum.OptionsView.ShowGroupPanel = false;

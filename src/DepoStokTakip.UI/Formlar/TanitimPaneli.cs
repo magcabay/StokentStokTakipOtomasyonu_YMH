@@ -9,7 +9,7 @@ public class TanitimPaneli : Panel
 {
     private static readonly (string Ikon, string Metin)[] Maddeler =
     [
-        (Gorunum.Ikonlar.Stok, "Anlık stok ve kritik seviye uyarıları"),
+        (Gorunum.Ikonlar.Stok, "Lot bazlı iplik stoğu, kg ve bobin"),
         (Gorunum.Ikonlar.Sevkiyat, "Tır, gemi ve uçak sevkiyat takibi"),
         (Gorunum.Ikonlar.Depo3B, "Üç boyutlu depo görünümü"),
         (Gorunum.Ikonlar.Tahmin, "Tükenme tahmini ve sipariş önerisi"),
@@ -37,8 +37,8 @@ public class TanitimPaneli : Panel
         Ikon(g, Gorunum.Ikonlar.Logo, sol, Gorunum.O(48), Gorunum.O(52));
         using var marka = new Font("Segoe UI Semibold", 22f);
         using var alt = new Font("Segoe UI", 10.5f);
-        Yaz(g, "depoStokTakip", marka, Color.White, sol - 4, Gorunum.O(116), Gorunum.O(52));
-        Yaz(g, "Depo takip ve yönetim otomasyonu", alt, Color.FromArgb(190, 205, 235), sol, Gorunum.O(168), Gorunum.O(28));
+        Yaz(g, DepoStokTakip.Business.Ortak.Firma.KisaAd, marka, Color.White, sol - 4, Gorunum.O(116), Gorunum.O(52));
+        Yaz(g, DepoStokTakip.Business.Ortak.Firma.Ad + " · iplik depo otomasyonu", alt, Color.FromArgb(190, 205, 235), sol, Gorunum.O(168), Gorunum.O(28));
 
         var y = Gorunum.O(238);
         foreach (var (ikon, metin) in Maddeler)

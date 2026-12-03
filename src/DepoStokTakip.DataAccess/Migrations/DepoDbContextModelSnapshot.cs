@@ -1056,6 +1056,9 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.Property<bool>("SogukZincir")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("UrunTuru")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("YukseklikCm")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
@@ -1071,6 +1074,10 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .IsUnique();
 
                     b.ToTable("Urunler");
+
+                    b.HasDiscriminator<int>("UrunTuru").HasValue(0);
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("DepoStokTakip.Entities.Cariler.Musteri", b =>
@@ -1304,6 +1311,41 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .HasColumnName("KaynakGozId");
 
                     b.HasDiscriminator().HasValue(3);
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Urunler.IplikUrunu", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Urunler.Urun");
+
+                    b.Property<decimal>("BobinKg")
+                        .HasPrecision(8, 3)
+                        .HasColumnType("numeric(8,3)");
+
+                    b.Property<int>("EgirmeTipi")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Harman")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("KolidekiBobin")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KullanimAlani")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Numara")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("NumaraSistemi")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Renk")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasDiscriminator().HasValue(1);
                 });
 
             modelBuilder.Entity("DepoStokTakip.Entities.Lojistik.RampaRandevusu", b =>

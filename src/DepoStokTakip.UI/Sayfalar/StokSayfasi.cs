@@ -37,7 +37,7 @@ public class StokSayfasi : Sayfa
         _suzgec.Margin = new Padding(8, 4, 8, 0);
         _suzgec.SelectedIndexChanged += (_, _) => Suz();
         _ara.Margin = new Padding(0, 4, 0, 0);
-        _ara.Properties.NullValuePrompt = "Ürün adı, SKU veya barkod…";
+        _ara.Properties.NullValuePrompt = "İplik adı, kod veya barkod…";
         var cubuk = Arayuz.Cubuk(52, _ara, _suzgec,
             Arayuz.Dugme("Excel'e aktar", 120, (_, _) => DisaAktar()),
             Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()));
@@ -62,7 +62,7 @@ public class StokSayfasi : Sayfa
         detayListeler.Controls.Add(Arayuz.Bolum("Son hareketler", _hareketIzgara), 0, 1);
 
         var bolme = new SplitContainerControl { Dock = DockStyle.Fill, FixedPanel = SplitFixedPanel.Panel2, SplitterPosition = Gorunum.O(330) };
-        bolme.Panel1.Controls.Add(Arayuz.Bolum("Ürünler", _izgara));
+        bolme.Panel1.Controls.Add(Arayuz.Bolum("İplik stoğu", _izgara));
         bolme.Panel2.Controls.Add(detayListeler);
         bolme.Panel2.Controls.Add(urunUst);
 
@@ -78,7 +78,7 @@ public class StokSayfasi : Sayfa
             await using var db = DbBaglanti.Olustur();
             _satirlar = (await new StokSorguServisi(db).ListeAsync()).Select(Satir.Olustur).ToList();
             var kritik = _satirlar.Count(s => s.Seviye == Seviye.Kritik);
-            _ozet.Text = $"{_satirlar.Count} ürün · {kritik} kritik · toplam değer ₺{_satirlar.Sum(s => s.Deger):N0}";
+            _ozet.Text = $"{_satirlar.Count} iplik çeşidi · {_satirlar.Sum(s => s.Miktar):N0} kg · {kritik} kritik · toplam değer ₺{_satirlar.Sum(s => s.Deger):N0}";
             Suz();
             await DetayAsync();
         }
@@ -93,9 +93,9 @@ public class StokSayfasi : Sayfa
             Tukenenler => _satirlar.Where(s => s.Miktar <= 0).ToList(),
             _ => _satirlar
         };
-        Arayuz.Sutunlar(_gorunum, (nameof(Satir.Sku), "SKU", 80), (nameof(Satir.Ad), "Ürün", 0),
-            (nameof(Satir.Kategori), "Kategori", 105), (nameof(Satir.Miktar), "Miktar", 65),
-            (nameof(Satir.Birim), "Birim", 52), (nameof(Satir.MinStok), "Min.", 52), (nameof(Satir.Durum), "Durum", 90));
+        Arayuz.Sutunlar(_gorunum, (nameof(Satir.Sku), "Kod", 95), (nameof(Satir.Ad), "İplik", 0),
+            (nameof(Satir.Miktar), "Stok (kg)", 80),
+            (nameof(Satir.Bobin), "Bobin", 62), (nameof(Satir.MinStok), "Min. kg", 66), (nameof(Satir.Durum), "Durum", 90));
     }
 
     private async Task DetayAsync()
@@ -107,7 +107,7 @@ public class StokSayfasi : Sayfa
             return;
         }
         _urunAdi.Text = s.Ad;
-        _urunBilgi.Text = $"Barkod {s.Barkod} · {s.Miktar:#,##0.##} {s.Birim}";
+        _urunBilgi.Text = s.Ozet.Length > 0 ? $"{s.Egirme} · {s.Bobin:N0} bobin · {s.Barkod}" : $"Barkod {s.Barkod} · {s.Miktar:#,##0.##} {s.Birim}";
         try
         {
             await using var db = DbBaglanti.Olustur();
@@ -120,7 +120,7 @@ public class StokSayfasi : Sayfa
             {
                 Goz = g.GozKodu, Lot = g.LotNo, Skt = g.Skt?.ToString("dd.MM.yyyy") ?? "", g.Miktar
             }).ToList();
-            Arayuz.Sutunlar(_gozGorunum, ("Goz", "Göz", 0), ("Lot", "Lot", 80), ("Skt", "SKT", 90), ("Miktar", "Miktar", 70));
+            Arayuz.Sutunlar(_gozGorunum, ("Goz", "Göz", 0), ("Lot", "Lot (parti)", 100), ("Skt", "SKT", 90), ("Miktar", "Miktar", 70));
 
             var tz = PanoServisi.TurkiyeSaati();
             _hareketIzgara.DataSource = hareketler.Select(h => new
@@ -152,6 +152,11 @@ public class StokSayfasi : Sayfa
         public int UrunId { get; init; }
         public string Sku { get; init; } = "";
         public string Barkod { get; init; } = "";
+        public string Numara { get; init; } = "";
+        public string Harman { get; init; } = "";
+        public string Egirme { get; init; } = "";
+        public int Bobin { get; init; }
+        public string Ozet { get; init; } = "";
         public string Ad { get; init; } = "";
         public string Kategori { get; init; } = "";
         public string Birim { get; init; } = "";
@@ -174,7 +179,9 @@ public class StokSayfasi : Sayfa
             {
                 UrunId = s.UrunId, Sku = s.Sku, Barkod = s.Barkod, Ad = s.Ad, Kategori = s.Kategori,
                 Birim = s.Birim.ToString(), Miktar = s.Miktar, MinStok = s.MinStok, Deger = s.Deger,
-                Durum = durum, Seviye = seviye
+                Durum = durum, Seviye = seviye,
+                Numara = s.Iplik?.NumaraMetni ?? "", Harman = s.Iplik?.Harman ?? s.Kategori, Egirme = s.Iplik?.EgirmeAdi ?? "",
+                Bobin = s.Iplik?.BobinSayisi(s.Miktar) ?? 0, Ozet = s.Iplik?.Ozet ?? ""
             };
         }
     }

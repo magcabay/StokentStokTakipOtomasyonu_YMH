@@ -3,6 +3,13 @@
 YMH219 Nesne Tabanlı Programlama dersi projesi: depo takip ve yönetim otomasyonu.
 Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sınıf, metot, değişken); bu düzeni koru.
 
+## Konu: İplik deposu
+- Demo firma: Yumak İplik Depoculuk A.Ş. (`Business/Ortak/Firma.cs`; gerçek değil).
+- `IplikUrunu : Urun` (TPH): numara, harman, eğirme, bobin/koli; stok kg, lot zorunlu.
+- Toplamada tek lot tercih edilir (abraj); İade bölgesi = karantina, oradan toplanmaz.
+- Asistan: `YerelAsistan` / `GeminiAsistan` (`GEMINI_API_KEY` ortam değişkeni, isteğe bağlı `GEMINI_MODEL`). Anahtar Git'e girmez.
+- Bu PC'de örnek veritabanı adı `depoiplik`.
+
 ## Teknoloji
 - C# · .NET 8 · WinForms + DevExpress 26.1.6 (nuget.org paketleri, kurulum gerekmez)
 - PostgreSQL 17 + EF Core 8 (Npgsql). **Hoca bir veritabanını yasakladı, hangisi olduğu belirsiz; PostgreSQL'de kal.**

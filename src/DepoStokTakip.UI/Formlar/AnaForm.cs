@@ -42,7 +42,7 @@ public class AnaForm : FluentDesignForm
         ((ISupportInitialize)_yonetici).BeginInit();
         SuspendLayout();
 
-        Text = "depoStokTakip";
+        Text = DepoStokTakip.Business.Ortak.Firma.KisaAd;
         IconOptions.SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Logo, Gorunum.Vurgu);
         WindowState = FormWindowState.Maximized;
         MinimumSize = new Size(1100, 680);
@@ -77,11 +77,12 @@ public class AnaForm : FluentDesignForm
         Ekle("giris", "Mal kabul", Gorunum.Ikonlar.Giris, () => new MalKabulSayfasi());
         Ekle("cikis", "Sipariş ve toplama", Gorunum.Ikonlar.Cikis, () => new SiparisSayfasi());
         Ekle("sevkiyat", "Sevkiyatlar", Gorunum.Ikonlar.Sevkiyat, () => new SevkiyatSayfasi());
+        Ekle("terminal", "El terminali", Gorunum.Ikonlar.Barkod, () => new TerminalSayfasi());
         Grup("ANALİZ");
         Ekle("depo3b", "3D depo", Gorunum.Ikonlar.Depo3B, () => new Depo3BSayfasi());
         Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new TahminSayfasi());
         Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new RaporSayfasi());
-        Ekle("asistan", "Asistan", Gorunum.Ikonlar.Asistan, () => new YakindaSayfasi("Asistan", "Yapay zeka destekli depo asistanı (Faz 3).", Gorunum.Ikonlar.Asistan));
+        Ekle("asistan", "Asistan", Gorunum.Ikonlar.Asistan, () => new AsistanSayfasi());
         Grup("SİSTEM");
         Ekle("ayarlar", "Ayarlar", Gorunum.Ikonlar.Ayarlar, () => new YakindaSayfasi("Ayarlar", "Kullanıcılar, depo yerleşimi ve genel ayarlar.", Gorunum.Ikonlar.Ayarlar));
     }
@@ -191,7 +192,7 @@ public class AnaForm : FluentDesignForm
         }
         sayfa.SayfaZemininiUygula();
         _icerik.BackColor = Gorunum.SayfaZemin;
-        Text = $"{sayfa.Baslik} · depoStokTakip";
+        Text = $"{sayfa.Baslik} · {DepoStokTakip.Business.Ortak.Firma.KisaAd}";
         await sayfa.YenileAsync();
     }
 

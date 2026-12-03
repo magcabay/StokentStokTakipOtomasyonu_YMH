@@ -61,86 +61,84 @@ await giris.KullaniciOlusturAsync("sorumlu", "Depo Sorumlusu", "sorumlu123", Kul
 await giris.KullaniciOlusturAsync("operator", "Depo Operatörü", "operator123", KullaniciRolu.Operator);
 
 // ---------- Depo yerleşimi ----------
-var bina = new DepoBinasi { Kod = "IST1", Ad = "İstanbul Ana Depo", Adres = "Tuzla OSB", GenislikM = 60, UzunlukM = 40 };
-var normal = new Bolge { DepoBinasi = bina, Kod = "N", Ad = "Genel Depolama", Tip = BolgeTipi.Normal };
-var soguk = new Bolge { DepoBinasi = bina, Kod = "S", Ad = "Soğuk Oda", Tip = BolgeTipi.Soguk };
-var kabul = new Bolge { DepoBinasi = bina, Kod = "K", Ad = "Mal Kabul Alanı", Tip = BolgeTipi.MalKabul };
-var iade = new Bolge { DepoBinasi = bina, Kod = "I", Ad = "İade Alanı", Tip = BolgeTipi.Iade };
+var bina = new DepoBinasi { Kod = "BRS1", Ad = DepoStokTakip.Business.Ortak.Firma.KisaAd + " Bursa Deposu", Adres = DepoStokTakip.Business.Ortak.Firma.Adres, GenislikM = 60, UzunlukM = 40 };
+var normal = new Bolge { DepoBinasi = bina, Kod = "N", Ad = "İplik Stok Alanı", Tip = BolgeTipi.Normal };
+var kabul = new Bolge { DepoBinasi = bina, Kod = "K", Ad = "Mal Kabul ve Kondisyon", Tip = BolgeTipi.MalKabul };
+var iade = new Bolge { DepoBinasi = bina, Kod = "I", Ad = "İade / 2. Kalite", Tip = BolgeTipi.Iade };
 
 normal.Raflar.AddRange(DepoYerlesimOlusturucu.RaflariOlustur(normal,
-    new(["A", "B", "C", "D"], KoridorBasinaRaf: 6, KatSayisi: 4, KattakiGozSayisi: 3)));
-soguk.Raflar.AddRange(DepoYerlesimOlusturucu.RaflariOlustur(soguk,
-    new(["S"], KoridorBasinaRaf: 3, KatSayisi: 3, KattakiGozSayisi: 3, BaslangicX: 40m, BaslangicY: 4m)));
+    new(["A", "B", "C", "D"], KoridorBasinaRaf: 4, KatSayisi: 3, KattakiGozSayisi: 3)));
 kabul.Raflar.AddRange(DepoYerlesimOlusturucu.RaflariOlustur(kabul,
-    new(["K"], KoridorBasinaRaf: 1, KatSayisi: 1, KattakiGozSayisi: 4, BaslangicX: 2m, BaslangicY: 36m)));
+    new(["K"], KoridorBasinaRaf: 1, KatSayisi: 1, KattakiGozSayisi: 4, BaslangicX: 2m, BaslangicY: 28m)));
 iade.Raflar.AddRange(DepoYerlesimOlusturucu.RaflariOlustur(iade,
-    new(["I"], KoridorBasinaRaf: 1, KatSayisi: 1, KattakiGozSayisi: 2, BaslangicX: 10m, BaslangicY: 36m)));
-bina.Bolgeler.AddRange([normal, soguk, kabul, iade]);
+    new(["I"], KoridorBasinaRaf: 1, KatSayisi: 2, KattakiGozSayisi: 4, BaslangicX: 10m, BaslangicY: 28m)));
+bina.Bolgeler.AddRange([normal, kabul, iade]);
 
 bina.Rampalar.AddRange([
     new Rampa { Kod = "R1", Yon = RampaYonu.Gelen },
     new Rampa { Kod = "R2", Yon = RampaYonu.Gelen },
     new Rampa { Kod = "R3", Yon = RampaYonu.HerIkisi },
     new Rampa { Kod = "R4", Yon = RampaYonu.Giden },
-    new Rampa { Kod = "R5", Yon = RampaYonu.HerIkisi, SogukRampa = true },
+    new Rampa { Kod = "R5", Yon = RampaYonu.HerIkisi },
 ]);
 db.DepoBinalari.Add(bina);
 await db.SaveChangesAsync();
 
-// ---------- Kategoriler ve ürünler ----------
+// ---------- Elyaf grupları ve iplikler ----------
 var kat = new Dictionary<string, Kategori>();
-foreach (var ad in new[] { "Bağlantı Elemanları", "Ambalaj", "Elektrik", "Gıda", "Temizlik", "Kırtasiye" })
+foreach (var ad in new[] { "Pamuk", "Polyester", "Viskon ve Modal", "Karışım", "Elastan", "Akrilik ve Yün" })
     kat[ad] = new Kategori { Ad = ad };
 db.Kategoriler.AddRange(kat.Values);
 await db.SaveChangesAsync();
 
-Urun U(string sku, string ad, string kategori, Birim birim, decimal fiyat, decimal en, decimal boy, decimal yuk,
-       decimal kg, decimal min, decimal max, bool lot = false, bool skt = false, bool sogukZ = false) => new()
+IplikUrunu I(string sku, string grup, NumaraSistemi sistem, string numara, string harman, EgirmeTipi egirme,
+             KullanimAlani alan, decimal fiyat, decimal min, decimal max, string renk = "Ham", decimal bobin = 1.89m)
 {
-    Sku = sku, Barkod = "869" + rnd.NextInt64(1_000_000_000, 9_999_999_999), Ad = ad, KategoriId = kat[kategori].Id,
-    Birim = birim, BirimFiyat = fiyat, EnCm = en, BoyCm = boy, YukseklikCm = yuk, AgirlikKg = kg,
-    MinStok = min, MaxStok = max, LotTakibi = lot, SktTakibi = skt, SogukZincir = sogukZ
-};
+    var iplik = new IplikUrunu
+    {
+        Sku = sku, Barkod = "869" + rnd.NextInt64(1_000_000_000, 9_999_999_999), KategoriId = kat[grup].Id,
+        NumaraSistemi = sistem, Numara = numara, Harman = harman, EgirmeTipi = egirme, KullanimAlani = alan, Renk = renk,
+        BobinKg = bobin, KolidekiBobin = 12, BirimFiyat = fiyat, MinStok = min, MaxStok = max,
+        // 1 kg ipliğin koli içinde kapladığı yaklaşık hacim
+        EnCm = 17, BoyCm = 17, YukseklikCm = 16, AgirlikKg = 1
+    };
+    iplik.Ad = $"{iplik.NumaraMetni} {harman} {iplik.EgirmeAdi}" + (renk == "Ham" ? "" : $" {renk}");
+    return iplik;
+}
 
-var urunler = new List<Urun>
+var urunler = new List<IplikUrunu>
 {
-    U("VID-M8", "Vida M8 (100'lü kutu)", "Bağlantı Elemanları", Birim.Kutu, 85, 12, 8, 5, 0.9m, 200, 2000),
-    U("VID-M6", "Vida M6 (100'lü kutu)", "Bağlantı Elemanları", Birim.Kutu, 65, 12, 8, 5, 0.7m, 150, 1500),
-    U("SOM-M8", "Somun M8 (200'lü kutu)", "Bağlantı Elemanları", Birim.Kutu, 55, 10, 8, 5, 0.8m, 100, 1200),
-    U("DUB-10", "Dübel 10 mm (50'li)", "Bağlantı Elemanları", Birim.Kutu, 40, 10, 6, 4, 0.2m, 100, 1000),
-    U("KOL-4030", "Koli 40x30x30", "Ambalaj", Birim.Adet, 12, 40, 30, 2, 0.4m, 500, 5000),
-    U("KOL-6040", "Koli 60x40x40", "Ambalaj", Birim.Adet, 18, 60, 40, 2, 0.7m, 300, 3000),
-    U("BNT-48", "Koli bandı 48 mm", "Ambalaj", Birim.Adet, 22, 10, 10, 5, 0.15m, 400, 4000),
-    U("STR-500", "Streç film 500 mm", "Ambalaj", Birim.Adet, 145, 50, 10, 10, 2.5m, 60, 600),
-    U("KBL-NYA25", "NYA kablo 2,5 mm² (100 m)", "Elektrik", Birim.Adet, 950, 30, 30, 10, 3.2m, 40, 400),
-    U("PRZ-3LU", "Üçlü priz", "Elektrik", Birim.Adet, 120, 25, 8, 5, 0.3m, 80, 800),
-    U("LED-9W", "LED ampul 9W", "Elektrik", Birim.Adet, 45, 6, 6, 12, 0.08m, 200, 2000),
-    U("SIG-16A", "Sigorta 16A", "Elektrik", Birim.Adet, 95, 2, 8, 9, 0.12m, 100, 1000),
-    U("SUT-1L", "Süt 1 L", "Gıda", Birim.Adet, 38, 7, 7, 20, 1.05m, 300, 3000, lot: true, skt: true, sogukZ: true),
-    U("YOG-1KG", "Yoğurt 1 kg", "Gıda", Birim.Adet, 62, 12, 12, 10, 1.05m, 200, 2000, lot: true, skt: true, sogukZ: true),
-    U("MAK-500", "Makarna 500 g", "Gıda", Birim.Adet, 24, 20, 8, 4, 0.5m, 500, 5000, lot: true, skt: true),
-    U("PIR-1KG", "Pirinç 1 kg", "Gıda", Birim.Adet, 58, 20, 12, 6, 1m, 300, 3000, lot: true, skt: true),
-    U("DET-5L", "Yüzey temizleyici 5 L", "Temizlik", Birim.Adet, 110, 20, 15, 30, 5.3m, 100, 1000, lot: true),
-    U("ELD-L", "İş eldiveni (L)", "Temizlik", Birim.Adet, 35, 25, 12, 3, 0.1m, 200, 2000),
-    U("A4-500", "A4 fotokopi kağıdı (500'lü)", "Kırtasiye", Birim.Koli, 175, 30, 21, 5, 2.4m, 150, 1500),
-    U("KLM-MAV", "Tükenmez kalem mavi (50'li)", "Kırtasiye", Birim.Kutu, 140, 16, 10, 4, 0.4m, 50, 500),
+    I("PA-3001-P", "Pamuk", NumaraSistemi.Ne, "30/1", "%100 Pamuk", EgirmeTipi.RingPenye, KullanimAlani.Orme, 165, 1500, 7000),
+    I("PA-2001-K", "Pamuk", NumaraSistemi.Ne, "20/1", "%100 Pamuk", EgirmeTipi.RingKarde, KullanimAlani.Dokuma, 140, 1200, 6000),
+    I("PA-4001-KP", "Pamuk", NumaraSistemi.Ne, "40/1", "%100 Pamuk", EgirmeTipi.Kompakt, KullanimAlani.Orme, 195, 800, 4000),
+    I("PA-1001-OE", "Pamuk", NumaraSistemi.Ne, "10/1", "%100 Pamuk", EgirmeTipi.OpenEnd, KullanimAlani.Dokuma, 105, 1000, 5000, bobin: 2.5m),
+    I("PA-3001-SY", "Pamuk", NumaraSistemi.Ne, "30/1", "%100 Pamuk", EgirmeTipi.RingPenye, KullanimAlani.Orme, 230, 500, 2500, "Siyah"),
+    I("PE-15048", "Polyester", NumaraSistemi.Denye, "150/48", "%100 Polyester", EgirmeTipi.Filament, KullanimAlani.OrmeVeDokuma, 78, 1500, 7000, bobin: 5m),
+    I("PE-7536", "Polyester", NumaraSistemi.Denye, "75/36", "%100 Polyester", EgirmeTipi.Filament, KullanimAlani.Dokuma, 92, 800, 4000, bobin: 4m),
+    I("VI-3001", "Viskon ve Modal", NumaraSistemi.Ne, "30/1", "%100 Viskon", EgirmeTipi.Vortex, KullanimAlani.Orme, 150, 900, 4500),
+    I("MO-4001", "Viskon ve Modal", NumaraSistemi.Ne, "40/1", "%100 Modal", EgirmeTipi.Kompakt, KullanimAlani.Orme, 240, 400, 2000),
+    I("KR-PP3001", "Karışım", NumaraSistemi.Ne, "30/1", "%65 Polyester %35 Pamuk", EgirmeTipi.RingKarde, KullanimAlani.OrmeVeDokuma, 128, 1000, 5000),
+    I("KR-PV2001", "Karışım", NumaraSistemi.Ne, "20/1", "%50 Pamuk %50 Viskon", EgirmeTipi.OpenEnd, KullanimAlani.Dokuma, 122, 600, 3000),
+    I("EL-40D", "Elastan", NumaraSistemi.Denye, "40", "%100 Elastan", EgirmeTipi.Filament, KullanimAlani.Orme, 420, 200, 900, bobin: 0.5m),
+    I("AK-2802", "Akrilik ve Yün", NumaraSistemi.Nm, "28/2", "%100 Akrilik", EgirmeTipi.RingKarde, KullanimAlani.Orme, 135, 500, 2500, "Lacivert"),
+    I("YN-4802", "Akrilik ve Yün", NumaraSistemi.Nm, "48/2", "%50 Yün %50 Akrilik", EgirmeTipi.RingPenye, KullanimAlani.Dokuma, 385, 300, 1500, "Gri melanj"),
 };
 db.Urunler.AddRange(urunler);
 
 // ---------- Cariler ----------
 var tedarikciler = new List<Tedarikci>
 {
-    new() { Kod = "T001", Unvan = "Anadolu Bağlantı Elemanları A.Ş.", Sehir = "Bursa", OrtalamaTedarikSuresiGun = 3 },
-    new() { Kod = "T002", Unvan = "Ege Ambalaj San. Ltd.", Sehir = "İzmir", OrtalamaTedarikSuresiGun = 4 },
-    new() { Kod = "T003", Unvan = "Shenzhen Lighting Co.", Sehir = "Shenzhen", Ulke = "Çin", OrtalamaTedarikSuresiGun = 35 },
-    new() { Kod = "T004", Unvan = "Trakya Süt Ürünleri", Sehir = "Tekirdağ", OrtalamaTedarikSuresiGun = 1 },
-    new() { Kod = "T005", Unvan = "Rhein Elektrotechnik GmbH", Sehir = "Köln", Ulke = "Almanya", OrtalamaTedarikSuresiGun = 6 },
+    new() { Kod = "T001", Unvan = "Maraş Pamuk İplik A.Ş.", Sehir = "Kahramanmaraş", OrtalamaTedarikSuresiGun = 4 },
+    new() { Kod = "T002", Unvan = "Antep Sentetik İplik Ltd.", Sehir = "Gaziantep", OrtalamaTedarikSuresiGun = 3 },
+    new() { Kod = "T003", Unvan = "Gujarat Spinning Mills", Sehir = "Ahmedabad", Ulke = "Hindistan", OrtalamaTedarikSuresiGun = 28 },
+    new() { Kod = "T004", Unvan = "Uşak Open-End İplik", Sehir = "Uşak", OrtalamaTedarikSuresiGun = 2 },
+    new() { Kod = "T005", Unvan = "Rhein Elastic Fasern GmbH", Sehir = "Köln", Ulke = "Almanya", OrtalamaTedarikSuresiGun = 6 },
 };
 var musteriler = new List<Musteri>
 {
-    new() { Kod = "M001", Unvan = "Yapı Market Kadıköy", Sehir = "İstanbul" },
-    new() { Kod = "M002", Unvan = "Başkent İnşaat Malzemeleri", Sehir = "Ankara" },
-    new() { Kod = "M003", Unvan = "Marmara Süpermarketler", Sehir = "Kocaeli" },
+    new() { Kod = "M001", Unvan = "Uludağ Örme Kumaş", Sehir = "Bursa" },
+    new() { Kod = "M002", Unvan = "Pamukkale Havlu Dokuma", Sehir = "Denizli" },
+    new() { Kod = "M003", Unvan = "Merter Triko Sanayi", Sehir = "İstanbul" },
 };
 db.Cariler.AddRange(tedarikciler);
 db.Cariler.AddRange(musteriler);
@@ -155,7 +153,7 @@ var bugun = DateOnly.FromDateTime(DateTime.Today);
 foreach (var urun in urunler)
 {
     // Bazı ürünler kritik seviyenin altında başlasın ki uyarılar görünsün
-    var hedef = rnd.NextDouble() < 0.2 ? urun.MinStok * 0.6m : urun.MinStok + (urun.MaxStok - urun.MinStok) * (decimal)rnd.NextDouble() * 0.6m;
+    var hedef = rnd.NextDouble() < 0.25 ? urun.MinStok * 0.6m : urun.MinStok + (urun.MaxStok - urun.MinStok) * (decimal)rnd.NextDouble() * 0.6m;
     var partiSayisi = urun.LotTakibi ? 2 : 1;
     for (var p = 0; p < partiSayisi; p++)
     {
@@ -163,7 +161,7 @@ foreach (var urun in urunler)
         if (miktar <= 0) continue;
 
         var sonuc = await malKabul.KabulEtAsync(urun, miktar, admin.Id,
-            lotNo: urun.LotTakibi ? $"L{DateTime.Today:yyMM}{p + 1:00}" : "",
+            lotNo: urun.LotTakibi ? $"P{DateTime.Today:yy}-{urun.Id:00}{p + 1:00}" : "",
             skt: urun.SktTakibi ? bugun.AddDays(urun.SogukZincir ? 5 + p * 4 : 120 + p * 60) : null,
             tedarikciId: tedarikciler[rnd.Next(tedarikciler.Count)].Id,
             aciklama: "Açılış stoğu");
@@ -202,14 +200,27 @@ foreach (var urun in urunler)
     }
 }
 
+// Açılış stoğu geçmişte girilmiş sayılır; son iki haftada da düzenli giriş ve çıkış görünsün
+var acilisTarihi = DateTime.UtcNow.AddDays(-45);
+await db.StokHareketleri.Where(h => h.Aciklama == "Açılış stoğu").ExecuteUpdateAsync(s => s.SetProperty(h => h.Tarih, acilisTarihi));
+for (var gun = 13; gun >= 1; gun -= 2)
+{
+    var urun = urunler[rnd.Next(urunler.Count)];
+    var kayit = await db.StokKayitlari.Where(s => s.UrunId == urun.Id && s.Miktar > 0).FirstAsync();
+    var kg = rnd.Next(150, 600);
+    var tarih = DateTime.UtcNow.AddDays(-gun).Date.AddHours(10);
+    await stok.UygulaAsync(new GirisHareketi { UrunId = urun.Id, Miktar = kg, HedefGozId = kayit.GozId, LotNo = kayit.LotNo, Tarih = tarih, KullaniciId = admin.Id });
+    await stok.UygulaAsync(new CikisHareketi { UrunId = urun.Id, Miktar = kg, KaynakGozId = kayit.GozId, LotNo = kayit.LotNo, Tarih = tarih.AddHours(5), KullaniciId = admin.Id });
+}
+
 // ---------- Sevkiyatlar: tır, gemi, uçak ----------
 var simdi = DateTime.UtcNow;
-var tir = new Tir { TasiyiciFirma = "Hızlı Lojistik", Plaka = "16 ABC 482", SoforAdi = "Mehmet Kaya", DorseTipi = DorseTipi.Tenteli };
-var frigo = new Tir { TasiyiciFirma = "Soğuk Zincir Taşımacılık", Plaka = "59 SZT 107", SoforAdi = "Ali Demir", DorseTipi = DorseTipi.Frigo, PaletKapasitesi = 26 };
+var tir = new Tir { TasiyiciFirma = "Hızlı Lojistik", Plaka = "46 ABC 482", SoforAdi = "Mehmet Kaya", DorseTipi = DorseTipi.Tenteli };
+var tir2 = new Tir { TasiyiciFirma = "Güneydoğu Nakliyat", Plaka = "27 SZT 107", SoforAdi = "Ali Demir", DorseTipi = DorseTipi.Kapali };
 var gemi = new Gemi
 {
     TasiyiciFirma = "MSC", GemiAdi = "MSC AURORA", SeferNo = "417W", KonteynerNo = "MSCU 482913-7",
-    KonteynerTipi = KonteynerTipi.Kirklik, KalkisLimani = "Shenzhen (Yantian)", VarisLimani = "Ambarlı",
+    KonteynerTipi = KonteynerTipi.Kirklik, KalkisLimani = "Mundra", VarisLimani = "Gemlik",
     GumrukDurumu = GumrukDurumu.Bekliyor
 };
 var ucak = new Ucak
@@ -217,8 +228,8 @@ var ucak = new Ucak
     TasiyiciFirma = "Turkish Cargo", UcusNo = "TK6224", AwbNo = "235-48213377",
     KalkisHavalimani = "Köln/Bonn (CGN)", VarisHavalimani = "İstanbul (IST)", KargoKapasitesiKg = 2000
 };
-var giden = new Tir { TasiyiciFirma = "Hızlı Lojistik", Plaka = "34 HLJ 913", SoforAdi = "Hasan Yılmaz", DorseTipi = DorseTipi.Kapali };
-db.TasimaAraclari.AddRange(tir, frigo, gemi, ucak, giden);
+var giden = new Tir { TasiyiciFirma = "Hızlı Lojistik", Plaka = "20 HLJ 913", SoforAdi = "Hasan Yılmaz", DorseTipi = DorseTipi.Kapali };
+db.TasimaAraclari.AddRange(tir, tir2, gemi, ucak, giden);
 await db.SaveChangesAsync();
 
 Sevkiyat S(string no, SevkiyatYonu yon, TasimaAraci arac, Cari cari, string cikis, string varis, decimal km, DateTime planCikis)
@@ -232,27 +243,27 @@ Sevkiyat S(string no, SevkiyatYonu yon, TasimaAraci arac, Cari cari, string ciki
     };
 }
 
-Urun Bul(string sku) => urunler.First(u => u.Sku == sku);
+IplikUrunu Bul(string sku) => urunler.First(u => u.Sku == sku);
 
-var s1 = S("SVK-0001", SevkiyatYonu.Gelen, tir, tedarikciler[0], "Bursa", "İstanbul Ana Depo", 155, simdi.AddHours(-3));
-s1.Kalemler.AddRange([new() { Urun = Bul("VID-M8"), BeklenenMiktar = 800 }, new() { Urun = Bul("SOM-M8"), BeklenenMiktar = 400 }]);
-s1.DurumDegistir(SevkiyatDurumu.Yuklendi, simdi.AddHours(-3));
-s1.DurumDegistir(SevkiyatDurumu.Yolda, simdi.AddHours(-2.5));
+var s1 = S("SVK-0001", SevkiyatYonu.Gelen, tir, tedarikciler[0], "Kahramanmaraş", "Yumak İplik Bursa Deposu", 900, simdi.AddHours(-12));
+s1.Kalemler.AddRange([new() { Urun = Bul("PA-3001-P"), BeklenenMiktar = 4000 }, new() { Urun = Bul("PA-2001-K"), BeklenenMiktar = 2500 }]);
+s1.DurumDegistir(SevkiyatDurumu.Yuklendi, simdi.AddHours(-12));
+s1.DurumDegistir(SevkiyatDurumu.Yolda, simdi.AddHours(-11));
 
-var s2 = S("SVK-0002", SevkiyatYonu.Gelen, gemi, tedarikciler[2], "Shenzhen", "İstanbul Ana Depo", 16_500, simdi.AddDays(-20));
-s2.Kalemler.Add(new() { Urun = Bul("LED-9W"), BeklenenMiktar = 5000 });
-s2.DurumDegistir(SevkiyatDurumu.Yuklendi, simdi.AddDays(-20));
-s2.DurumDegistir(SevkiyatDurumu.Yolda, simdi.AddDays(-19));
+var s2 = S("SVK-0002", SevkiyatYonu.Gelen, gemi, tedarikciler[2], "Ahmedabad", "Yumak İplik Bursa Deposu", 8_500, simdi.AddDays(-12));
+s2.Kalemler.Add(new() { Urun = Bul("PA-4001-KP"), BeklenenMiktar = 9000 });
+s2.DurumDegistir(SevkiyatDurumu.Yuklendi, simdi.AddDays(-12));
+s2.DurumDegistir(SevkiyatDurumu.Yolda, simdi.AddDays(-11));
 s2.GecikmeBildir(TimeSpan.FromDays(3), "Süveyş Kanalı'nda bekleme");
 
-var s3 = S("SVK-0003", SevkiyatYonu.Gelen, ucak, tedarikciler[4], "Köln", "İstanbul Ana Depo", 2_050, simdi.AddHours(2));
-s3.Kalemler.Add(new() { Urun = Bul("SIG-16A"), BeklenenMiktar = 600 });
+var s3 = S("SVK-0003", SevkiyatYonu.Gelen, ucak, tedarikciler[4], "Köln", "Yumak İplik Bursa Deposu", 2_050, simdi.AddHours(2));
+s3.Kalemler.Add(new() { Urun = Bul("EL-40D"), BeklenenMiktar = 600 });
 
-var s4 = S("SVK-0004", SevkiyatYonu.Gelen, frigo, tedarikciler[3], "Tekirdağ", "İstanbul Ana Depo", 135, simdi.AddHours(1));
-s4.Kalemler.AddRange([new() { Urun = Bul("SUT-1L"), BeklenenMiktar = 1200 }, new() { Urun = Bul("YOG-1KG"), BeklenenMiktar = 600 }]);
+var s4 = S("SVK-0004", SevkiyatYonu.Gelen, tir2, tedarikciler[1], "Gaziantep", "Yumak İplik Bursa Deposu", 1_050, simdi.AddHours(-10));
+s4.Kalemler.AddRange([new() { Urun = Bul("PE-15048"), BeklenenMiktar = 5000 }, new() { Urun = Bul("PE-7536"), BeklenenMiktar = 2000 }]);
 
-var s5 = S("SVK-0005", SevkiyatYonu.Giden, giden, musteriler[1], "İstanbul Ana Depo", "Ankara", 450, simdi.AddHours(5));
-s5.Kalemler.AddRange([new() { Urun = Bul("KBL-NYA25"), BeklenenMiktar = 20 }, new() { Urun = Bul("PRZ-3LU"), BeklenenMiktar = 150 }]);
+var s5 = S("SVK-0005", SevkiyatYonu.Giden, giden, musteriler[1], "Yumak İplik Bursa Deposu", "Denizli", 430, simdi.AddHours(5));
+s5.Kalemler.AddRange([new() { Urun = Bul("PA-2001-K"), BeklenenMiktar = 800 }, new() { Urun = Bul("PA-1001-OE"), BeklenenMiktar = 600 }]);
 
 db.Sevkiyatlar.AddRange(s1, s2, s3, s4, s5);
 await db.SaveChangesAsync();
@@ -312,7 +323,7 @@ static async Task OrnekSiparisleriEkleAsync(DepoDbContext db)
         for (var k = 0; k < 2 + i % 3; k++)
         {
             var urun = urunler[(i * 3 + k) % urunler.Count];
-            siparis.Kalemler.Add(new SiparisKalemi { UrunId = urun.Id, Miktar = 5 + k * 4 + i, BirimFiyat = urun.BirimFiyat });
+            siparis.Kalemler.Add(new SiparisKalemi { UrunId = urun.Id, Miktar = 120 + k * 90 + i * 40, BirimFiyat = urun.BirimFiyat });
         }
         db.Siparisler.Add(siparis);
     }

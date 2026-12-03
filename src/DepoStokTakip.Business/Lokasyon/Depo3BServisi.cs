@@ -28,7 +28,7 @@ public class Depo3BServisi(DepoDbContext db)
                 g.KapasiteDm3 <= 0 ? 0 : Math.Min(1, Math.Round(hacim / g.KapasiteDm3, 3)),
                 icerik.Any(s => s.Urun!.MinStok > 0 && toplamlar[s.UrunId] < s.Urun.MinStok),
                 r.Bolge?.Tip == Entities.Lokasyon.BolgeTipi.Soguk,
-                icerik.Select(s => $"{s.Urun!.Ad}: {s.Miktar:0.##} {s.Urun.Birim}").ToList());
+                icerik.Select(s => $"{s.Urun!.Ad}: {s.Miktar:0.##} {s.Urun.Birim}" + (s.LotNo.Length > 0 ? $" · lot {s.LotNo}" : "")).ToList());
         }).ToList();
     }
 }

@@ -72,7 +72,7 @@ public class KategoriGrafigi : YuzeyKontrolu
         var b = Gorunum.O(16);
         var baslikH = Gorunum.BolumBaslikFont.Height;
         var yaziH = Gorunum.KartEtiketFont.Height;
-        Yaz(g, "Kategoriye göre stok değeri", Gorunum.BolumBaslikFont, Gorunum.Metin,
+        Yaz(g, "Elyaf grubuna göre stok değeri", Gorunum.BolumBaslikFont, Gorunum.Metin,
             new Rectangle(b, b / 2, alan.Width - 2 * b, baslikH));
         if (_veri.Count == 0) return;
 

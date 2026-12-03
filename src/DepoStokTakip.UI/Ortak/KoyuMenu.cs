@@ -77,7 +77,7 @@ public class KoyuMenu : Panel
             e.Graphics.Clear(Zemin);
             var boyut = Gorunum.O(28);
             Ikon(e.Graphics, Gorunum.Ikonlar.Logo, Color.FromArgb(96, 165, 250), Gorunum.O(18), (Height - boyut) / 2, boyut);
-            if (Width > Gorunum.O(100)) Yaz(e.Graphics, "depoStokTakip", Ad, Color.White, new Rectangle(Gorunum.O(56), 0, Width - Gorunum.O(58), Height));
+            if (Width > Gorunum.O(100)) Yaz(e.Graphics, DepoStokTakip.Business.Ortak.Firma.KisaAd, Ad, Color.White, new Rectangle(Gorunum.O(56), 0, Width - Gorunum.O(58), Height));
         }
     }
 

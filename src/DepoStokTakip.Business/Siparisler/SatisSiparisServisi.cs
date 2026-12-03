@@ -10,7 +10,7 @@ namespace DepoStokTakip.Business.Siparisler;
 public record SiparisToplamaSatiri(int KalemId, int UrunId, string UrunAdi, int GozId, string GozKodu,
     string LotNo, DateOnly? Skt, decimal Miktar);
 
-public record SiparisPlani(List<SiparisToplamaSatiri> Adimlar, List<string> Eksikler);
+public record SiparisPlani(List<SiparisToplamaSatiri> Adimlar, List<string> Eksikler, List<string> Uyarilar);
 
 /// <summary>Satış siparişleri: FEFO toplama listesi ve toplamanın stoktan düşülmesi.</summary>
 public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
@@ -36,6 +36,7 @@ public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
         var planlayici = new ToplamaPlanlayici(db);
         var adimlar = new List<SiparisToplamaSatiri>();
         var eksikler = new List<string>();
+        var uyarilar = new List<string>();
         // Aynı ürün iki kalemde geçerse aynı stok iki kez planlanmasın diye ürün bazında toplanır
         foreach (var grup in siparis.Kalemler.Where(k => k.KalanMiktar > 0).GroupBy(k => k.UrunId))
         {
@@ -47,10 +48,11 @@ public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
                 eksikler.Add($"{kalem.Urun!.Ad}: {plan.Mesaj}");
                 continue;
             }
+            if (plan.Mesaj.Length > 0) uyarilar.Add($"{kalem.Urun!.Ad}: {plan.Mesaj}");
             adimlar.AddRange(plan.Veri!.Select(a => new SiparisToplamaSatiri(
                 kalem.Id, grup.Key, kalem.Urun!.Ad, a.GozId, a.GozKodu, a.LotNo, a.Skt, a.Miktar)));
         }
-        return Sonuc<SiparisPlani>.Tamam(new SiparisPlani(adimlar.OrderBy(a => a.GozKodu).ToList(), eksikler));
+        return Sonuc<SiparisPlani>.Tamam(new SiparisPlani(adimlar.OrderBy(a => a.GozKodu).ToList(), eksikler, uyarilar));
     }
 
     /// <summary>Toplama listesindeki her adımı çıkış hareketi olarak işler ve sipariş durumunu günceller.</summary>

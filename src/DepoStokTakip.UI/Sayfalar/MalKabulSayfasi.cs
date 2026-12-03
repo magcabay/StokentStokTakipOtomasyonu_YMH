@@ -63,7 +63,7 @@ public class MalKabulSayfasi : Sayfa
         // Dock=Top olduğu için ekranda üstte görünecek öğe en son eklenir
         var ogeler = new Control[]
         {
-            Alan("Ürün barkodu", _barkod), Bosluk(_urunBilgi), Alan("Miktar", _miktar), Alan("Lot numarası", _lot),
+            Alan("İplik barkodu veya kodu", _barkod), Bosluk(_urunBilgi), Alan("Net ağırlık (kg)", _miktar), Alan("Lot (parti) numarası", _lot),
             Alan("Son kullanma tarihi", _skt), Alan("Tedarikçi", _tedarikci), Bosluk(_kaydet), Bosluk(_sonucMetni)
         };
         foreach (var o in ogeler.Reverse()) form.Controls.Add(o);
@@ -139,7 +139,7 @@ public class MalKabulSayfasi : Sayfa
             _barkod.SelectAll();
             return;
         }
-        _urunBilgi.Text = $"{_urun.Ad} · {_urun.Birim}" + (_urun.SogukZincir ? " · soğuk zincir" : "");
+        _urunBilgi.Text = _urun is IplikUrunu ip ? $"{_urun.Ad} · koli {ip.KoliKg:0.#} kg ({ip.KolidekiBobin} bobin)" : $"{_urun.Ad} · {_urun.Birim}";
         _urunBilgi.Appearance.ForeColor = Gorunum.Normal;
         _lot.Enabled = _urun.LotTakibi;
         _skt.Enabled = _urun.SktTakibi;

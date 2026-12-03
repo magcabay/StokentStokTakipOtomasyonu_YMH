@@ -25,7 +25,8 @@ public class SiparisSayfasi : Sayfa
         var baslik = Arayuz.Panel(DockStyle.Top, 58);
         baslik.Controls.Add(_ozet);
         baslik.Controls.Add(Etiket("Sipariş ve toplama", Gorunum.BaslikFont));
-        var cubuk = Arayuz.Cubuk(52, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()));
+        var cubuk = Arayuz.Cubuk(52, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
+            Arayuz.Dugme("Toplama fişi yazdır", 170, (_, _) => FisYazdir()));
 
         _gorunum = Arayuz.Izgara(_izgara, "Açık satış siparişi yok");
         _gorunum.FocusedRowObjectChanged += async (_, _) => await PlanAsync();
@@ -108,18 +109,24 @@ public class SiparisSayfasi : Sayfa
             {
                 Goz = a.GozKodu, Urun = a.UrunAdi, Lot = a.LotNo, a.Miktar
             }).ToList();
-            Arayuz.Sutunlar(_planGorunum, ("Goz", "Göz", 100), ("Urun", "Ürün", 0), ("Lot", "Lot", 80), ("Miktar", "Miktar", 80));
-            _uyari.Text = string.Join(Environment.NewLine, plan.Veri.Eksikler);
+            Arayuz.Sutunlar(_planGorunum, ("Goz", "Göz", 100), ("Urun", "Ürün", 0), ("Lot", "Lot", 80), ("Miktar", "Kg", 80));
+            _uyari.Text = string.Join(Environment.NewLine, plan.Veri.Eksikler.Concat(plan.Veri.Uyarilar));
             _uyari.Appearance.ForeColor = Gorunum.Kritik;
             _onayla.Enabled = plan.Veri.Adimlar.Count > 0;
         }
         catch (Exception ex) { _uyari.Text = ex.GetBaseException().Message; }
     }
 
+    private void FisYazdir()
+    {
+        if (_planGorunum.RowCount == 0) { Arayuz.Hata(this, "Yazdırılacak toplama listesi yok."); return; }
+        Baski.Onizle(this, _planIzgara, "Toplama fişi", _secili.Text, imza: true);
+    }
+
     private async Task OnaylaAsync()
     {
         if (_gorunum.GetFocusedRow() is not Satir s) return;
-        if (!Arayuz.Onay(this, $"{s.No} için listedeki ürünler stoktan düşülsün mü?")) return;
+        if (!Arayuz.Onay(this, $"{s.No} için listedeki ürünler stoktan düşülsün mü?{Environment.NewLine}{_uyari.Text}")) return;
         _onayla.Enabled = false;
         try
         {
