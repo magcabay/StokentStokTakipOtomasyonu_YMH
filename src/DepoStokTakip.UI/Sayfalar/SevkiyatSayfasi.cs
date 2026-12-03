@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using DepoStokTakip.Business.Lojistik;
 using DepoStokTakip.Business.Pano;
 using DepoStokTakip.DataAccess;
@@ -35,7 +36,8 @@ public class SevkiyatSayfasi : Sayfa
         _suzgec.EditValue = Aktif;
         _suzgec.Margin = new Padding(0, 4, 8, 0);
         _suzgec.SelectedIndexChanged += (_, _) => Suz();
-        var cubuk = Arayuz.Cubuk(52, _suzgec, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
+        var cubuk = Arayuz.Cubuk(52, _suzgec, Arayuz.Birincil(Arayuz.Dugme("Yeni sevkiyat", 140, async (_, _) => await YeniAsync())),
+            Arayuz.Dugme("Yeni araç", 110, async (_, _) => await YeniAracAsync()), Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
             Arayuz.Dugme("İrsaliye yazdır", 140, (_, _) => Irsaliye()));
 
         _gorunum = Arayuz.Izgara(_izgara, "Bu süzgece uyan sevkiyat yok");
@@ -112,13 +114,13 @@ public class SevkiyatSayfasi : Sayfa
             _adimlar.Controls.Add(Arayuz.Dugme(sonraki == SevkiyatDurumu.Iptal ? "İptal et" : "→ " + DurumAdi(sonraki), 130,
                 async (_, _) => await DurumAsync(s, sonraki)));
         if (satir.AktifSevkiyat)
-            _adimlar.Controls.Add(Arayuz.Dugme("+6 saat gecikme", 130, async (_, _) => await GecikmeAsync(s)));
+            _adimlar.Controls.Add(Arayuz.Dugme("Gecikme bildir", 130, async (_, _) => await GecikmeAsync(s)));
 
         _kalemIzgara.DataSource = s.Kalemler.Select(k => new
         {
-            Urun = k.Urun?.Ad ?? "", Beklenen = k.BeklenenMiktar, Gelen = k.GelenMiktar
+            Urun = k.Urun?.Ad ?? "", Beklenen = k.BeklenenMiktar, Gelen = k.GelenMiktar, Hasarli = k.HasarliMiktar
         }).ToList();
-        Arayuz.Sutunlar(_kalemGorunum, ("Urun", "Ürün", 0), ("Beklenen", "Beklenen", 80), ("Gelen", "Gelen", 70));
+        Arayuz.Sutunlar(_kalemGorunum, ("Urun", "Ürün", 0), ("Beklenen", "Beklenen", 80), ("Gelen", "Gelen", 70), ("Hasarli", "Hasarlı", 70));
 
         _gecmisIzgara.DataSource = s.DurumGecmisi.OrderByDescending(d => d.Zaman)
             .Select(d => new { Zaman = Yerel(d.Zaman), Durum = DurumAdi(d.YeniDurum) }).ToList();
@@ -139,8 +141,59 @@ public class SevkiyatSayfasi : Sayfa
 
     private async Task GecikmeAsync(Sevkiyat s)
     {
-        if (!Arayuz.Onay(this, $"{s.SevkiyatNo} için tahmini varış 6 saat ertelensin mi?")) return;
-        await IslemAsync(servis => servis.GecikmeBildirAsync(s.Id, TimeSpan.FromHours(6)));
+        var saat = Giris.Sayi(720); saat.Value = 6;
+        var neden = Giris.Metin("örn. gümrükte bekliyor");
+        await using var db = DbBaglanti.Olustur();
+        if (Pencere.Goster(this, $"Gecikme · {s.SevkiyatNo}", 440, 220, Giris.Form(DockStyle.Fill, 400, ("Ek süre (saat)", saat), ("Neden", neden)), "Gecikmeyi kaydet",
+                () => new SevkiyatServisi(db).GecikmeBildirAsync(s.Id, TimeSpan.FromHours((double)saat.Value), neden.Text)))
+            await YenileAsync();
+    }
+
+    private async Task YeniAsync()
+    {
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var yon = Giris.Liste(new[] { new Secenek(SevkiyatYonu.Gelen, "Gelen (tedarikçiden, ASN)"), new Secenek(SevkiyatYonu.Giden, "Giden (müşteriye)") });
+            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().ToListAsync()).Select(a => new Secenek(a.Id, $"{a.Tur} · {a.Tanim} · {a.TasiyiciFirma}")));
+            var cari = Giris.Liste((await db.Cariler.AsNoTracking().Where(c => c.AktifMi).OrderBy(c => c.Unvan).ToListAsync()).Select(c => new Secenek(c.Id, c.Unvan)));
+            var nereden = Giris.Metin("şehir / liman"); var nereye = Giris.Metin(); nereye.Text = "Bursa";
+            var km = Giris.Sayi(40_000);
+            var tarih = new DateEdit { EditValue = DateTime.Now.AddDays(1) };
+            var asn = Giris.Metin("e-irsaliye / ASN numarası");
+            var kalemler = new List<Pencere.Kalem>();
+            var urunler = (await db.Urunler.AsNoTracking().Where(u => u.AktifMi).OrderBy(u => u.Ad).ToListAsync()).Select(u => new Secenek(u.Id, u.Ad));
+            var form = Giris.Form(DockStyle.Left, 330, ("Yön", yon), ("Araç", arac), ("Firma", cari), ("Çıkış noktası", nereden), ("Varış noktası", nereye),
+                ("Mesafe (km)", km), ("Planlanan çıkış", tarih), ("ASN no", asn));
+            var kalemAlani = Pencere.KalemAlani(urunler, kalemler);
+            kalemAlani.Dock = DockStyle.Fill;
+            var icerik = Arayuz.Panel(DockStyle.Fill);
+            icerik.Controls.Add(kalemAlani);
+            icerik.Controls.Add(form);
+            if (Pencere.Goster(this, "Yeni sevkiyat", 1000, 600, icerik, "Sevkiyatı oluştur", () => new SevkiyatServisi(db).OlusturAsync(new YeniSevkiyat(
+                    Giris.Deger<SevkiyatYonu>(yon), Giris.Deger<int>(arac), Giris.Deger<int>(cari), nereden.Text, nereye.Text, km.Value,
+                    (DateTime)tarih.EditValue, asn.Text, null, kalemler.Select(k => (k.UrunId, k.Kg)).ToList()))))
+                await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    private async Task YeniAracAsync()
+    {
+        var tur = Giris.Liste(new[] { new Secenek(TasimaTuru.Tir, "Tır"), new Secenek(TasimaTuru.Gemi, "Gemi / konteyner"), new Secenek(TasimaTuru.Ucak, "Uçak (hava kargo)") });
+        var firma = Giris.Metin(); var kimlik = Giris.Metin("plaka · gemi adı · uçuş no"); var belge = Giris.Metin("şoför · sefer no · AWB no");
+        var konteyner = Giris.Metin("yalnız gemi: konteyner no"); var kalkis = Giris.Metin("liman / havalimanı"); var varis = Giris.Metin("liman / havalimanı");
+        var soguk = new CheckEdit { Text = "Frigo dorse / reefer konteyner" };
+        await using var db = DbBaglanti.Olustur();
+        Pencere.Goster(this, "Yeni taşıma aracı", 460, 540, Giris.Form(DockStyle.Fill, 420, ("Tür", tur), ("Taşıyıcı firma", firma), ("Araç kimliği", kimlik),
+                ("Sürücü / sefer / AWB", belge), ("Konteyner no", konteyner), ("Kalkış", kalkis), ("Varış", varis), ("", soguk)), "Aracı kaydet",
+            () => new SevkiyatServisi(db).AracEkleAsync(Giris.Deger<TasimaTuru>(tur) switch
+            {
+                TasimaTuru.Gemi => new Gemi { TasiyiciFirma = firma.Text, GemiAdi = kimlik.Text, SeferNo = belge.Text, KonteynerNo = konteyner.Text,
+                    KalkisLimani = kalkis.Text, VarisLimani = varis.Text, KonteynerTipi = soguk.Checked ? KonteynerTipi.Reefer : KonteynerTipi.Kirklik },
+                TasimaTuru.Ucak => new Ucak { TasiyiciFirma = firma.Text, UcusNo = kimlik.Text, AwbNo = belge.Text, KalkisHavalimani = kalkis.Text, VarisHavalimani = varis.Text },
+                _ => new Tir { TasiyiciFirma = firma.Text, Plaka = kimlik.Text, SoforAdi = belge.Text, DorseTipi = soguk.Checked ? DorseTipi.Frigo : DorseTipi.Tenteli }
+            }));
     }
 
     private async Task IslemAsync(Func<SevkiyatServisi, Task<Business.Ortak.Sonuc>> islem)

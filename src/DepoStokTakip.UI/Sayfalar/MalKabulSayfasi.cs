@@ -1,85 +1,68 @@
+using DepoStokTakip.Business.Siparisler;
 using DepoStokTakip.Business.Stok;
 using DepoStokTakip.DataAccess;
+using DepoStokTakip.Entities.Lojistik;
 using DepoStokTakip.Entities.Urunler;
 using DepoStokTakip.UI.Ortak;
 using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using Microsoft.EntityFrameworkCore;
 
 namespace DepoStokTakip.UI.Sayfalar;
 
-/// <summary>Barkod okut → miktar gir → Enter. Göz önerisini sistem yapar.</summary>
+/// <summary>Barkod okut → miktar gir → Enter. İstenirse sevkiyata (ASN) bağlanır; göz önerisini sistem yapar.</summary>
 public class MalKabulSayfasi : Sayfa
 {
-    private readonly TextEdit _barkod = new();
-    private readonly SpinEdit _miktar = new();
-    private readonly TextEdit _lot = new();
+    private readonly ComboBoxEdit _sevkiyat = Giris.Liste(), _tedarikci = Giris.Liste(), _crossDock = Giris.Liste();
+    private readonly TextEdit _barkod = Giris.Metin("Barkod veya kod + Enter");
+    private readonly SpinEdit _miktar = Giris.Sayi(), _hasarli = Giris.Sayi();
+    private readonly TextEdit _lot = Giris.Metin();
     private readonly DateEdit _skt = new();
-    private readonly LookUpEdit _tedarikci = new();
-    private readonly LabelControl _urunBilgi, _sonucMetni;
+    private readonly LabelControl _urunBilgi = new(), _sonucMetni;
     private readonly SimpleButton _kaydet;
-    private readonly GridControl _izgara = new();
-    private readonly GridView _gorunum;
+    private readonly GridControl _izgara = new(), _asnIzgara = new();
+    private readonly GridView _gorunum, _asn;
     private readonly List<Satir> _yapilanlar = new();
-    private Urun? _urun;
     private readonly List<EtiketBilgisi> _paletler = new();
+    private List<Sevkiyat> _bekleyenler = new();
+    private Urun? _urun;
 
     public override string Baslik => "Mal kabul";
 
     public MalKabulSayfasi()
     {
-        var baslik = Arayuz.Panel(DockStyle.Top, 58);
+        _sonucMetni = Etiket("", Gorunum.AltBaslikFont);
+        var baslik = Arayuz.Panel(DockStyle.Top, 78);
+        baslik.Controls.Add(_sonucMetni);
         baslik.Controls.Add(Etiket("Barkodu okutun, miktarı girip Enter'a basın. Uygun göz otomatik seçilir.",
             Gorunum.AltBaslikFont, Gorunum.Ikincil));
         baslik.Controls.Add(Etiket("Mal kabul", Gorunum.BaslikFont));
 
-        _barkod.Properties.NullValuePrompt = "Barkod veya SKU";
-        _barkod.Properties.Appearance.Font = Gorunum.BolumBaslikFont;
-        _barkod.Properties.AutoHeight = false;
-        _barkod.Height = Gorunum.O(36);
-        _skt.EditValue = null;
-        _miktar.Properties.MinValue = 0;
-        _miktar.Properties.MaxValue = 1_000_000;
-        _miktar.Properties.IsFloatValue = true;
         _skt.Properties.NullValuePrompt = "gg.aa.yyyy";
-        _tedarikci.Properties.DisplayMember = "Unvan";
-        _tedarikci.Properties.ValueMember = "Id";
-        _tedarikci.Properties.NullText = "(isteğe bağlı)";
-        _tedarikci.Properties.ShowHeader = false;
-        _tedarikci.Properties.Columns.Add(new LookUpColumnInfo("Unvan"));
-
-        _urunBilgi = Etiket("", Gorunum.AltBaslikFont);
-        _sonucMetni = Etiket("", Gorunum.AltBaslikFont);
-        _kaydet = Arayuz.Dugme("Kabul et ve yerleştir", 200, async (_, _) => await KaydetAsync());
-        Arayuz.Birincil(_kaydet);
-        _kaydet.Dock = DockStyle.Top;
-        _kaydet.Height = Gorunum.O(42);
-        _kaydet.Appearance.Font = Gorunum.BolumBaslikFont;
+        _urunBilgi.AutoSizeMode = LabelAutoSizeMode.Vertical;
+        _urunBilgi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+        _kaydet = Arayuz.Birincil(Arayuz.Dugme("Kabul et ve yerleştir", 200, async (_, _) => await KaydetAsync()));
         _kaydet.Enabled = false;
 
-        var form = Arayuz.Panel(DockStyle.Left, 380);
-        form.Padding = new Padding(0, 0, 20, 0);
-        // Dock=Top olduğu için ekranda üstte görünecek öğe en son eklenir
-        var ogeler = new Control[]
-        {
-            Alan("İplik barkodu veya kodu", _barkod), Bosluk(_urunBilgi), Alan("Net ağırlık (kg)", _miktar), Alan("Lot (parti) numarası", _lot),
-            Alan("Son kullanma tarihi", _skt), Alan("Tedarikçi", _tedarikci), Bosluk(_kaydet), Bosluk(Arayuz.Dugme("Son palet etiketini yazdır", 200, (_, _) =>
+        var form = Giris.Form(DockStyle.Left, 380,
+            ("Gelen sevkiyat (ASN)", _sevkiyat), ("İplik barkodu veya kodu", _barkod), ("", _urunBilgi),
+            ("Sağlam net ağırlık (kg)", _miktar), ("Hasarlı gelen (kg) → karantina", _hasarli), ("Lot (parti) numarası", _lot),
+            ("Son kullanma tarihi", _skt), ("Tedarikçi", _tedarikci), ("Cross-docking: doğrudan siparişe", _crossDock),
+            ("", _kaydet), ("", Arayuz.Dugme("Son palet etiketini yazdır", 200, (_, _) =>
             {
                 if (_paletler.Count == 0) Arayuz.Hata(this, "Önce bir mal kabul yapın.");
                 else Baski.Etiketler(this, _paletler);
-            })), Bosluk(_sonucMetni)
-        };
-        foreach (var o in ogeler.Reverse()) form.Controls.Add(o);
+            })));
 
+        _sevkiyat.SelectedIndexChanged += (_, _) => AsnGoster();
         _barkod.KeyDown += async (_, e) =>
         {
             if (e.KeyCode != Keys.Enter) return;
             e.SuppressKeyPress = true;
             await UrunBulAsync();
         };
-        foreach (BaseEdit kutu in new BaseEdit[] { _miktar, _lot, _skt })
+        foreach (BaseEdit kutu in new BaseEdit[] { _miktar, _hasarli, _lot, _skt })
             kutu.KeyDown += async (_, e) =>
             {
                 if (e.KeyCode != Keys.Enter) return;
@@ -87,42 +70,55 @@ public class MalKabulSayfasi : Sayfa
                 await KaydetAsync();
             };
 
+        _asn = Arayuz.Izgara(_asnIzgara, "ASN seçilmedi (serbest mal kabul)");
         _gorunum = Arayuz.Izgara(_izgara, "Bu oturumda henüz mal kabul yapılmadı");
-        Controls.Add(Arayuz.Bolum("Bu oturumda yerleştirilenler", _izgara));
+        var asnBolum = Arayuz.Panel(DockStyle.Top, 280);
+        asnBolum.Controls.Add(Arayuz.Bolum("Sevkiyatta beklenen / gelen", _asnIzgara));
+        asnBolum.Controls.Add(Arayuz.Cubuk(50,
+            Arayuz.Dugme("Mal kabulü bitir (sevkiyatı kapat)", 270, async (_, _) => await KapatAsync()),
+            Arayuz.Dugme("Fark tutanağı yazdır", 170, (_, _) =>
+                Baski.Onizle(this, _asnIzgara, "Mal kabul fark tutanağı", _sevkiyat.Text, imza: true))));
+        var sag = Arayuz.Panel(DockStyle.Fill);
+        sag.Controls.Add(Arayuz.Bolum("Bu oturumda yerleştirilenler", _izgara));
+        sag.Controls.Add(asnBolum);
+
+        Controls.Add(sag);
         Controls.Add(form);
         Controls.Add(baslik);
         Listele();
     }
 
-    private static PanelControl Alan(string etiket, BaseEdit kutu)
-    {
-        var p = Arayuz.Panel(DockStyle.Top, 70);
-        p.Padding = new Padding(0, 4, 0, 0);
-        kutu.Dock = DockStyle.Top;
-        p.Controls.Add(kutu);
-        p.Controls.Add(Etiket(etiket, Gorunum.KartEtiketFont));
-        return p;
-    }
-
-    private static PanelControl Bosluk(Control icerik)
-    {
-        var p = Arayuz.Panel(DockStyle.Top, 56);
-        p.Padding = new Padding(0, 8, 0, 0);
-        p.Controls.Add(icerik);
-        return p;
-    }
+    private static StokHareketServisi Stok(DepoDbContext db) => new(db);
 
     public override async Task YenileAsync()
     {
         try
         {
             await using var db = DbBaglanti.Olustur();
-            var secili = _tedarikci.EditValue;
-            _tedarikci.Properties.DataSource = await db.Tedarikciler.AsNoTracking().Where(t => t.AktifMi).OrderBy(t => t.Unvan).ToListAsync();
-            _tedarikci.EditValue = secili;
+            _bekleyenler = await new AsnKabulServisi(db, Stok(db)).BekleyenlerAsync();
+            Giris.Doldur(_sevkiyat, _bekleyenler.Select(s => new Secenek(s.Id, $"{s.SevkiyatNo} · {s.Cari?.Unvan}"))
+                .Prepend(new Secenek(0, "(sevkiyatsız mal kabul)")));
+            Giris.Doldur(_tedarikci, (await db.Tedarikciler.AsNoTracking().Where(t => t.AktifMi).OrderBy(t => t.Unvan).ToListAsync())
+                .Select(t => new Secenek(t.Id, t.Unvan)).Prepend(new Secenek(0, "(isteğe bağlı)")));
+            Giris.Doldur(_crossDock, (await new SatisSiparisServisi(db, Stok(db)).AcikSiparislerAsync())
+                .Select(s => new Secenek(s.Id, $"{s.SiparisNo} · {s.Cari?.Unvan}")).Prepend(new Secenek(0, "(rafa kaldır)")));
+            AsnGoster();
         }
         catch (Exception ex) { Mesaj(ex.GetBaseException().Message, Gorunum.Kritik); }
         _barkod.Focus();
+    }
+
+    private Sevkiyat? SeciliSevkiyat => _bekleyenler.FirstOrDefault(s => s.Id == Giris.Deger<int>(_sevkiyat));
+
+    private void AsnGoster()
+    {
+        var s = SeciliSevkiyat;
+        _asnIzgara.DataSource = s?.Kalemler.Select(k => new
+        {
+            Urun = k.Urun?.Ad ?? "", Beklenen = k.BeklenenMiktar, Gelen = k.GelenMiktar, Hasarli = k.HasarliMiktar, k.Fark
+        }).ToList();
+        Arayuz.Sutunlar(_asn, ("Urun", "İplik", 0), ("Beklenen", "Beklenen", 90), ("Gelen", "Gelen", 80), ("Hasarli", "Hasarlı", 80), ("Fark", "Fark", 80));
+        if (s?.CariId is { } c) Giris.Sec(_tedarikci, c);
     }
 
     private async Task UrunBulAsync()
@@ -144,7 +140,7 @@ public class MalKabulSayfasi : Sayfa
             _barkod.SelectAll();
             return;
         }
-        _urunBilgi.Text = _urun is IplikUrunu ip ? $"{_urun.Ad} · koli {ip.KoliKg:0.#} kg ({ip.KolidekiBobin} bobin)" : $"{_urun.Ad} · {_urun.Birim}";
+        _urunBilgi.Text = _urun is IplikUrunu ip ? $"{_urun.Ad} · koli {ip.KoliKg:0.#} kg" : _urun.Ad;
         _urunBilgi.Appearance.ForeColor = Gorunum.Normal;
         _lot.Enabled = _urun.LotTakibi;
         _skt.Enabled = _urun.SktTakibi;
@@ -160,13 +156,13 @@ public class MalKabulSayfasi : Sayfa
         try
         {
             await using var db = DbBaglanti.Olustur();
-            var servis = new MalKabulServisi(db, new StokHareketServisi(db), new AyniUrunYaninaStratejisi(db));
-            var urun = await db.Urunler.FirstAsync(u => u.Id == _urun.Id);
+            var urun = _urun;
             DateOnly? skt = urun.SktTakibi && _skt.EditValue is DateTime t ? DateOnly.FromDateTime(t) : null;
             var palet = $"PLT-{DateTime.Now:yyMMddHHmmss}";
-            var sonuc = await servis.KabulEtAsync(urun, _miktar.Value, Oturum.Kullanici?.Id,
-                urun.LotTakibi ? _lot.Text.Trim() : "", skt, _tedarikci.EditValue as int?, aciklama: "Palet " + palet);
-
+            var lot = urun.LotTakibi ? _lot.Text.Trim().ToUpperInvariant() : "";
+            int? Secim(ComboBoxEdit c) => Giris.Deger<int>(c) is var v && v > 0 ? v : null;
+            var sonuc = await new AsnKabulServisi(db, Stok(db)).KabulEtAsync(new KabulIstegi(urun.Id, _miktar.Value, _hasarli.Value, lot, skt,
+                Secim(_tedarikci), Secim(_sevkiyat), Secim(_crossDock), Oturum.Kullanici?.Id, "Palet " + palet));
             if (!sonuc.Basarili) { Mesaj(sonuc.Mesaj, Gorunum.Kritik); _kaydet.Enabled = true; return; }
 
             _yapilanlar.InsertRange(0, sonuc.Veri!.Select(p => new Satir
@@ -176,15 +172,31 @@ public class MalKabulSayfasi : Sayfa
             Listele();
             _paletler.Clear();
             _paletler.Add(new EtiketBilgisi(urun.Ad, $"Göz {string.Join(", ", sonuc.Veri!.Select(p => p.GozKodu))} · {_miktar.Value:#,##0.##} kg",
-                $"LOT {_lot.Text.Trim()} · {palet}", palet));
-            Mesaj(sonuc.Mesaj, Gorunum.Normal);
+                $"LOT {lot} · {palet}", palet));
             _urun = null;
             _barkod.Text = _lot.Text = _urunBilgi.Text = "";
             _skt.EditValue = null;
-            _miktar.Value = 0;
-            _barkod.Focus();
+            _miktar.Value = _hasarli.Value = 0;
+            Giris.Sec(_crossDock, 0);
+            await YenileAsync();
+            Mesaj(sonuc.Mesaj, Gorunum.Normal);
         }
         catch (Exception ex) { Mesaj(ex.GetBaseException().Message, Gorunum.Kritik); _kaydet.Enabled = true; }
+    }
+
+    private async Task KapatAsync()
+    {
+        if (SeciliSevkiyat is not { } s) { Arayuz.Hata(this, "Önce bir sevkiyat seçin."); return; }
+        if (!Arayuz.Onay(this, $"{s.SevkiyatNo} için mal kabul bitirilsin mi? Farklar kayda geçer.")) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var sonuc = await new AsnKabulServisi(db, Stok(db)).KapatAsync(s.Id, Oturum.Kullanici?.Id);
+            if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
+            await YenileAsync();
+            Mesaj(sonuc.Mesaj, Gorunum.Normal);
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 
     private void Listele()

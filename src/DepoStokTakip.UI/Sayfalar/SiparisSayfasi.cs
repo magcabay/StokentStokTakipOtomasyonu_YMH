@@ -6,6 +6,7 @@ using DepoStokTakip.UI.Ortak;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
+using Microsoft.EntityFrameworkCore;
 
 namespace DepoStokTakip.UI.Sayfalar;
 
@@ -25,12 +26,17 @@ public class SiparisSayfasi : Sayfa
         var baslik = Arayuz.Panel(DockStyle.Top, 58);
         baslik.Controls.Add(_ozet);
         baslik.Controls.Add(Etiket("Sipariş ve toplama", Gorunum.BaslikFont));
-        var cubuk = Arayuz.Cubuk(52, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
+        var cubuk = Arayuz.Cubuk(52, Arayuz.Birincil(Arayuz.Dugme("Yeni sipariş", 130, async (_, _) => await YeniAsync())),
+            Arayuz.Dugme("Dalga toplama", 130, async (_, _) => await DalgaAsync()),
+            Arayuz.Dugme("Siparişi iptal et", 140, async (_, _) => await IptalAsync()),
+            Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
             Arayuz.Dugme("Toplama fişi yazdır", 170, (_, _) => FisYazdir()),
             Arayuz.Dugme("Stok ayır", 110, async (_, _) => await RezervasyonAsync(true)),
             Arayuz.Dugme("Ayırmayı kaldır", 140, async (_, _) => await RezervasyonAsync(false)));
 
         _gorunum = Arayuz.Izgara(_izgara, "Açık satış siparişi yok");
+        _gorunum.OptionsSelection.MultiSelect = true;
+        _gorunum.OptionsSelection.MultiSelectMode = DevExpress.XtraGrid.Views.Grid.GridMultiSelectMode.CheckBoxRowSelect;
         _gorunum.FocusedRowObjectChanged += async (_, _) => await PlanAsync();
         _gorunum.RowCellStyle += (_, e) =>
         {
@@ -117,6 +123,64 @@ public class SiparisSayfasi : Sayfa
             _onayla.Enabled = plan.Veri.Adimlar.Count > 0;
         }
         catch (Exception ex) { _uyari.Text = ex.GetBaseException().Message; }
+    }
+
+    private async Task YeniAsync()
+    {
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var musteri = Giris.Liste((await db.Musteriler.AsNoTracking().Where(m => m.AktifMi).OrderBy(m => m.Unvan).ToListAsync()).Select(m => new Secenek(m.Id, m.Unvan)));
+            var oncelik = Giris.Liste(new[] { new Secenek(SiparisOnceligi.Normal, "Normal"), new Secenek(SiparisOnceligi.Yuksek, "Yüksek"), new Secenek(SiparisOnceligi.Acil, "Acil"), new Secenek(SiparisOnceligi.Dusuk, "Düşük") });
+            var tarih = new DateEdit { EditValue = DateTime.Today.AddDays(3) };
+            var kalemler = new List<Pencere.Kalem>();
+            var urunler = (await db.Urunler.AsNoTracking().Where(u => u.AktifMi).OrderBy(u => u.Ad).ToListAsync()).Select(u => new Secenek(u.Id, u.Ad));
+            var icerik = Arayuz.Panel(DockStyle.Fill);
+            var form = Giris.Form(DockStyle.Top, 560, ("Müşteri", musteri), ("Öncelik", oncelik), ("İstenen teslim tarihi", tarih));
+            form.Height = Gorunum.O(180);
+            icerik.Controls.Add(Pencere.KalemAlani(urunler, kalemler));
+            icerik.Controls.Add(form);
+            if (Pencere.Goster(this, "Yeni satış siparişi", 640, 620, icerik, "Siparişi oluştur", () =>
+                    Servis(db).OlusturAsync(Giris.Deger<int>(musteri), Giris.Deger<SiparisOnceligi>(oncelik), tarih.EditValue as DateTime?,
+                        kalemler.Select(k => (k.UrunId, k.Kg)).ToList())))
+                await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    private async Task IptalAsync()
+    {
+        if (_gorunum.GetFocusedRow() is not Satir s || !Arayuz.Onay(this, $"{s.No} iptal edilsin mi?")) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var sonuc = await Servis(db).IptalAsync(s.Id);
+            if (!sonuc.Basarili) Arayuz.Hata(this, sonuc.Mesaj);
+            await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    private async Task DalgaAsync()
+    {
+        var secili = _gorunum.GetSelectedRows().Select(h => _gorunum.GetRow(h)).OfType<Satir>().Select(s => s.Id).ToList();
+        if (secili.Count < 2) { Arayuz.Hata(this, "Soldaki kutulardan en az iki sipariş işaretleyin."); return; }
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var dalga = await Servis(db).DalgaHazirlaAsync(secili);
+            if (!dalga.Basarili) { Arayuz.Hata(this, dalga.Mesaj); return; }
+            var izgara = new GridControl();
+            var v = Arayuz.Izgara(izgara);
+            izgara.DataSource = dalga.Veri;
+            Arayuz.Sutunlar(v, (nameof(DalgaSatiri.Goz), "Göz", 100), (nameof(DalgaSatiri.Urun), "İplik", 0),
+                (nameof(DalgaSatiri.Lot), "Lot", 90), (nameof(DalgaSatiri.Kg), "Kg", 80), (nameof(DalgaSatiri.Siparis), "Sipariş", 90));
+            Pencere.Goster(this, $"Dalga toplama · {secili.Count} sipariş (stok ayrıldı)", 860, 560, izgara, "Dalgayı onayla",
+                () => Servis(db).DalgaOnaylaAsync(secili, Oturum.Kullanici?.Id),
+                Arayuz.Dugme("Dalga listesi yazdır", 170, (_, _) => Baski.Onizle(this, izgara, "Dalga toplama listesi", $"{secili.Count} sipariş", imza: true)));
+            await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 
     private async Task RezervasyonAsync(bool ayir)

@@ -5,10 +5,10 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 ## Faz 1 eksikleri
 (İşlem logu ve bildirim altyapısı hazır: Business/Ortak/LogVeBildirim.cs; ekranları yok.)
 - [x] Stok rezervasyonu (sipariş ekranında ayır / bırak)
-- [ ] Mal kabul: ASN'e bağlı beklenen/gelen/hasarlı, sevkiyatı kapatma, cross-docking
-- [ ] Satış siparişi oluşturma / iptal; dalga toplama (çoklu sipariş onayı)
-- [ ] Sevkiyat ve taşıma aracı oluşturma; siparişten giden sevkiyat (araca yükleme); özel gecikme süresi
-- [ ] Paketleme: palet sayısı, brüt ağırlık, hacim
+- [x] Mal kabul: ASN'e bağlı beklenen/gelen/hasarlı, sevkiyatı kapatma, cross-docking
+- [x] Satış siparişi oluşturma / iptal; dalga toplama (çoklu sipariş onayı)
+- [x] Sevkiyat ve taşıma aracı oluşturma; siparişten giden sevkiyat (araca yükleme); özel gecikme süresi
+- [x] Paketleme: palet sayısı, brüt ağırlık, hacim
 - [ ] Transfer ekranı
 - [ ] İade kalite kararı: stoğa al / tedarikçiye iade / imha
 - [ ] Depo yapısı ekranı (göz kilitle, koridor ekle, göz etiketi)

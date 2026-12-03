@@ -49,6 +49,7 @@ if (await db.Kullanicilar.AnyAsync())
     await OrnekSiparisleriEkleAsync(db);
     await OrnekToplamaEkleAsync(db);
     await OrnekIkmalEkleAsync(db);
+    await OrnekAsnEkleAsync(db);
     Console.WriteLine("Veri zaten var, örnek veri eklenmedi. Baştan kurmak için: -- --sifirla");
     return;
 }
@@ -360,6 +361,7 @@ foreach (var rs in await pano.BugunkuRampalarAsync())
 await OrnekSiparisleriEkleAsync(db);
 await OrnekToplamaEkleAsync(db);
 await OrnekIkmalEkleAsync(db);
+await OrnekAsnEkleAsync(db);
 Console.WriteLine("Kurulum tamam.");
 
 // Paketleme ekranı boş açılmasın diye en düşük öncelikli örnek sipariş toplanmış hale getirilir
@@ -395,6 +397,29 @@ static async Task OrnekIkmalEkleAsync(DepoDbContext db)
             });
         }
     Console.WriteLine($"Örnek ikmal durumu hazırlandı ({sira} hareket).");
+}
+
+// Mal kabul ekranında seçilebilecek, depo kapısında bekleyen bir gelen sevkiyat
+static async Task OrnekAsnEkleAsync(DepoDbContext db)
+{
+    if (await db.Sevkiyatlar.AnyAsync(s => s.SevkiyatNo == "SVK-ASN-1")) return;
+    var arac = await db.TasimaAraclari.OfType<DepoStokTakip.Entities.Lojistik.Tir>().FirstAsync();
+    var tedarikci = await db.Tedarikciler.OrderBy(t => t.Kod).FirstAsync();
+    var urunler = await db.Urunler.OrderBy(u => u.Sku).Take(3).ToListAsync();
+    var s = new DepoStokTakip.Entities.Lojistik.Sevkiyat
+    {
+        SevkiyatNo = "SVK-ASN-1", AsnNo = "ASN-2026-0451", Yon = DepoStokTakip.Entities.Lojistik.SevkiyatYonu.Gelen,
+        TasimaAraciId = arac.Id, CariId = tedarikci.Id, CikisNoktasi = "Kahramanmaraş", VarisNoktasi = "Yumak İplik Bursa Deposu", MesafeKm = 980,
+        PlanlananCikis = DateTime.UtcNow.AddDays(-2), PlanlananVaris = DateTime.UtcNow, TahminiVaris = DateTime.UtcNow
+    };
+    var kg = 400m;
+    foreach (var u in urunler) s.Kalemler.Add(new DepoStokTakip.Entities.Lojistik.SevkiyatKalemi { UrunId = u.Id, BeklenenMiktar = kg -= 60 });
+    foreach (var d in new[] { DepoStokTakip.Entities.Lojistik.SevkiyatDurumu.Yuklendi, DepoStokTakip.Entities.Lojistik.SevkiyatDurumu.Yolda,
+                 DepoStokTakip.Entities.Lojistik.SevkiyatDurumu.DepoKapisinda })
+        s.DurumDegistir(d, DateTime.UtcNow);
+    db.Sevkiyatlar.Add(s);
+    await db.SaveChangesAsync();
+    Console.WriteLine("Örnek ASN eklendi (SVK-ASN-1).");
 }
 
 static async Task OrnekSiparisleriEkleAsync(DepoDbContext db)

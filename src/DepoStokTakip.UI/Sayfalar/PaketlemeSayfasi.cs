@@ -1,3 +1,4 @@
+using DepoStokTakip.Business.Lojistik;
 using DepoStokTakip.Business.Siparisler;
 using DepoStokTakip.Business.Stok;
 using DepoStokTakip.DataAccess;
@@ -6,6 +7,7 @@ using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using DevExpress.XtraTab;
+using Microsoft.EntityFrameworkCore;
 
 namespace DepoStokTakip.UI.Sayfalar;
 
@@ -49,7 +51,7 @@ public class PaketlemeSayfasi : Sayfa
             {
                 if (_kontrol is not null)
                     Baski.Onizle(this, _paketIzgara, $"Çeki listesi · {_kontrol.SiparisNo}",
-                        $"{_kontrol.Musteri} · {_kontrol.ToplamKoli} koli · {_kontrol.Satirlar.Sum(s => s.Kg):N0} kg", imza: true);
+                        $"{_kontrol.Musteri} · {_kontrol.Ozet}", imza: true);
             }),
             Arayuz.Dugme("Koli etiketleri", 140, (_, _) =>
             {
@@ -57,6 +59,7 @@ public class PaketlemeSayfasi : Sayfa
                     Baski.Etiketler(this, _kontrol.Satirlar.SelectMany(s => Enumerable.Range(1, s.Koli).Select(i =>
                         new EtiketBilgisi(s.Iplik, $"{_kontrol.SiparisNo} · {_kontrol.Musteri}", $"LOT {s.Lot} · koli {i}/{s.Koli}", s.Barkod))).ToList());
             }));
+        cubuk.Controls.Add(Arayuz.Birincil(Arayuz.Dugme("Araca yükle", 120, async (_, _) => await YukleAsync())));
         Sekme(sekmeler, "Paketleme kontrolü", Arayuz.Bolum("Her koliyi bir kez okutun", _paketIzgara), cubuk);
 
         _ikmal = Arayuz.Izgara(_ikmalIzgara, "İkmal gerektiren iplik yok");
@@ -104,10 +107,29 @@ public class PaketlemeSayfasi : Sayfa
             _kontrol = await new PaketlemeServisi(db).HazirlaAsync(no);
             _paketIzgara.DataSource = _kontrol?.Satirlar;
             Arayuz.Sutunlar(_paket, (nameof(PaketSatiri.Kod), "Kod", 100), (nameof(PaketSatiri.Iplik), "İplik", 0), (nameof(PaketSatiri.Lot), "Lot", 90),
-                (nameof(PaketSatiri.Kg), "Kg", 70), (nameof(PaketSatiri.Koli), "Koli", 55), (nameof(PaketSatiri.Okunan), "Okunan", 70), (nameof(PaketSatiri.Durum), "Durum", 130));
-            if (_kontrol is not null) Mesaj($"{_kontrol.ToplamKoli} koli doğrulanacak", Gorunum.Metin);
+                (nameof(PaketSatiri.Kg), "Net kg", 70), (nameof(PaketSatiri.BrutKg), "Brüt kg", 75), (nameof(PaketSatiri.HacimM3), "m³", 55), (nameof(PaketSatiri.Koli), "Koli", 55), (nameof(PaketSatiri.Okunan), "Okunan", 70), (nameof(PaketSatiri.Durum), "Durum", 130));
+            if (_kontrol is not null) Mesaj(_kontrol.Ozet, Gorunum.Metin);
         }
         catch (Exception ex) { Mesaj(ex.GetBaseException().Message, Gorunum.Kritik); }
+    }
+
+    private async Task YukleAsync()
+    {
+        if (_kontrol is not { Tamam: true } k) { Arayuz.Hata(this, "Araca yüklemeden önce bütün koliler okutulmalı."); return; }
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().ToListAsync()).Select(a => new Secenek(a.Id, $"{a.Tanim} · {a.TasiyiciFirma}")));
+            var varis = Giris.Metin(); varis.Text = k.Musteri;
+            var km = Giris.Sayi(); km.Value = 250;
+            var cikis = new DateEdit { EditValue = DateTime.Now.AddHours(4) };
+            cikis.Properties.MaskSettings.Set("mask", "g");
+            if (Pencere.Goster(this, $"Araca yükleme · {k.SiparisNo}", 480, 360,
+                    Giris.Form(DockStyle.Fill, 440, ("Araç", arac), ("Teslimat noktası (şehir)", varis), ("Mesafe (km)", km), ("Planlanan çıkış", cikis)),
+                    "Giden sevkiyat oluştur", () => new SevkiyatServisi(db).SiparistenAsync(k.SiparisNo, Giris.Deger<int>(arac), varis.Text, km.Value, (DateTime)cikis.EditValue)))
+                Mesaj("Sevkiyat oluşturuldu; Sevkiyatlar ekranından izlenebilir.", Gorunum.Normal);
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 
     private async Task IkmalAsync()

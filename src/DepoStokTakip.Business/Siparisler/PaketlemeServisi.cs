@@ -17,6 +17,9 @@ public class PaketSatiri
     public int Koli { get; init; }
     public int Bobin { get; init; }
     public int Okunan { get; set; }
+    /// <summary>Koli darası (karton + sargı) 0,9 kg kabul edilir.</summary>
+    public decimal BrutKg => Kg + Koli * 0.9m;
+    public decimal HacimM3 { get; init; }
     public string Durum => Okunan >= Koli ? "Tamam" : $"{Koli - Okunan} koli bekliyor";
 }
 
@@ -28,6 +31,9 @@ public class PaketKontrolu(string siparisNo, string musteri, List<PaketSatiri> s
     public List<PaketSatiri> Satirlar { get; } = satirlar;
     public int ToplamKoli => Satirlar.Sum(s => s.Koli);
     public int Okunan => Satirlar.Sum(s => s.Okunan);
+    public const int PaletBasinaKoli = 24;
+    public int Palet => (int)Math.Ceiling(ToplamKoli / (double)PaletBasinaKoli);
+    public string Ozet => $"{ToplamKoli} koli · {Palet} palet · net {Satirlar.Sum(s => s.Kg):N0} kg · brüt {Satirlar.Sum(s => s.BrutKg):N0} kg · {Satirlar.Sum(s => s.HacimM3):N2} m³";
     public bool Tamam => Satirlar.Count > 0 && Satirlar.All(s => s.Okunan >= s.Koli);
 
     public Sonuc Okut(string barkodVeyaKod)
@@ -68,7 +74,7 @@ public class PaketlemeServisi(DepoDbContext db)
             return new PaketSatiri
             {
                 Iplik = u.Ad, Barkod = u.Barkod, Kod = u.Sku, Lot = g.Key.LotNo, Kg = kg,
-                Koli = iplik is { KoliKg: > 0 } ? (int)Math.Ceiling(kg / iplik.KoliKg) : 1, Bobin = iplik?.BobinSayisi(kg) ?? 0
+                Koli = iplik is { KoliKg: > 0 } ? (int)Math.Ceiling(kg / iplik.KoliKg) : 1, Bobin = iplik?.BobinSayisi(kg) ?? 0, HacimM3 = Math.Round(u.HacimDm3 * kg / 1000m, 2)
             };
         }).OrderBy(x => x.Iplik).ToList();
         return new PaketKontrolu(s.SiparisNo, s.Cari?.Unvan ?? "", satirlar);
