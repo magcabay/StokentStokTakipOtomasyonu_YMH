@@ -14,5 +14,28 @@ Depo takip ve yönetim otomasyonu — YMH219 Nesne Tabanlı Programlama dersi pr
 
 Ayrıntılı özellik planı: [OZELLIKLER.md](OZELLIKLER.md)
 
+## Proje yapısı
+```
+src/DepoStokTakip.Entities    Varlık sınıfları (ürün, göz, stok hareketleri, tır/gemi/uçak, sevkiyat…)
+src/DepoStokTakip.DataAccess  EF Core + PostgreSQL, Repository, migration'lar
+src/DepoStokTakip.Business    İş kuralları: stok hareketleri, mal kabul, yerleştirme, FEFO toplama, rampa randevusu
+tools/DepoStokTakip.DbKurulum Veritabanını kuran ve örnek veri ekleyen araç
+tests/DepoStokTakip.Tests     Birim testleri
+```
+
+## Çalıştırma (Mac / geliştirme)
+```bash
+brew services start postgresql@17
+createdb depostoktakip
+dotnet tool restore
+dotnet run --project tools/DepoStokTakip.DbKurulum             # tabloları kur + örnek veri
+dotnet run --project tools/DepoStokTakip.DbKurulum -- --sifirla # baştan kur
+dotnet test
+```
+Örnek kullanıcılar: `admin / admin123`, `sorumlu / sorumlu123`, `operator / operator123`
+
+Bağlantı ayarı: `DEPOSTOKTAKIP_DB` ortam değişkeni veya uygulama klasöründe `baglanti.txt` (Git'e gönderilmez).
+
 ## Durum
-🚧 Planlama aşaması — Faz 1 geliştirmesi başlamak üzere.
+- ✅ Faz 1 · altyapı: katmanlı mimari, veritabanı, stok/mal kabul/toplama/rampa servisleri, 21 test
+- ⏳ Faz 1 · arayüz: DevExpress WinForms ekranları (DevExpress NuGet adresi bekleniyor)

@@ -1,0 +1,130 @@
+using DepoStokTakip.Business.Ortak;
+using DepoStokTakip.DataAccess;
+using DepoStokTakip.Entities.Ortak;
+using DepoStokTakip.Entities.Stok;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace DepoStokTakip.Business.Stok;
+
+public class KritikStokEventArgs(int urunId, string urunAdi, decimal toplamStok, decimal minStok) : EventArgs
+{
+    public int UrunId { get; } = urunId;
+    public string UrunAdi { get; } = urunAdi;
+    public decimal ToplamStok { get; } = toplamStok;
+    public decimal MinStok { get; } = minStok;
+}
+
+/// <summary>
+/// Stoğu değiştirmenin TEK yolu. Her hareket türünü (giriş, çıkış, transfer, sayım, fire, iade)
+/// aynı şekilde uygular: hareketin kendi StokEtkileri() listesini gözlere işler.
+/// Yeni bir hareket türü eklemek için bu sınıfı değiştirmek gerekmez (Açık/Kapalı ilkesi).
+/// </summary>
+public class StokHareketServisi(DepoDbContext db)
+{
+    /// <summary>Bir ürünün toplam stoğu minimumun altına indiğinde tetiklenir (Observer deseni).</summary>
+    public event EventHandler<KritikStokEventArgs>? KritikStokaDustu;
+
+    private static string Onek(HareketTuru tur) => tur switch
+    {
+        HareketTuru.Giris => "GRS",
+        HareketTuru.Cikis => "CKS",
+        HareketTuru.Transfer => "TRF",
+        HareketTuru.SayimDuzeltme => "SYM",
+        HareketTuru.Fire => "FIR",
+        HareketTuru.Iade => "IAD",
+        _ => "HRK"
+    };
+
+    public async Task<Sonuc<StokHareket>> UygulaAsync(StokHareket hareket, CancellationToken ct = default)
+    {
+        var dogrulama = await DogrulaAsync(hareket, ct);
+        if (!dogrulama.Basarili) return Sonuc<StokHareket>.Hata(dogrulama.Mesaj);
+
+        await using IDbContextTransaction? tx = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(ct)
+            : null;
+        try
+        {
+            if (string.IsNullOrEmpty(hareket.HareketNo)) hareket.HareketNo = NumaraUretici.Uret(Onek(hareket.Tur));
+            if (hareket.Tarih.Kind != DateTimeKind.Utc) hareket.Tarih = hareket.Tarih.ToUniversalTime();
+
+            foreach (var etki in hareket.StokEtkileri())
+            {
+                if (etki.Degisim == 0) continue;
+                var kayit = await KayitGetirVeyaOlusturAsync(hareket, etki.GozId, ct);
+                if (etki.Degisim > 0) kayit.Ekle(etki.Degisim);
+                else kayit.Dus(-etki.Degisim);
+            }
+
+            db.StokHareketleri.Add(hareket);
+            db.IslemLoglari.Add(new IslemLogu
+            {
+                KullaniciId = hareket.KullaniciId,
+                Islem = $"Stok hareketi: {hareket.Tur}",
+                Detay = $"{hareket.HareketNo} · ürün {hareket.UrunId} · {hareket.Miktar}"
+            });
+            await db.SaveChangesAsync(ct);
+            if (tx is not null) await tx.CommitAsync(ct);
+        }
+        catch (YetersizStokException ex)
+        {
+            if (tx is not null) await tx.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            return Sonuc<StokHareket>.Hata(ex.Message);
+        }
+
+        await KritikStokKontrolAsync(hareket.UrunId, ct);
+        return Sonuc<StokHareket>.Tamam(hareket, $"{hareket.HareketNo} kaydedildi.");
+    }
+
+    private async Task<Sonuc> DogrulaAsync(StokHareket h, CancellationToken ct)
+    {
+        if (h.Miktar <= 0 && h is not SayimDuzeltmeHareketi) return Sonuc.Hata("Miktar sıfırdan büyük olmalı.");
+
+        var urun = await db.Urunler.FirstOrDefaultAsync(u => u.Id == h.UrunId, ct);
+        if (urun is null || !urun.AktifMi) return Sonuc.Hata("Ürün bulunamadı veya pasif.");
+        if (urun.LotTakibi && string.IsNullOrWhiteSpace(h.LotNo)) return Sonuc.Hata($"'{urun.Ad}' için lot numarası gerekli.");
+        if (urun.SktTakibi && h.Skt is null && h is GirisHareketi or IadeHareketi)
+            return Sonuc.Hata($"'{urun.Ad}' için son kullanma tarihi gerekli.");
+
+        foreach (var etki in h.StokEtkileri())
+        {
+            var goz = await db.Gozler.Include(g => g.Raf).ThenInclude(r => r!.Bolge)
+                .FirstOrDefaultAsync(g => g.Id == etki.GozId, ct);
+            if (goz is null || !goz.AktifMi) return Sonuc.Hata("Göz bulunamadı.");
+            if (goz.Kilitli) return Sonuc.Hata($"{goz.Kod} gözü kilitli.");
+            if (etki.Degisim > 0 && urun.SogukZincir && goz.Raf?.Bolge?.Tip != Entities.Lokasyon.BolgeTipi.Soguk)
+                return Sonuc.Hata($"'{urun.Ad}' soğuk zincir ürünü; sadece soğuk bölgeye konabilir.");
+        }
+
+        if (h is TransferHareketi t && t.KaynakGozId == t.HedefGozId)
+            return Sonuc.Hata("Kaynak ve hedef göz aynı olamaz.");
+
+        return Sonuc.Tamam();
+    }
+
+    private async Task<StokKaydi> KayitGetirVeyaOlusturAsync(StokHareket h, int gozId, CancellationToken ct)
+    {
+        var lot = h.LotNo ?? "";
+        var kayit = db.StokKayitlari.Local.FirstOrDefault(s => s.UrunId == h.UrunId && s.GozId == gozId && s.LotNo == lot)
+                    ?? await db.StokKayitlari.FirstOrDefaultAsync(s => s.UrunId == h.UrunId && s.GozId == gozId && s.LotNo == lot, ct);
+        if (kayit is not null) return kayit;
+
+        kayit = new StokKaydi { UrunId = h.UrunId, GozId = gozId, LotNo = lot, Skt = h.Skt };
+        db.StokKayitlari.Add(kayit);
+        return kayit;
+    }
+
+    public Task<decimal> ToplamStokAsync(int urunId, CancellationToken ct = default) =>
+        db.StokKayitlari.Where(s => s.UrunId == urunId).SumAsync(s => s.Miktar, ct);
+
+    private async Task KritikStokKontrolAsync(int urunId, CancellationToken ct)
+    {
+        if (KritikStokaDustu is null) return;
+        var urun = await db.Urunler.AsNoTracking().FirstAsync(u => u.Id == urunId, ct);
+        var toplam = await ToplamStokAsync(urunId, ct);
+        if (urun.MinStok > 0 && toplam < urun.MinStok)
+            KritikStokaDustu.Invoke(this, new KritikStokEventArgs(urun.Id, urun.Ad, toplam, urun.MinStok));
+    }
+}
