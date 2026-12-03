@@ -31,6 +31,24 @@ public class PanoSayfasi : Sayfa
     private readonly GridControl _tukenmeIzgara = new();
     private readonly GridView _tukenmeGorunum;
 
+    private readonly GridControl _gorevIzgara = new();
+    private GridView? _gorevGorunum;
+    private sealed record Gorev(string Tur, string Aciklama, string Sayfa);
+
+    private async Task GorevleriYukleAsync(DepoDbContext db)
+    {
+        if (_gorevGorunum is null) return;
+        var stok = new DepoStokTakip.Business.Stok.StokHareketServisi(db);
+        var gorevler = (await new DepoStokTakip.Business.Siparisler.SatisSiparisServisi(db, stok).AcikSiparislerAsync())
+            .Select(s => new Gorev("Toplama", $"{s.SiparisNo} · {s.Cari?.Unvan}", "cikis")).ToList();
+        gorevler.AddRange((await new DepoStokTakip.Business.Stok.IkmalServisi(db, stok).OnerilerAsync())
+            .Select(g => new Gorev("İkmal", $"{g.Kaynak} → {g.Hedef} · {g.Iplik}", "paket")));
+        gorevler.AddRange((await new DepoStokTakip.Business.Stok.AsnKabulServisi(db, stok).BekleyenlerAsync())
+            .Select(s => new Gorev("Mal kabul", $"{s.SevkiyatNo} · {s.Cari?.Unvan}", "giris")));
+        _gorevIzgara.DataSource = gorevler;
+        Arayuz.Sutunlar(_gorevGorunum, (nameof(Gorev.Tur), "Görev", 120), (nameof(Gorev.Aciklama), "Açıklama", 0));
+    }
+
     public override string Baslik => "Pano";
 
     public PanoSayfasi()
@@ -85,6 +103,15 @@ public class PanoSayfasi : Sayfa
         Controls.Add(alt);
         grafikler.Visible = Oturum.Kullanici?.Rol != Entities.Kullanicilar.KullaniciRolu.Operator;   // operatör yalnız işlerini görür
         Controls.Add(grafikler);
+        if (Oturum.Kullanici?.Rol == Entities.Kullanicilar.KullaniciRolu.Operator)
+        {
+            _gorevGorunum = IzgaraHazirla(_gorevIzgara);
+            _gorevGorunum.DoubleClick += (_, _) => { if (_gorevGorunum.GetFocusedRow() is Gorev g) SayfayaGit(g.Sayfa); };
+            var gorevler = Bolum("Görevlerim (çift tıkla başla)", _gorevIzgara, new Padding(0));
+            gorevler.Dock = DockStyle.Top;
+            gorevler.Height = Gorunum.O(230);
+            Controls.Add(gorevler);
+        }
         Controls.Add(kartlar);
         Controls.Add(ust);
     }
@@ -106,6 +133,7 @@ public class PanoSayfasi : Sayfa
             var ozet = await servis.OzetAsync();
             var rampalar = await servis.BugunkuRampalarAsync();
             var tukenecek = await servis.YakindaTukenecekAsync(8);
+            await GorevleriYukleAsync(db);
 
             _hareketGrafigi.Ayarla(await servis.GunlukHareketlerAsync());
             _kategoriGrafigi.Ayarla(await servis.KategoriDegerleriAsync());

@@ -3,7 +3,7 @@ using DepoStokTakip.Entities.Urunler;
 
 namespace DepoStokTakip.Entities.Stok;
 
-public enum HareketTuru { Giris = 1, Cikis = 2, Transfer = 3, SayimDuzeltme = 4, Fire = 5, Iade = 6 }
+public enum HareketTuru { Giris = 1, Cikis = 2, Transfer = 3, SayimDuzeltme = 4, Fire = 5, Iade = 6, TedarikciIade = 7 }
 
 public enum FireNedeni { Hasarli = 1, SktGecti = 2, Kayip = 3, Bozuldu = 4, Diger = 9 }
 
@@ -98,4 +98,13 @@ public class IadeHareketi : StokHareket
 
     public override HareketTuru Tur => HareketTuru.Iade;
     public override IReadOnlyList<StokEtkisi> StokEtkileri() => [new(HedefGozId, Miktar)];
+}
+
+/// <summary>Kusurlu malın tedarikçiye geri gönderilmesi (satış sayılmaz, tahmine girmez).</summary>
+public class TedarikciIadeHareketi : StokHareket
+{
+    public int KaynakGozId { get; set; }
+    public int? TedarikciId { get; set; }
+    public override HareketTuru Tur => HareketTuru.TedarikciIade;
+    public override IReadOnlyList<StokEtkisi> StokEtkileri() => [new(KaynakGozId, -Miktar)];
 }

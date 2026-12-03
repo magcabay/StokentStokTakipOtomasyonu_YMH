@@ -26,6 +26,8 @@ public class AnaForm : FluentDesignForm
     private readonly BarEditItem _arama = new();
     private readonly RepositoryItemButtonEdit _aramaKutusu = new();
     private readonly BarButtonItem _temaButonu = new();
+    private readonly BarButtonItem _zilButonu = new();
+    private readonly DevExpress.XtraBars.Alerter.AlertControl _bildirim = new();
     private readonly BarStaticItem _kullaniciEtiketi = new();
     private readonly BarButtonItem _cikisButonu = new();
 
@@ -63,7 +65,10 @@ public class AnaForm : FluentDesignForm
         ((ISupportInitialize)_ustCubuk).EndInit();
         ResumeLayout(false);
 
-        Shown += async (_, _) => await SayfaGosterAsync("pano");
+        DepoStokTakip.Business.Ortak.LogServisi.Oturumdaki = Oturum.Kullanici?.Id;
+        DepoStokTakip.Business.Ortak.BildirimMerkezi.Yayinlandi += BildirimGeldi;
+        FormClosed += (_, _) => DepoStokTakip.Business.Ortak.BildirimMerkezi.Yayinlandi -= BildirimGeldi;
+        Shown += async (_, _) => { await SayfaGosterAsync("pano"); await ZiliGuncelleAsync(); };
     }
 
     // ------------------------------------------------------------------ Menü
@@ -72,6 +77,7 @@ public class AnaForm : FluentDesignForm
         _menu.Secildi += async (_, anahtar) => await SayfaGosterAsync(anahtar);
 
         Ekle("pano", "Pano", Gorunum.Ikonlar.Pano, () => new PanoSayfasi());
+        Ekle("uyari", "Uyarılar ve kayıtlar", Gorunum.Ikonlar.Bildirim, () => new UyariSayfasi());
         Grup("OPERASYON");
         Ekle("stok", "Stok", Gorunum.Ikonlar.Stok, () => new StokSayfasi());
         Ekle("giris", "Mal kabul", Gorunum.Ikonlar.Giris, () => new MalKabulSayfasi());
@@ -80,6 +86,7 @@ public class AnaForm : FluentDesignForm
         Ekle("sevkiyat", "Sevkiyatlar", Gorunum.Ikonlar.Sevkiyat, () => new SevkiyatSayfasi());
         Ekle("harita", "Harita", Gorunum.Ikonlar.Ucak, () => new HaritaSayfasi());
         Ekle("sayim", "Sayım, iade, fire", Gorunum.Ikonlar.Uyari, () => new SayimSayfasi());
+        Ekle("depo", "Depo işlemleri", Gorunum.Ikonlar.Depo3B, () => new DepoIslemSayfasi());
         Ekle("rampa", "Rampa takvimi", Gorunum.Ikonlar.Sevkiyat, () => new RampaSayfasi());
         Ekle("terminal", "El terminali", Gorunum.Ikonlar.Barkod, () => new TerminalSayfasi());
         Grup("ANALİZ");
@@ -147,11 +154,18 @@ public class AnaForm : FluentDesignForm
         _cikisButonu.Alignment = BarItemLinkAlignment.Right;
         _cikisButonu.ItemClick += (_, _) => { CikisYapildi = true; Close(); };
 
-        _ustCubuk.Items.AddRange(new BarItem[] { _arama, _temaButonu, _kullaniciEtiketi, _cikisButonu });
+        _zilButonu.Caption = "Uyarılar";
+        _zilButonu.Alignment = BarItemLinkAlignment.Right;
+        _zilButonu.PaintStyle = BarItemPaintStyle.CaptionGlyph;
+        Gorunum.IkonBagla(Gorunum.Ikonlar.Bildirim, svg => _zilButonu.ImageOptions.SvgImage = svg);
+        _zilButonu.ImageOptions.SvgImageSize = new Size(18, 18);
+        _zilButonu.ItemClick += async (_, _) => await SayfaGosterAsync("uyari");
+        _ustCubuk.Items.AddRange(new BarItem[] { _zilButonu, _arama, _temaButonu, _kullaniciEtiketi, _cikisButonu });
         _ustCubuk.TitleItemLinks.Add(_arama);
         _ustCubuk.TitleItemLinks.Add(_cikisButonu);
         _ustCubuk.TitleItemLinks.Add(_kullaniciEtiketi);
         _ustCubuk.TitleItemLinks.Add(_temaButonu);
+        _ustCubuk.TitleItemLinks.Add(_zilButonu);
     }
 
     private void TemaButonunuGuncelle()
@@ -218,6 +232,25 @@ public class AnaForm : FluentDesignForm
         _icerik.BackColor = Gorunum.SayfaZemin;
         Text = $"{sayfa.Baslik} · {DepoStokTakip.Business.Ortak.Firma.KisaAd}";
         await sayfa.YenileAsync();
+    }
+
+    // ------------------------------------------------------------------ Bildirimler (Observer)
+    private async void BildirimGeldi(object? kaynak, string mesaj)
+    {
+        if (!IsHandleCreated || IsDisposed) return;
+        BeginInvoke(() => _bildirim.Show(this, DepoStokTakip.Business.Ortak.Firma.KisaAd, mesaj));
+        await ZiliGuncelleAsync();
+    }
+
+    private async Task ZiliGuncelleAsync()
+    {
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var adet = (await new DepoStokTakip.Business.Ortak.UyariServisi(db).ListeAsync()).Count;
+            if (!IsDisposed) _zilButonu.Caption = adet == 0 ? "Uyarılar" : $"{adet} uyarı";
+        }
+        catch { /* uyarı sayısı alınamazsa zil sayısız kalır */ }
     }
 
     // ------------------------------------------------------------------ Arama (Ctrl+K)

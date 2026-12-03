@@ -1,4 +1,5 @@
 using DepoStokTakip.Business.Lojistik;
+using DepoStokTakip.Business.Ortak;
 using DepoStokTakip.Business.Simulasyon;
 using DepoStokTakip.Business.Siparisler;
 using DepoStokTakip.Business.Stok;
@@ -144,6 +145,32 @@ public class AkisTestleri
         Assert.True(sonuc.Basarili, sonuc.Mesaj);
         Assert.False((await sevk.SiparistenAsync("SS-0001", tir.Id, "İzmir", 330, DateTime.Now)).Basarili);
         Assert.Equal(20, v.Db.SevkiyatKalemleri.Single().BeklenenMiktar);
+    }
+
+    [Fact]
+    public async Task Karantina_tedarikciye_iade_goz_kilidi_koridor_ve_uyari()
+    {
+        using var v = new TestVeri();
+        var stok = new StokHareketServisi(v.Db);
+        var islem = new DepoIslemServisi(v.Db, stok);
+        await stok.UygulaAsync(new GirisHareketi { UrunId = v.Vida.Id, Miktar = 20, HedefGozId = v.NormalGozler[0].Id });
+        var tedarikci = new Tedarikci { Kod = "T", Unvan = "T" };
+        v.Db.Add(tedarikci); v.Db.SaveChanges();
+
+        var satir = (await islem.StoklarAsync(false)).Single();
+        Assert.True((await islem.TasiAsync(satir, v.NormalGozler[1].Kod, 5, null)).Basarili);
+        var kalan = (await islem.StoklarAsync(false)).First(s => s.Kg == 15);
+        Assert.True((await islem.TedarikciyeIadeAsync(kalan, tedarikci.Id, "lekeli", null)).Basarili);
+        Assert.Equal(5, await stok.ToplamStokAsync(v.Vida.Id));
+
+        Assert.True((await islem.KilitDegistirAsync(v.NormalGozler[0].Id)).Basarili);
+        Assert.False((await stok.UygulaAsync(new GirisHareketi { UrunId = v.Vida.Id, Miktar = 1, HedefGozId = v.NormalGozler[0].Id })).Basarili);
+        var bolge = v.Db.Bolgeler.First();
+        Assert.True((await islem.KoridorEkleAsync(bolge.Id, "z", 2, 2, 2)).Basarili);
+        Assert.False((await islem.KoridorEkleAsync(bolge.Id, "Z", 2, 2, 2)).Basarili);
+
+        Assert.Contains(await new UyariServisi(v.Db).ListeAsync(), u => u.Tur == "Kritik stok");
+        Assert.NotEmpty(await new LogServisi(v.Db).ListeAsync());
     }
 
     [Theory]

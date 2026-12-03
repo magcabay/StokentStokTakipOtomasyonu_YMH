@@ -55,7 +55,7 @@ public static class Giris
         foreach (var (etiket, kutu) in alanlar.Reverse())
         {
             var dugme = kutu is SimpleButton;
-            var p = Arayuz.Panel(DockStyle.Top, dugme ? 48 : etiket.Length == 0 ? 34 : 56);
+            var p = Arayuz.Panel(DockStyle.Top, kutu is PictureEdit ? 160 : dugme ? 48 : etiket.Length == 0 ? 34 : 56);
             p.Padding = new Padding(0, dugme ? 6 : 2, 0, 0);
             kutu.Dock = DockStyle.Top;
             if (dugme) kutu.Height = Gorunum.O(38);

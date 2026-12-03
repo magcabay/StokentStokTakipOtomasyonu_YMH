@@ -151,7 +151,8 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
              .HasValue<TransferHareketi>((int)HareketTuru.Transfer)
              .HasValue<SayimDuzeltmeHareketi>((int)HareketTuru.SayimDuzeltme)
              .HasValue<FireHareketi>((int)HareketTuru.Fire)
-             .HasValue<IadeHareketi>((int)HareketTuru.Iade);
+             .HasValue<IadeHareketi>((int)HareketTuru.Iade)
+             .HasValue<TedarikciIadeHareketi>((int)HareketTuru.TedarikciIade);
             e.HasIndex(x => x.HareketNo).IsUnique();
             e.HasIndex(x => new { x.UrunId, x.Tarih });
             e.Property(x => x.LotNo).HasMaxLength(50);
@@ -161,6 +162,9 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         b.Entity<TransferHareketi>().Property(x => x.HedefGozId).HasColumnName("HedefGozId");
         b.Entity<IadeHareketi>().Property(x => x.HedefGozId).HasColumnName("HedefGozId");
         b.Entity<CikisHareketi>().Property(x => x.KaynakGozId).HasColumnName("KaynakGozId");
+        b.Entity<TedarikciIadeHareketi>().Property(x => x.KaynakGozId).HasColumnName("KaynakGozId");
+        b.Entity<TedarikciIadeHareketi>().Property(x => x.TedarikciId).HasColumnName("TedarikciId");
+        b.Entity<GirisHareketi>().Property(x => x.TedarikciId).HasColumnName("TedarikciId");
         b.Entity<TransferHareketi>().Property(x => x.KaynakGozId).HasColumnName("KaynakGozId");
         b.Entity<SayimDuzeltmeHareketi>().Property(x => x.GozId).HasColumnName("GozId");
         b.Entity<FireHareketi>().Property(x => x.GozId).HasColumnName("GozId");

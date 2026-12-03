@@ -98,13 +98,35 @@ public class IplikKartSayfasi : KartSayfasi
         _egirme = Giris.Liste<EgirmeTipi>(e => new IplikUrunu { EgirmeTipi = e }.EgirmeAdi);
     private readonly SpinEdit _bobin = Giris.Sayi(50), _koli = Giris.Sayi(200), _fiyat = Giris.Sayi(), _min = Giris.Sayi(), _max = Giris.Sayi();
 
+    private readonly PictureEdit _foto = new() { Height = Gorunum.O(150) };
+    private string? _fotoYolu;
+
     public IplikKartSayfasi() : base("İplik kartları") { }
+
+    private void FotoGoster(string? yol)
+    {
+        _fotoYolu = yol;
+        _foto.Image?.Dispose();
+        _foto.Image = yol is not null && File.Exists(yol) ? Image.FromStream(new MemoryStream(File.ReadAllBytes(yol))) : null;
+    }
+
+    private SimpleButton FotoDugmesi() => Arayuz.Dugme("Fotoğraf seç", 130, (_, _) =>
+    {
+        using var d = new OpenFileDialog { Filter = "Resim|*.jpg;*.jpeg;*.png" };
+        if (d.ShowDialog(FindForm()) != DialogResult.OK) return;
+        var klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "foto");
+        Directory.CreateDirectory(klasor);
+        var hedef = Path.Combine(klasor, $"{Guid.NewGuid():N}{Path.GetExtension(d.FileName)}");
+        File.Copy(d.FileName, hedef);
+        FotoGoster(hedef);
+    });
 
     protected override (string, Control)[] Alanlar() =>
     [
         ("Kod", _sku), ("Barkod", _barkod), ("Elyaf grubu", _grup), ("Numara sistemi", _sistem), ("Numara", _numara),
         ("Harman", _harman), ("Eğirme", _egirme), ("Renk", _renk), ("Bobin ağırlığı (kg)", _bobin), ("Kolideki bobin", _koli),
-        ("Birim fiyat (₺/kg)", _fiyat), ("Asgari stok (kg)", _min), ("Azami stok (kg)", _max)
+        ("Birim fiyat (₺/kg)", _fiyat), ("Asgari stok (kg)", _min), ("Azami stok (kg)", _max),
+        ("", FotoDugmesi()), ("", _foto)
     ];
 
     protected override async Task<System.Collections.IList> ListeAsync(DepoDbContext db)
@@ -123,6 +145,7 @@ public class IplikKartSayfasi : KartSayfasi
         if (u.KategoriId != 0) Giris.Sec(_grup, u.KategoriId);
         Giris.Sec(_sistem, u.NumaraSistemi); Giris.Sec(_egirme, u.EgirmeTipi);
         _bobin.Value = u.BobinKg; _koli.Value = u.KolidekiBobin; _fiyat.Value = u.BirimFiyat; _min.Value = u.MinStok; _max.Value = u.MaxStok;
+        FotoGoster(u.FotografYolu);
     }
 
     protected override async Task<Sonuc> KaydetAsync(DepoDbContext db, object? secili)
@@ -135,6 +158,7 @@ public class IplikKartSayfasi : KartSayfasi
         u.KategoriId = Giris.Deger<int>(_grup);
         u.NumaraSistemi = Giris.Deger<NumaraSistemi>(_sistem); u.EgirmeTipi = Giris.Deger<EgirmeTipi>(_egirme);
         u.BobinKg = _bobin.Value; u.KolidekiBobin = (int)_koli.Value; u.BirimFiyat = _fiyat.Value; u.MinStok = _min.Value; u.MaxStok = _max.Value;
+        u.FotografYolu = _fotoYolu;
         return await new KartServisi(db).IplikKaydetAsync(u);
     }
 

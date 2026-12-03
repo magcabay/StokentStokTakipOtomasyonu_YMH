@@ -9,14 +9,14 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - [x] Satış siparişi oluşturma / iptal; dalga toplama (çoklu sipariş onayı)
 - [x] Sevkiyat ve taşıma aracı oluşturma; siparişten giden sevkiyat (araca yükleme); özel gecikme süresi
 - [x] Paketleme: palet sayısı, brüt ağırlık, hacim
-- [ ] Transfer ekranı
-- [ ] İade kalite kararı: stoğa al / tedarikçiye iade / imha
-- [ ] Depo yapısı ekranı (göz kilitle, koridor ekle, göz etiketi)
-- [ ] Ürün fotoğrafı
-- [ ] Uyarılar (kritik stok, SKT, dolu göz, geciken) + olayların arayüze bağlanması
-- [ ] İşlem logu ekranı
-- [ ] Raporlar: en çok çıkanlar, operatör toplama süresi / hatalı okutma
-- [ ] Pano: operatör görevleri
+- [x] Transfer ekranı
+- [x] İade kalite kararı: stoğa al / tedarikçiye iade / imha
+- [x] Depo yapısı ekranı (göz kilitle, koridor ekle, göz etiketi)
+- [x] Ürün fotoğrafı
+- [x] Uyarılar (kritik stok, SKT, dolu göz, geciken) + olayların arayüze bağlanması
+- [x] İşlem logu ekranı
+- [x] Raporlar: en çok çıkanlar, operatör toplama süresi / hatalı okutma
+- [x] Pano: operatör görevleri
 
 ## Ayrıca
 - [x] Koyu / açık tema (açık palet adı düzeltildi, sayfalar yeniden kuruluyor, 3D/harita koyu)

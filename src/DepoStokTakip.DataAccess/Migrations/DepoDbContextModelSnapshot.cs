@@ -1291,7 +1291,9 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int?>("TedarikciId")
-                        .HasColumnType("integer");
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("TedarikciId");
 
                     b.HasDiscriminator().HasValue(1);
                 });
@@ -1337,6 +1339,23 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .HasColumnType("numeric(18,3)");
 
                     b.HasDiscriminator().HasValue(4);
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Stok.TedarikciIadeHareketi", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Stok.StokHareket");
+
+                    b.Property<int>("KaynakGozId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("KaynakGozId");
+
+                    b.Property<int?>("TedarikciId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("TedarikciId");
+
+                    b.HasDiscriminator().HasValue(7);
                 });
 
             modelBuilder.Entity("DepoStokTakip.Entities.Stok.TransferHareketi", b =>

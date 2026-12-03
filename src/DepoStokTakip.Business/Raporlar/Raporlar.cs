@@ -55,6 +55,24 @@ public class HareketRaporu : Rapor
     }
 }
 
+public class EnCokCikanRaporu : Rapor
+{
+    public override string Ad => "En çok çıkanlar";
+    public override string Aciklama => "Son 30 günde kg olarak en çok sevk edilen iplikler.";
+
+    public override async Task<DataTable> UretAsync(DepoDbContext db, CancellationToken ct = default)
+    {
+        var baslangic = DateTime.UtcNow.AddDays(-30);
+        var cikislar = await db.StokHareketleri.AsNoTracking().OfType<CikisHareketi>().Include(h => h.Urun)
+            .Where(h => h.Tarih >= baslangic).ToListAsync(ct);
+        var t = Tablo(("Sıra", typeof(decimal)), ("İplik", typeof(string)), ("Çıkan (kg)", typeof(decimal)), ("Sevk sayısı", typeof(decimal)));
+        var sira = 0;
+        foreach (var g in cikislar.GroupBy(h => h.UrunId).OrderByDescending(g => g.Sum(h => h.Miktar)))
+            t.Rows.Add((decimal)++sira, g.First().Urun!.Ad, g.Sum(h => h.Miktar), (decimal)g.Count());
+        return t;
+    }
+}
+
 /// <summary>Her lotun hangi gözde kaç kg olduğunu döker; sayım ve kalite takibinde kullanılır.</summary>
 public class LotRaporu : Rapor
 {
@@ -84,11 +102,21 @@ public class OperatorRaporu : Rapor
         var hareketler = await db.StokHareketleri.AsNoTracking().Where(h => h.Tarih >= baslangic).ToListAsync(ct);
         var adlar = await db.Kullanicilar.AsNoTracking().ToDictionaryAsync(k => k.Id, k => k.AdSoyad, ct);
         var t = Tablo(("Kullanıcı", typeof(string)), ("Giriş", typeof(decimal)), ("Çıkış", typeof(decimal)),
-            ("Diğer", typeof(decimal)), ("İşlenen kg", typeof(decimal)));
+            ("Diğer", typeof(decimal)), ("İşlenen kg", typeof(decimal)), ("Ort. toplama süresi (dk)", typeof(decimal)),
+            ("Hatalı okutma", typeof(decimal)), ("Hata oranı (%)", typeof(decimal)));
+        var hatalar = (await db.IslemLoglari.AsNoTracking().Where(l => l.Islem == "Hatalı okutma" && l.Tarih >= baslangic).ToListAsync(ct))
+            .GroupBy(l => l.KullaniciId ?? 0).ToDictionary(g => g.Key, g => g.Count());
         foreach (var g in hareketler.GroupBy(h => h.KullaniciId))
+        {
+            // Toplama süresi: aynı siparişte ilk ve son çıkış okutması arası
+            var sureler = g.OfType<CikisHareketi>().Where(h => h.SiparisId != null).GroupBy(h => h.SiparisId)
+                .Where(s => s.Count() > 1).Select(s => (s.Max(h => h.Tarih) - s.Min(h => h.Tarih)).TotalMinutes).ToList();
+            var hata = hatalar.GetValueOrDefault(g.Key ?? 0);
             t.Rows.Add(g.Key is { } id && adlar.TryGetValue(id, out var ad) ? ad : "-",
                 (decimal)g.Count(h => h.Tur == HareketTuru.Giris), (decimal)g.Count(h => h.Tur == HareketTuru.Cikis),
-                (decimal)g.Count(h => h.Tur is not (HareketTuru.Giris or HareketTuru.Cikis)), g.Sum(h => h.Miktar));
+                (decimal)g.Count(h => h.Tur is not (HareketTuru.Giris or HareketTuru.Cikis)), g.Sum(h => h.Miktar),
+                sureler.Count == 0 ? 0m : Math.Round((decimal)sureler.Average(), 1), (decimal)hata, Math.Round(100m * hata / (hata + g.Count()), 1));
+        }
         return t;
     }
 }

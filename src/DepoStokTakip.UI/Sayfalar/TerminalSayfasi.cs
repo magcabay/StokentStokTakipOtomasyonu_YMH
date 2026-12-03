@@ -180,6 +180,7 @@ public class TerminalSayfasi : Sayfa
             var sonuc = girdi is null ? null : await akis.OkutAsync(db, girdi);
             if (girdi is null) await akis.BaslatAsync(db);
             _barkod.Text = "";
+            if (sonuc is { Basarili: false }) await new DepoStokTakip.Business.Ortak.LogServisi(db).YazAsync(Oturum.Kullanici?.Id, "Hatalı okutma", $"{girdi}: {sonuc.Mesaj}");
             if (sonuc is { Basarili: false }) System.Media.SystemSounds.Hand.Play();
             else if (sonuc is not null) System.Media.SystemSounds.Asterisk.Play();
             _bilgi.Appearance.ForeColor = sonuc is { Basarili: false } ? Gorunum.Kritik : Gorunum.Metin;

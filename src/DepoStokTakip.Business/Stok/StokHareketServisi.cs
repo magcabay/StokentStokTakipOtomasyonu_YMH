@@ -33,6 +33,7 @@ public class StokHareketServisi(DepoDbContext db)
         HareketTuru.SayimDuzeltme => "SYM",
         HareketTuru.Fire => "FIR",
         HareketTuru.Iade => "IAD",
+        HareketTuru.TedarikciIade => "TIA",
         _ => "HRK"
     };
 
