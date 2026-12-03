@@ -50,15 +50,8 @@ public class YakindaSayfasi : Sayfa
         ortala.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
         ortala.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
-        var resim = new PictureEdit
-        {
-            SvgImage = Gorunum.Ikon(ikon), SvgImageSize = new Size(56, 56), Dock = DockStyle.Fill,
-            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder
-        };
-        resim.Properties.ShowMenu = false;
-        resim.Properties.SizeMode = DevExpress.XtraEditors.Controls.PictureSizeMode.Squeeze;
-        resim.Properties.PictureAlignment = ContentAlignment.MiddleCenter;
-        resim.BackColor = Color.Transparent;
+        var resim = Gorunum.IkonEtiketi(ikon, 56);
+        resim.Dock = DockStyle.Fill;
 
         var b = Etiket(baslik, Gorunum.BaslikFont); b.Dock = DockStyle.Fill;
         b.Appearance.TextOptions.HAlignment = HorzAlignment.Center;

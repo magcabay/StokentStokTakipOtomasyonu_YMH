@@ -1,6 +1,5 @@
 using DevExpress.LookAndFeel;
 using DevExpress.Utils.Svg;
-using DevExpress.Images;
 using DepoStokTakip.Entities.Kullanicilar;
 
 namespace DepoStokTakip.UI.Ortak;
@@ -18,6 +17,7 @@ public static class Gorunum
     {
         AktifTema = tema;
         UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI, tema == TemaTercihi.Koyu ? "Darkness" : "Freshness");
+        foreach (var (ad, ata) in _bagliIkonlar) ata(Ikon(ad));   // ikon renkleri temaya uysun
     }
 
     public static bool KoyuMu => AktifTema == TemaTercihi.Koyu;
@@ -36,27 +36,76 @@ public static class Gorunum
     public static readonly Font KartEtiketFont = new("Segoe UI", 9.5f);
     public static readonly Font BolumBaslikFont = new("Segoe UI Semibold", 11f);
 
-    // ---- İkonlar (DevExpress SVG ikon kütüphanesi) ----
-    public static SvgImage? Ikon(string ad) => ImageResourceCache.Default.GetSvgImage($"svgimages/icon builder/{ad}.svg");
+    // ---- İkonlar: projeye gömülü kendi SVG setimiz (Ikonlar/*.svg) ----
+    public static Color IkonRengi => KoyuMu ? Color.FromArgb(230, 230, 230) : Color.FromArgb(55, 55, 55);
+    public static readonly Color Vurgu = Color.FromArgb(15, 108, 189);
+
+    private static readonly Dictionary<string, string> _sablonlar = new();
+    private static readonly List<(string Ad, Action<SvgImage?> Ata)> _bagliIkonlar = new();
+
+    /// <summary>İkonu verilen renkte (varsayılan: temanın yazı rengi) üretir.</summary>
+    public static SvgImage? Ikon(string ad, Color? renk = null)
+    {
+        if (!_sablonlar.TryGetValue(ad, out var sablon))
+        {
+            using var akis = typeof(Gorunum).Assembly.GetManifestResourceStream($"Ikon.{ad}.svg");
+            if (akis is null) return null;
+            using var okuyucu = new StreamReader(akis);
+            _sablonlar[ad] = sablon = okuyucu.ReadToEnd();
+        }
+        var c = renk ?? IkonRengi;
+        var svg = sablon.Replace("{r}", $"#{c.R:X2}{c.G:X2}{c.B:X2}");
+        using var bellek = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svg));
+        return SvgImage.FromStream(bellek);
+    }
+
+    public static void IkonBaglariniTemizle() => _bagliIkonlar.Clear();
+
+    /// <summary>İkonu atar ve tema değişince yeni renkle yeniden atanmasını sağlar.</summary>
+    public static void IkonBagla(string ad, Action<SvgImage?> ata)
+    {
+        ata(Ikon(ad));
+        _bagliIkonlar.Add((ad, ata));
+    }
+
+    /// <summary>Yalnızca SVG ikon gösteren etiket (PictureEdit SVG'de "No image data" yazabiliyor).</summary>
+    public static DevExpress.XtraEditors.LabelControl IkonEtiketi(string ad, int boyut)
+    {
+        var l = new DevExpress.XtraEditors.LabelControl
+        {
+            AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None,
+            Size = new Size(boyut, boyut),
+            Text = "",
+            BackColor = Color.Transparent
+        };
+        l.ImageOptions.SvgImage = ad == Ikonlar.Logo ? Ikon(ad, Vurgu) : Ikon(ad);
+        l.ImageOptions.SvgImageSize = new Size(boyut, boyut);
+        l.ImageAlignToText = DevExpress.XtraEditors.ImageAlignToText.None;
+        l.Appearance.ImageAlign = ContentAlignment.MiddleCenter;
+        return l;
+    }
 
     public static class Ikonlar
     {
-        public const string Pano = "actions_home";
-        public const string Stok = "shopping_box";
-        public const string Giris = "actions_arrow2down";
-        public const string Cikis = "actions_arrow2up";
-        public const string Sevkiyat = "travel_ship";
-        public const string Depo3B = "travel_map";
-        public const string Tahmin = "business_linearchart";
-        public const string Rapor = "business_barchart";
-        public const string Asistan = "actions_comment";
-        public const string Ayarlar = "actions_settings";
-        public const string Kullanici = "actions_user";
-        public const string Bildirim = "actions_bell";
-        public const string Ay = "weather_moon";
-        public const string Gunes = "weather_sunny";
-        public const string Barkod = "shopping_barcode";
-        public const string Ucak = "travel_plane";
-        public const string Uyari = "security_warning";
+        public const string Logo = "logo";
+        public const string Pano = "pano";
+        public const string Stok = "stok";
+        public const string Giris = "giris";
+        public const string Cikis = "cikis";
+        public const string Sevkiyat = "sevkiyat";
+        public const string Depo3B = "depo3b";
+        public const string Tahmin = "tahmin";
+        public const string Rapor = "rapor";
+        public const string Asistan = "asistan";
+        public const string Ayarlar = "ayarlar";
+        public const string Kullanici = "kullanici";
+        public const string Bildirim = "bildirim";
+        public const string Ay = "ay";
+        public const string Gunes = "gunes";
+        public const string Barkod = "barkod";
+        public const string Ucak = "ucak";
+        public const string Uyari = "uyari";
+        public const string CikisYap = "cikisyap";
+        public const string Ara = "ara";
     }
 }

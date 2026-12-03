@@ -29,6 +29,11 @@
     <ProjectReference Include="..\DepoStokTakip.Entities\DepoStokTakip.Entities.csproj" />
   </ItemGroup>
 
+  <!-- Kendi SVG ikonlarımız: {r} yer tutucusu tema rengine göre değiştirilir -->
+  <ItemGroup>
+    <EmbeddedResource Include="Ikonlar\*.svg" LogicalName="Ikon.%(Filename).svg" />
+  </ItemGroup>
+
   <!-- Veritabanı bağlantısı: Git'e gönderilmez, varsa çıktı klasörüne kopyalanır -->
   <ItemGroup>
     <None Include="baglanti.txt" Condition="Exists('baglanti.txt')" CopyToOutputDirectory="PreserveNewest" />

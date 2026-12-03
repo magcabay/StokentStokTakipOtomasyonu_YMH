@@ -23,7 +23,7 @@ public class GirisFormu : XtraForm
         MaximizeBox = false;
         MinimizeBox = true;
         ClientSize = new Size(420, 470);
-        IconOptions.SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Stok);
+        IconOptions.SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Logo, Gorunum.Vurgu);
         KeyPreview = true;
 
         var icerik = new TableLayoutPanel
@@ -36,17 +36,8 @@ public class GirisFormu : XtraForm
         };
         icerik.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        var logo = new PictureEdit
-        {
-            Properties = { ShowMenu = false, SizeMode = DevExpress.XtraEditors.Controls.PictureSizeMode.Zoom },
-            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder,
-            BackColor = Color.Transparent,
-            Size = new Size(56, 56),
-            Anchor = AnchorStyles.None,
-            SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Stok),
-            SvgImageSize = new Size(56, 56)
-        };
-        logo.Properties.Appearance.BackColor = Color.Transparent;
+        var logo = Gorunum.IkonEtiketi(Gorunum.Ikonlar.Logo, 56);
+        logo.Anchor = AnchorStyles.None;
 
         var baslik = Etiket("depoStokTakip", Gorunum.BaslikFont);
         var alt = Etiket("Depo takip ve yönetim sistemi", Gorunum.AltBaslikFont);

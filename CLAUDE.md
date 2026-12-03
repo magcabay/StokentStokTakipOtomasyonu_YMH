@@ -1,0 +1,46 @@
+# CLAUDE.md — depoStokTakip
+
+YMH219 Nesne Tabanlı Programlama dersi projesi: depo takip ve yönetim otomasyonu.
+Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sınıf, metot, değişken); bu düzeni koru.
+
+## Teknoloji
+- C# · .NET 8 · WinForms + DevExpress 26.1.6 (nuget.org paketleri, kurulum gerekmez)
+- PostgreSQL 17 + EF Core 8 (Npgsql). **Hoca bir veritabanını yasakladı, hangisi olduğu belirsiz; PostgreSQL'de kal.**
+- Katmanlar: `Entities` → `DataAccess` → `Business` → `UI`; `tools/DbKurulum` (migration + örnek veri), `tests` (xUnit, EF InMemory)
+- Ayrıntılı özellik planı ve fazlar: `OZELLIKLER.md` (UI ilkeleri bölüm 5)
+
+## Kurallar
+- OOP ders projesi: kalıtım (TPH), soyut sınıf, çok biçimlilik, kapsülleme, arayüz/strateji, olay (event), generic repository bilinçli olarak gösteriliyor. Yeni kodda da bu çizgiyi sürdür.
+- İş kuralı `Business` katmanında; UI yalnızca servis çağırır.
+- `baglanti.txt` ve şifreler **asla** Git'e girmez (gitignore'da). Şifreleri sohbete yazma.
+- Commit mesajları Türkçe. Çalışma dalı: `faz1/temel-altyapi`. `main`'e izinsiz push yok.
+- DevExpress lisansı: deneme sürümü (DX1000/DX1001 uyarıları normal). Crack/keygen kullanma, önerme.
+
+## Arayüz
+- Tema: WXI; açık = "Freshness" (varsayılan), koyu = "Darkness". `Ortak/Gorunum.cs` her şeyi yönetir.
+- İkonlar: `src/DepoStokTakip.UI/Ikonlar/*.svg` (kendi setimiz, gömülü kaynak). `{r}` yer tutucusu tema rengine çevrilir.
+  DevExpress.Images paketinde SVG ikon **yok**; `ImageResourceCache` kullanma.
+- Ana pencere: `FluentDesignForm` + hamburger `AccordionControl` + başlık çubuğu (arama Ctrl+K, tema, kullanıcı, çıkış). Ribbon yok.
+- Sayfalar `Sayfalar/Sayfa` soyut sınıfından türer.
+
+## Windows PC'de geliştirme (Claude burada kodu yazıp uygulamayı kendisi çalıştırabilir)
+Bir kez kurulum (PowerShell):
+```powershell
+winget install Git.Git Microsoft.DotNet.SDK.8 PostgreSQL.PostgreSQL.17
+git clone https://github.com/magcabay/depoStokTakip.git
+cd depoStokTakip; git checkout faz1/temel-altyapi
+# PostgreSQL kurulumunda belirlenen postgres şifresiyle (şifreyi sohbete yazma):
+setx DEPOSTOKTAKIP_DB "Host=localhost;Port=5432;Database=depostoktakip;Username=postgres;Password=<şifre>"
+```
+Yeni terminal açıp:
+```powershell
+dotnet tool restore
+dotnet run --project tools/DepoStokTakip.DbKurulum      # tablolar + örnek veri (--sifirla ile baştan)
+dotnet test
+dotnet run --project src/DepoStokTakip.UI               # uygulama
+```
+Örnek kullanıcılar: `admin/admin123`, `sorumlu/sorumlu123`, `operator/operator123`.
+
+## Mac'te geliştirme
+Mac'te derlenir (EnableWindowsTargeting) ama çalışmaz; UTM'deki Windows ARM VM'de denenir
+(`dotnet publish ... -r win-arm64`). VM ↔ Mac paylaşılan klasörde 50 MB üstü dosya kopyalanamaz.

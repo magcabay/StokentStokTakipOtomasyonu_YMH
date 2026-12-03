@@ -46,7 +46,7 @@ public class AnaForm : FluentDesignForm
         SuspendLayout();
 
         Text = "depoStokTakip";
-        IconOptions.SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Stok);
+        IconOptions.SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Logo, Gorunum.Vurgu);
         WindowState = FormWindowState.Maximized;
         MinimumSize = new Size(1100, 680);
         StartPosition = FormStartPosition.CenterScreen;
@@ -104,7 +104,7 @@ public class AnaForm : FluentDesignForm
     private AccordionControlElement Eleman(string anahtar, string baslik, string ikon)
     {
         var e = new AccordionControlElement(ElementStyle.Item) { Text = baslik, Tag = anahtar, Height = 40 };
-        e.ImageOptions.SvgImage = Gorunum.Ikon(ikon);
+        Gorunum.IkonBagla(ikon, svg => e.ImageOptions.SvgImage = svg);
         e.ImageOptions.SvgImageSize = new Size(20, 20);
         _menuElemanlari[anahtar] = e;
         return e;
@@ -136,12 +136,16 @@ public class AnaForm : FluentDesignForm
         TemaButonunuGuncelle();
 
         _kullaniciEtiketi.Caption = $"{Oturum.AdSoyad} · {Oturum.RolAdi}";
-        _kullaniciEtiketi.ImageOptions.SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Kullanici);
+        Gorunum.IkonBagla(Gorunum.Ikonlar.Kullanici, svg => _kullaniciEtiketi.ImageOptions.SvgImage = svg);
         _kullaniciEtiketi.ImageOptions.SvgImageSize = new Size(18, 18);
         _kullaniciEtiketi.PaintStyle = BarItemPaintStyle.CaptionGlyph;
         _kullaniciEtiketi.Alignment = BarItemLinkAlignment.Right;
 
         _cikisButonu.Caption = "Çıkış";
+        _cikisButonu.Hint = "Oturumu kapat";
+        Gorunum.IkonBagla(Gorunum.Ikonlar.CikisYap, svg => _cikisButonu.ImageOptions.SvgImage = svg);
+        _cikisButonu.ImageOptions.SvgImageSize = new Size(18, 18);
+        _cikisButonu.PaintStyle = BarItemPaintStyle.Standard;
         _cikisButonu.Alignment = BarItemLinkAlignment.Right;
         _cikisButonu.ItemClick += (_, _) => { CikisYapildi = true; Close(); };
 
