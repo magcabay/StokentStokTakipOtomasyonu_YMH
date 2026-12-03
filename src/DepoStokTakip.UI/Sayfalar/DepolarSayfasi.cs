@@ -4,6 +4,7 @@ using DepoStokTakip.UI.Ortak;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
+using Microsoft.EntityFrameworkCore;
 
 namespace DepoStokTakip.UI.Sayfalar;
 
@@ -25,15 +26,18 @@ public class DepolarSayfasi : Sayfa
 
         _gorunum = Arayuz.Izgara(_izgara, "Depo yok");
         _gorunum.OptionsView.ShowAutoFilterRow = true;
-        _gorunum.DoubleClick += (_, _) => Gec();
+        // Yalnız satıra çift tıklanınca (başlık ve süzgeç satırı sayılmaz)
+        _gorunum.DoubleClick += (_, _) => { if (_gorunum.CalcHitInfo(_izgara.PointToClient(MousePosition)).InDataRow) Gec(); };
 
         var cubuk = Arayuz.Cubuk(52,
             Arayuz.Birincil(Arayuz.Dugme("Yeni depo ekle", 150, async (_, _) => await EkleAsync())),
-            Arayuz.Dugme("Bu depoya geç", 140, (_, _) => Gec()),
+            Arayuz.Dugme("Depoyu aç", 110, (_, _) => Gec()),
+            Arayuz.Dugme("Depoyu düzenle", 140, async (_, _) => await DuzenleAsync()),
+            Arayuz.Dugme("İç yapı (göz, koridor)", 180, (_, _) => Gec("depo")),
             Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
             Arayuz.Dugme("Karşılaştırma raporu", 180, (_, _) => Baski.Onizle(this, _izgara, "Depo karşılaştırma raporu", _ozet.Text, imza: false)));
 
-        Controls.Add(Arayuz.Bolum("Çift tıklayınca o deponun ekranları açılır", _izgara));
+        Controls.Add(Arayuz.Bolum("Çift tık: depoyu aç · Düzenlemek için satırı seçip \"Depoyu düzenle\"", _izgara));
         Controls.Add(cubuk);
         Controls.Add(baslik);
     }
@@ -55,10 +59,36 @@ public class DepolarSayfasi : Sayfa
         catch (Exception ex) { _ozet.Text = ex.GetBaseException().Message; }
     }
 
-    private void Gec()
+    /// <summary>Seçili depoya geçer ve istenen ekranı açar.</summary>
+    private void Gec(string sayfa = "pano")
     {
-        if (_gorunum.GetFocusedRow() is DepoOzeti d) Oturum.DepoSec(d.Id);
+        if (_gorunum.GetFocusedRow() is not DepoOzeti d) return;
+        if (sayfa == "depo") DepoIslemSayfasi.SonSekme = DepoIslemSayfasi.YapiSekmesi;
+        SayfayaGit(sayfa);          // önce ekran değişir; depo değişince o ekran yeni depoyla kurulur
+        Oturum.DepoSec(d.Id);
     }
+
+    private async Task DuzenleAsync()
+    {
+        if (_gorunum.GetFocusedRow() is not DepoOzeti secili) return;
+        try
+        {
+            await using var db = DbBaglanti.TumDepolar();
+            var d = await db.DepoBinalari.AsNoTracking().FirstAsync(x => x.Id == secili.Id);
+            var ad = Giris.Metin(); ad.Text = d.Ad;
+            var il = Giris.Metin(); il.Text = d.Il;
+            var bolge = Giris.Liste(Bolgeler.Select(b => new Secenek(b, b)));
+            Giris.Sec(bolge, d.CografiBolge);
+            var adres = Giris.Metin("açık adres"); adres.Text = d.Adres ?? "";
+            var form = Giris.Form(DockStyle.Fill, 420, ("Depo adı", ad), ("İl", il), ("Coğrafi bölge", bolge), ("Adres", adres));
+            if (Pencere.Goster(this, $"{d.Kod} · {d.TurAdi}", 460, 400, form, "Kaydet", () =>
+                    new DepoYonetimServisi(db).GuncelleAsync(d.Id, ad.Text, il.Text, Giris.Deger<string>(bolge) ?? d.CografiBolge, adres.Text)))
+                Oturum.DepolarGuncellendi();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    private static readonly string[] Bolgeler = ["Marmara", "Ege", "Akdeniz", "İç Anadolu", "Karadeniz", "Doğu Anadolu", "Güneydoğu Anadolu"];
 
     private async Task EkleAsync()
     {
@@ -66,7 +96,7 @@ public class DepolarSayfasi : Sayfa
         var kod = Giris.Metin("örn. BLK");
         var ad = Giris.Metin("örn. Yumak İplik Balıkesir Deposu");
         var il = Giris.Metin("il");
-        var bolge = Giris.Liste(new[] { "Marmara", "Ege", "Akdeniz", "İç Anadolu", "Karadeniz", "Doğu Anadolu", "Güneydoğu Anadolu" }.Select(b => new Secenek(b, b)));
+        var bolge = Giris.Liste(Bolgeler.Select(b => new Secenek(b, b)));
         var tur = Giris.Liste(DepoYonetimServisi.Turler.Select((t, i) => new Secenek(i, t)));
         Giris.Sec(tur, 1);
         var koridor = Giris.Sayi(12); koridor.Value = 4;

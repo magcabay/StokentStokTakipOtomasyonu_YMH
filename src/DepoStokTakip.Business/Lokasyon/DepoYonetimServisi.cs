@@ -85,6 +85,24 @@ public class DepoYonetimServisi(DepoDbContext db)
         return Sonuc.Tamam($"{depo.Ad} eklendi: {depo.Bolgeler.Sum(b => b.Raflar.Sum(r => r.Gozler.Count))} göz, {depo.Rampalar.Count} rampa.");
     }
 
+    /// <summary>Deponun kimlik bilgileri. Kod ve tür göz kodlarına ve kayıt yapısına bağlı olduğu için değişmez.</summary>
+    public async Task<Sonuc> GuncelleAsync(int id, string ad, string il, string cografiBolge, string? adres, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(ad) || string.IsNullOrWhiteSpace(il)) return Sonuc.Hata("Depo adı ve il gerekli.");
+        var depo = await db.DepoBinalari.FirstOrDefaultAsync(d => d.Id == id, ct);
+        if (depo is null) return Sonuc.Hata("Depo bulunamadı.");
+        if (!string.Equals(depo.Il, il.Trim(), StringComparison.OrdinalIgnoreCase) && Lojistik.HaritaServisi.Konum(il.Trim()) is { } konum)
+        {
+            depo.Enlem = konum[0];
+            depo.Boylam = konum[1];
+        }
+        depo.Ad = ad.Trim(); depo.Il = il.Trim(); depo.CografiBolge = cografiBolge;
+        depo.Adres = string.IsNullOrWhiteSpace(adres) ? null : adres.Trim();
+        new LogServisi(db).Ekle(null, "Depo güncellendi", $"{depo.Kod} · {depo.Ad}");
+        await db.SaveChangesAsync(ct);
+        return Sonuc.Tamam($"{depo.Ad} güncellendi.");
+    }
+
     public static DepoBinasi Kur(YeniDepo y)
     {
         var depo = Olustur(y.Tur);

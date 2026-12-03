@@ -36,6 +36,13 @@ public static class Oturum
             : Depolar.Any(d => d.Id == secili) ? secili : Depolar.FirstOrDefault()?.Id;
     }
 
+    /// <summary>Depo bilgileri değiştiyse liste yeniden okunur ve ekranlar tazelenir.</summary>
+    public static void DepolarGuncellendi()
+    {
+        DepolariYukle();
+        DepoDegisti?.Invoke(null, EventArgs.Empty);
+    }
+
     public static void DepoSec(int depoId)
     {
         if (!Profil.TumDepolar || depoId == DbBaglanti.AktifDepoId) return;

@@ -23,13 +23,18 @@ public class DepoIslemSayfasi : Sayfa
 
     public override string Baslik => "Depo işlemleri";
 
+    /// <summary>Son açık sekme hatırlanır; depo ekranındaki "İç yapı" düğmesi de bunu kullanır.</summary>
+    public static int SonSekme { get; set; }
+    public const int YapiSekmesi = 2;
+    private readonly XtraTabControl _sekmeler = new() { Dock = DockStyle.Fill };
+
     public DepoIslemSayfasi()
     {
         _durum = Etiket("", Gorunum.AltBaslikFont, Gorunum.Ikincil);
         var baslik = Arayuz.Panel(DockStyle.Top, 58);
         baslik.Controls.Add(_durum);
         baslik.Controls.Add(Etiket(Baslik, Gorunum.BaslikFont));
-        var sekmeler = new XtraTabControl { Dock = DockStyle.Fill };
+        var sekmeler = _sekmeler;
 
         _stok = Arayuz.Izgara(_stokIzgara, "Stok yok");
         _stok.OptionsView.ShowAutoFilterRow = true;
@@ -68,6 +73,8 @@ public class DepoIslemSayfasi : Sayfa
         var yapiCubuk = Arayuz.Cubuk(52, yapi.ToArray());
         Sekme(sekmeler, "Depo yapısı", Arayuz.Bolum("Gözler", _gozIzgara), yapiCubuk);
 
+        sekmeler.SelectedTabPageIndex = SonSekme;
+        sekmeler.SelectedPageChanged += (_, _) => SonSekme = sekmeler.SelectedTabPageIndex;
         Controls.Add(sekmeler);
         Controls.Add(baslik);
     }
@@ -90,6 +97,7 @@ public class DepoIslemSayfasi : Sayfa
 
     public override async Task YenileAsync()
     {
+        _sekmeler.SelectedTabPageIndex = SonSekme;
         try
         {
             await using var db = DbBaglanti.Olustur();
