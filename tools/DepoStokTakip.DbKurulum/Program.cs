@@ -213,6 +213,58 @@ for (var gun = 13; gun >= 1; gun -= 2)
     await stok.UygulaAsync(new CikisHareketi { UrunId = urun.Id, Miktar = kg, KaynakGozId = kayit.GozId, LotNo = kayit.LotNo, Tarih = tarih.AddHours(5), KullaniciId = admin.Id });
 }
 
+// Bir yıllık geçmiş: her ayın girişi o ayın çıkışlarına eşittir, bugünkü stok değişmez
+var gecmis = new List<StokHareket>();
+foreach (var urun in urunler)
+{
+    var kayit = await db.StokKayitlari.Where(s => s.UrunId == urun.Id && s.Miktar > 0).FirstAsync();
+    var taban = (double)urun.MinStok / 28;
+    for (var ay = 10; ay >= 0; ay--)
+    {
+        var ayBasi = DateTime.UtcNow.Date.AddDays(-75 - ay * 30);
+        var toplam = 0m;
+        for (var g = 1; g < 30; g++)
+        {
+            var tarih = ayBasi.AddDays(g).AddHours(9 + rnd.Next(8));
+            if (tarih.DayOfWeek == DayOfWeek.Sunday) continue;
+            var mevsim = 1 + 0.35 * Math.Sin(tarih.DayOfYear / 365.0 * 2 * Math.PI) + (tarih.DayOfWeek == DayOfWeek.Saturday ? -0.5 : 0);
+            var kg = Math.Round((decimal)(taban * mevsim * (0.6 + rnd.NextDouble() * 0.8)));
+            if (kg <= 0) continue;
+            toplam += kg;
+            gecmis.Add(new CikisHareketi { HareketNo = $"CKS-H{gecmis.Count:000000}", UrunId = urun.Id, Miktar = kg,
+                KaynakGozId = kayit.GozId, LotNo = kayit.LotNo, Tarih = tarih, KullaniciId = 1 + rnd.Next(3), MusteriId = musteriler[rnd.Next(musteriler.Count)].Id });
+        }
+        if (toplam > 0)
+            gecmis.Add(new GirisHareketi { HareketNo = $"GRS-H{gecmis.Count:000000}", UrunId = urun.Id, Miktar = toplam,
+                HedefGozId = kayit.GozId, LotNo = kayit.LotNo, Tarih = ayBasi.AddHours(8), KullaniciId = 1 + rnd.Next(3) });
+    }
+}
+db.StokHareketleri.AddRange(gecmis);
+
+// Operatör raporu için son hareketler üç kullanıcıya dağıtılır
+await db.SaveChangesAsync();
+await db.StokHareketleri.Where(h => h.Id % 3 == 1).ExecuteUpdateAsync(s => s.SetProperty(h => h.KullaniciId, 2));
+await db.StokHareketleri.Where(h => h.Id % 3 == 2).ExecuteUpdateAsync(s => s.SetProperty(h => h.KullaniciId, 3));
+
+// Tamamlanmış eski sevkiyatlar (zamanında teslim raporu için)
+string[] tasiyicilar = ["Hızlı Lojistik", "Güneydoğu Nakliyat", "Marmara Kargo"];
+for (var i = 1; i <= 18; i++)
+{
+    var planlanan = DateTime.UtcNow.AddDays(-i * 6);
+    var eski = new Sevkiyat
+    {
+        SevkiyatNo = $"SVK-E{i:000}", Yon = SevkiyatYonu.Gelen, CariId = tedarikciler[i % 5].Id,
+        TasimaAraci = new Tir { TasiyiciFirma = tasiyicilar[i % 3], Plaka = $"16 DEM {100 + i}", SoforAdi = "Demo Sürücü", DorseTipi = DorseTipi.Kapali },
+        CikisNoktasi = tedarikciler[i % 5].Sehir ?? "", VarisNoktasi = "Yumak İplik Bursa Deposu", MesafeKm = 700,
+        PlanlananCikis = planlanan.AddHours(-14), PlanlananVaris = planlanan, TahminiVaris = planlanan
+    };
+    var varis = planlanan.AddHours(rnd.Next(100) < 70 + (i % 3) * 8 ? -0.5 : rnd.Next(3, 20));
+    foreach (var (durum, saat) in new[] { (SevkiyatDurumu.Yuklendi, -14d), (SevkiyatDurumu.Yolda, -13d), (SevkiyatDurumu.DepoKapisinda, 0d), (SevkiyatDurumu.Rampada, 0.5), (SevkiyatDurumu.Bosaltildi, 2d), (SevkiyatDurumu.Tamamlandi, 3d) })
+        eski.DurumDegistir(durum, varis.AddHours(saat));
+    db.Sevkiyatlar.Add(eski);
+}
+await db.SaveChangesAsync();
+
 // ---------- Sevkiyatlar: tır, gemi, uçak ----------
 var simdi = DateTime.UtcNow;
 var tir = new Tir { TasiyiciFirma = "Hızlı Lojistik", Plaka = "46 ABC 482", SoforAdi = "Mehmet Kaya", DorseTipi = DorseTipi.Tenteli };
@@ -276,10 +328,12 @@ async Task Randevu(string rampaKod, Sevkiyat s, DateTime bas, double saat)
     var sonuc = await rampa.OlusturAsync(r[rampaKod].Id, s.Id, bas, bas.AddHours(saat));
     Console.WriteLine($"  Randevu {rampaKod} {s.SevkiyatNo}: {(sonuc.Basarili ? "tamam" : sonuc.Mesaj)}");
 }
-await Randevu("R1", s1, s1.TahminiVaris, 1.5);
-await Randevu("R5", s4, s4.TahminiVaris, 1);
-await Randevu("R2", s3, s3.TahminiVaris, 1);
-await Randevu("R4", s5, s5.PlanlananCikis.AddHours(-1.5), 1.5);
+// Sunumda pano ve takvim dolu görünsün diye randevular bugünün çalışma saatlerine verilir
+DateTime Saat(double s) => DateTime.Today.AddHours(s).ToUniversalTime();
+await Randevu("R1", s1, Saat(9), 2);
+await Randevu("R5", s4, Saat(11), 1.5);
+await Randevu("R2", s3, Saat(13.5), 1.5);
+await Randevu("R4", s5, Saat(16), 2);
 
 // ---------- Özet ----------
 Console.WriteLine();

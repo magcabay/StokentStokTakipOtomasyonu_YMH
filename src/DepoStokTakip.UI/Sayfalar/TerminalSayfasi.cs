@@ -1,3 +1,4 @@
+using DepoStokTakip.Business.Terminal;
 using DepoStokTakip.Business.Stok;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.Entities.Stok;
@@ -21,6 +22,8 @@ public class TerminalSayfasi : Sayfa
     private readonly GridControl _lotIzgara = new(), _ornekIzgara = new();
     private readonly GridView _lotlar, _ornekler;
     private IplikUrunu? _urun;
+    private TerminalAkisi? _akis;   // null: sorgu modu
+    private readonly ComboBoxEdit _mod = Giris.Liste([new Secenek("S", "Sorgu / transfer"), new Secenek("T", "Toplama"), new Secenek("K", "Mal kabul"), new Secenek("Y", "Sayım")]);
 
     public override string Baslik => "El terminali";
 
@@ -66,6 +69,27 @@ public class TerminalSayfasi : Sayfa
         ekran.Controls.Add(_lotIzgara);
         ekran.Controls.Add(_bilgi);
         ekran.Controls.Add(_barkod);
+        _mod.Dock = DockStyle.Top;
+        ekran.Controls.Add(_mod);
+        _mod.SelectedIndexChanged += async (_, _) =>
+        {
+            _akis = Giris.Deger<string>(_mod) switch
+            {
+                "T" => new ToplamaAkisi(Oturum.Kullanici?.Id), "K" => new KabulAkisi(Oturum.Kullanici?.Id),
+                "Y" => new SayimAkisi(Oturum.Kullanici?.Id), _ => null
+            };
+            var sorgu = _akis is null;
+            _lotIzgara.Visible = tasima.Visible = karantina.Visible = etiket.Visible = sorgu;
+            _bilgi.Dock = sorgu ? DockStyle.Top : DockStyle.Fill;
+            if (sorgu) { _bilgi.Height = Gorunum.O(112); _bilgi.Appearance.Font = Gorunum.AltBaslikFont; _bilgi.Appearance.ForeColor = Gorunum.Metin; _bilgi.Text = ""; }
+            else
+            {
+                _bilgi.Appearance.Font = new Font("Segoe UI Semibold", 13f);
+                _bilgi.BringToFront();
+                await AkisAsync(null);
+            }
+            _barkod.Focus();
+        };
         ekran.Controls.Add(tasima);
         ekran.Controls.Add(karantina);
         ekran.Controls.Add(etiket);
@@ -123,6 +147,7 @@ public class TerminalSayfasi : Sayfa
     public async Task OkutAsync(string kod)
     {
         if (string.IsNullOrWhiteSpace(kod)) return;
+        if (_akis is not null) { await AkisAsync(kod); return; }
         try
         {
             await using var db = DbBaglanti.Olustur();
@@ -142,6 +167,23 @@ public class TerminalSayfasi : Sayfa
             Arayuz.Sutunlar(_lotlar, (nameof(GozStokSatiri.GozKodu), "Göz", 90), (nameof(GozStokSatiri.LotNo), "Lot", 0), (nameof(GozStokSatiri.Miktar), "Kg", 70));
             _barkod.Text = "";
             _barkod.Focus();
+        }
+        catch (Exception ex) { _bilgi.Text = ex.GetBaseException().Message; }
+    }
+
+    private async Task AkisAsync(string? girdi)
+    {
+        if (_akis is not { } akis) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var sonuc = girdi is null ? null : await akis.OkutAsync(db, girdi);
+            if (girdi is null) await akis.BaslatAsync(db);
+            _barkod.Text = "";
+            if (sonuc is { Basarili: false }) System.Media.SystemSounds.Hand.Play();
+            else if (sonuc is not null) System.Media.SystemSounds.Asterisk.Play();
+            _bilgi.Appearance.ForeColor = sonuc is { Basarili: false } ? Gorunum.Kritik : Gorunum.Metin;
+            _bilgi.Text = (sonuc is { Mesaj.Length: > 0 } ? sonuc.Mesaj + Environment.NewLine + Environment.NewLine : "") + akis.Talimat;
         }
         catch (Exception ex) { _bilgi.Text = ex.GetBaseException().Message; }
     }

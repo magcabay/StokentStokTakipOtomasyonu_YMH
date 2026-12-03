@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using DepoStokTakip.Business.Asistan;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.UI.Ortak;
@@ -12,7 +13,8 @@ public class AsistanSayfasi : Sayfa
 
     private readonly RichTextBox _yazisma = new() { Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 10.5f) };
     private readonly TextEdit _soru = new() { Dock = DockStyle.Fill };
-    private readonly SimpleButton _gonder;
+    private readonly SimpleButton _gonder, _goster;
+    private string? _konum;
     private readonly LabelControl _mod;
 
     public override string Baslik => "Asistan";
@@ -60,6 +62,10 @@ public class AsistanSayfasi : Sayfa
         var govde = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Gorunum.O(14)) };
         govde.Controls.Add(_yazisma);
 
+        _goster = Arayuz.Dugme("3D'de göster", 130, (_, _) => { Depo3BSayfasi.AramaIstegi = _konum; SayfayaGit("depo3b"); });
+        _goster.Enabled = false;
+        senaryolar.Controls.Add(_goster);
+
         Controls.Add(new KartPanel("", govde));
         Controls.Add(alt);
         Controls.Add(senaryolar);
@@ -88,7 +94,13 @@ public class AsistanSayfasi : Sayfa
             IAsistan asistan = Anahtar is { Length: > 0 } a
                 ? new GeminiAsistan(Http, a, Environment.GetEnvironmentVariable("GEMINI_MODEL") ?? GeminiAsistan.VarsayilanModel, yerel)
                 : yerel;
-            Ekle(asistan.Ad, await asistan.CevaplaAsync(soru), Gorunum.Mor);
+            var cevap = await asistan.CevaplaAsync(soru);
+            Ekle(asistan.Ad, cevap, Gorunum.Mor);
+            // Cevapta (veya soruda) geçen göz kodu, lot ya da iplik adı 3D'de gösterilebilir
+            var kod = System.Text.RegularExpressions.Regex.Match(soru + " " + cevap, @"\bP\d{2}-\d+\b|\b[A-Z]-\d{2}-\d-\d\b");
+            _konum = kod.Success ? kod.Value
+                : (await db.Urunler.Where(u => u.AktifMi).Select(u => u.Ad).ToListAsync()).FirstOrDefault(cevap.Contains);
+            _goster.Enabled = _konum is not null;
         }
         catch (Exception ex) { Ekle("Hata", ex.GetBaseException().Message, Gorunum.Kritik); }
         finally { _gonder.Enabled = true; }

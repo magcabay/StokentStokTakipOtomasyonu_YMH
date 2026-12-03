@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DepoStokTakip.Business.Lokasyon;
 
 public record Goz3B(string Kod, decimal X, decimal Y, decimal Z, decimal En, decimal Boy, decimal Derinlik,
-    decimal Doluluk, bool Kritik, bool Soguk, List<string> Icerik);
+    decimal Doluluk, bool Kritik, bool Soguk, List<string> Icerik, int Hareket = 0);
 
 /// <summary>3D sahne için her gözün konumu (metre), doluluğu ve içeriği.</summary>
 public class Depo3BServisi(DepoDbContext db)
@@ -17,6 +17,12 @@ public class Depo3BServisi(DepoDbContext db)
             .ToLookup(s => s.GozId);
         var toplamlar = kayitlar.SelectMany(g => g).GroupBy(s => s.UrunId).ToDictionary(g => g.Key, g => g.Sum(s => s.Miktar));
 
+        // Isı haritası: son 30 günde her gözden / göze yapılan hareket sayısı
+        var sinir = DateTime.UtcNow.AddDays(-30);
+        var cikislar = await db.StokHareketleri.OfType<Entities.Stok.CikisHareketi>().Where(h => h.Tarih >= sinir).Select(h => h.KaynakGozId).ToListAsync(ct);
+        var girisler = await db.StokHareketleri.OfType<Entities.Stok.GirisHareketi>().Where(h => h.Tarih >= sinir).Select(h => h.HedefGozId).ToListAsync(ct);
+        var hareket = cikislar.Concat(girisler).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+
         return gozler.Select(g =>
         {
             var r = g.Raf!;
@@ -28,7 +34,8 @@ public class Depo3BServisi(DepoDbContext db)
                 g.KapasiteDm3 <= 0 ? 0 : Math.Min(1, Math.Round(hacim / g.KapasiteDm3, 3)),
                 icerik.Any(s => s.Urun!.MinStok > 0 && toplamlar[s.UrunId] < s.Urun.MinStok),
                 r.Bolge?.Tip == Entities.Lokasyon.BolgeTipi.Soguk,
-                icerik.Select(s => $"{s.Urun!.Ad}: {s.Miktar:0.##} {s.Urun.Birim}" + (s.LotNo.Length > 0 ? $" · lot {s.LotNo}" : "")).ToList());
+                icerik.Select(s => $"{s.Urun!.Ad}: {s.Miktar:0.##} {s.Urun.Birim}" + (s.LotNo.Length > 0 ? $" · lot {s.LotNo}" : "")).ToList(),
+                hareket.GetValueOrDefault(g.Id));
         }).ToList();
     }
 }

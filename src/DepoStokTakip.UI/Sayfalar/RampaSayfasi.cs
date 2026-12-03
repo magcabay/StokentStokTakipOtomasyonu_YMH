@@ -1,0 +1,119 @@
+using DepoStokTakip.Business.Lojistik;
+using DepoStokTakip.DataAccess;
+using DepoStokTakip.Entities.Lojistik;
+using DepoStokTakip.UI.Ortak;
+using DevExpress.XtraEditors;
+using Microsoft.EntityFrameworkCore;
+
+namespace DepoStokTakip.UI.Sayfalar;
+
+/// <summary>Günlük rampa takvimi: her satır bir rampa, bloklar randevular. Çakışma ve yön kuralı serviste.</summary>
+public class RampaSayfasi : Sayfa
+{
+    private readonly DateEdit _gun = new() { EditValue = DateTime.Today };
+    private readonly ComboBoxEdit _rampa = Giris.Liste(), _sevkiyat = Giris.Liste();
+    private readonly TimeSpanEdit _saat = new() { EditValue = TimeSpan.FromHours(9) };
+    private readonly SpinEdit _sure = Giris.Sayi(12);
+    private readonly Cizelge _cizelge = new() { Dock = DockStyle.Fill };
+    private readonly LabelControl _durum;
+
+    public override string Baslik => "Rampa takvimi";
+
+    public RampaSayfasi()
+    {
+        _durum = Etiket("Mavi: gelen · turuncu: giden", Gorunum.AltBaslikFont, Gorunum.Ikincil);
+        var baslik = Arayuz.Panel(DockStyle.Top, 58);
+        baslik.Controls.Add(_durum);
+        baslik.Controls.Add(Etiket(Baslik, Gorunum.BaslikFont));
+        _sure.Value = 2;
+        _saat.Properties.DisplayFormat.FormatString = _saat.Properties.EditFormat.FormatString = "hh\\:mm";
+        _gun.EditValueChanged += async (_, _) => await YenileAsync();
+        var form = Giris.Form(DockStyle.Right, 300, ("Gün", _gun), ("Rampa", _rampa), ("Sevkiyat", _sevkiyat), ("Başlangıç saati", _saat), ("Süre (saat)", _sure),
+            ("", Arayuz.Birincil(Arayuz.Dugme("Randevu ver", 200, async (_, _) => await VerAsync()))));
+        Controls.Add(new KartPanel("Günlük görünüm", _cizelge));
+        Controls.Add(form);
+        Controls.Add(baslik);
+    }
+
+    private DateTime Gun => _gun.DateTime.Date;
+
+    public override async Task YenileAsync()
+    {
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var rampalar = await db.Rampalar.AsNoTracking().Where(r => r.AktifMi).OrderBy(r => r.Kod).ToListAsync();
+            Giris.Doldur(_rampa, rampalar.Select(r => new Secenek(r.Id, $"{r.Kod} ({(r.Yon.ToString() == "HerIkisi" ? "gelen/giden" : r.Yon.ToString().ToLower())})")));
+            var sevkiyatlar = await db.Sevkiyatlar.AsNoTracking().Include(s => s.TasimaAraci).Include(s => s.Cari)
+                .Where(s => s.Durum != SevkiyatDurumu.Tamamlandi && s.Durum != SevkiyatDurumu.Iptal).OrderBy(s => s.SevkiyatNo).ToListAsync();
+            Giris.Doldur(_sevkiyat, sevkiyatlar.Select(s => new Secenek(s.Id, $"{s.SevkiyatNo} · {s.Cari?.Unvan}")));
+            var bas = Gun.ToUniversalTime();
+            var randevular = await db.RampaRandevulari.AsNoTracking().Include(r => r.Sevkiyat).ThenInclude(s => s!.TasimaAraci)
+                .Where(r => r.AktifMi && r.Baslangic < bas.AddDays(1) && r.Bitis > bas).ToListAsync();
+            _cizelge.Ayarla(Gun, rampalar.Select(r => (r.Id, r.Kod)).ToList(), randevular);
+        }
+        catch (Exception ex) { _durum.Text = ex.GetBaseException().Message; }
+    }
+
+    private async Task VerAsync()
+    {
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var bas = DateTime.SpecifyKind(Gun + _saat.TimeSpan, DateTimeKind.Local);
+            var sonuc = await new RampaRandevuServisi(db).OlusturAsync(Giris.Deger<int>(_rampa), Giris.Deger<int>(_sevkiyat), bas, bas.AddHours((double)_sure.Value));
+            if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
+            _durum.Text = sonuc.Mesaj;
+            await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    private sealed class Cizelge : Control
+    {
+        private const int IlkSaat = 6, SonSaat = 24;
+        private DateTime _gun = DateTime.Today;
+        private List<(int Id, string Kod)> _rampalar = new();
+        private List<RampaRandevusu> _randevular = new();
+
+        public Cizelge() => SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+
+        public void Ayarla(DateTime gun, List<(int, string)> rampalar, List<RampaRandevusu> randevular)
+        { _gun = gun; _rampalar = rampalar; _randevular = randevular; Invalidate(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(Gorunum.KartZemin);
+            if (_rampalar.Count == 0) return;
+            int sol = Gorunum.O(50), ust = Gorunum.O(28), satir = Math.Min(Gorunum.O(78), (Height - ust) / _rampalar.Count);
+            var saatEn = (Width - sol - Gorunum.O(8)) / (float)(SonSaat - IlkSaat);
+            using var cizgi = new Pen(Gorunum.Cizgi);
+            for (var s = IlkSaat; s <= SonSaat; s += 2)
+            {
+                var x = sol + (s - IlkSaat) * saatEn;
+                g.DrawLine(cizgi, x, ust, x, ust + satir * _rampalar.Count);
+                TextRenderer.DrawText(g, $"{s:00}", Gorunum.KartEtiketFont, new Point((int)x - Gorunum.O(10), 2), Gorunum.Ikincil);
+            }
+            for (var i = 0; i < _rampalar.Count; i++)
+            {
+                var y = ust + i * satir;
+                g.DrawLine(cizgi, 0, y, Width, y);
+                TextRenderer.DrawText(g, _rampalar[i].Kod, Gorunum.BolumBaslikFont, new Rectangle(0, y, sol, satir), Gorunum.Metin,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                foreach (var r in _randevular.Where(r => r.RampaId == _rampalar[i].Id))
+                {
+                    var b = Math.Max(IlkSaat, (r.Baslangic.ToLocalTime() - _gun).TotalHours);
+                    var s = Math.Min(SonSaat, (r.Bitis.ToLocalTime() - _gun).TotalHours);
+                    if (s <= b) continue;
+                    var kutu = Rectangle.Round(new RectangleF(sol + (float)(b - IlkSaat) * saatEn, y + 5, (float)(s - b) * saatEn - 2, satir - 10));
+                    using var yol = Gorunum.Yuvarlak(kutu, Gorunum.O(6));
+                    using var f = new SolidBrush(r.Sevkiyat?.Yon == SevkiyatYonu.Giden ? Gorunum.CikisRengi : Gorunum.GirisRengi);
+                    g.FillPath(f, yol);
+                    TextRenderer.DrawText(g, $"{r.Sevkiyat?.SevkiyatNo.Replace("SVK-", "#")}\n{r.Baslangic.ToLocalTime():HH:mm}", Gorunum.KartEtiketFont, kutu,
+                        Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                }
+            }
+        }
+    }
+}

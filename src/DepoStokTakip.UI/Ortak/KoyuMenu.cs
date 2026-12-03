@@ -7,10 +7,11 @@ namespace DepoStokTakip.UI.Ortak;
 public class KoyuMenu : Panel
 {
     private static readonly Color Zemin = Color.FromArgb(17, 24, 39);
-    private readonly FlowLayoutPanel _liste = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+    private readonly FlowLayoutPanel _liste = new() { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+    private readonly Panel _kirpma = new() { Dock = DockStyle.Fill };
     private readonly Dictionary<string, MenuOgesi> _ogeler = new();
     private readonly MenuOgesi _daralt;
-    private readonly Marka _marka = new() { Dock = DockStyle.Top, Height = Gorunum.O(70) };
+    private readonly Marka _marka = new() { Dock = DockStyle.Top, Height = Gorunum.O(58) };
     private bool _dar;
 
     public event EventHandler<string>? Secildi;
@@ -22,16 +23,19 @@ public class KoyuMenu : Panel
         BackColor = Zemin;
         _daralt = new MenuOgesi("Menüyü daralt", "cikis") { Dock = DockStyle.Bottom, Height = Gorunum.O(46) };
         _daralt.Click += (_, _) => Daralt();
-        Controls.Add(_liste);
+        // Liste kırpma panelinden biraz geniş tutulur: çirkin kaydırma çubuğu görünmez, tekerlek yine kaydırır
+        _kirpma.Controls.Add(_liste);
+        _kirpma.Resize += (_, _) => _liste.SetBounds(0, 0, _kirpma.Width + SystemInformation.VerticalScrollBarWidth, _kirpma.Height);
+        Controls.Add(_kirpma);
         Controls.Add(_daralt);
         Controls.Add(_marka);
     }
 
-    public void Grup(string baslik) => _liste.Controls.Add(new GrupBasligi(baslik) { Width = Width, Height = Gorunum.O(34), Margin = Padding.Empty });
+    public void Grup(string baslik) => _liste.Controls.Add(new GrupBasligi(baslik) { Width = Width, Height = Gorunum.O(26), Margin = Padding.Empty });
 
     public void Ekle(string anahtar, string baslik, string ikon)
     {
-        var oge = new MenuOgesi(baslik, ikon) { Width = Width, Height = Gorunum.O(44), Margin = Padding.Empty };
+        var oge = new MenuOgesi(baslik, ikon) { Width = Width, Height = Gorunum.O(36), Margin = Padding.Empty };
         oge.Click += (_, _) => Secildi?.Invoke(this, anahtar);
         _ogeler[anahtar] = oge;
         _liste.Controls.Add(oge);

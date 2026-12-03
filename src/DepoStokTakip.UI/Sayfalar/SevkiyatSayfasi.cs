@@ -35,7 +35,8 @@ public class SevkiyatSayfasi : Sayfa
         _suzgec.EditValue = Aktif;
         _suzgec.Margin = new Padding(0, 4, 8, 0);
         _suzgec.SelectedIndexChanged += (_, _) => Suz();
-        var cubuk = Arayuz.Cubuk(52, _suzgec, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()));
+        var cubuk = Arayuz.Cubuk(52, _suzgec, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
+            Arayuz.Dugme("İrsaliye yazdır", 140, (_, _) => Irsaliye()));
 
         _gorunum = Arayuz.Izgara(_izgara, "Bu süzgece uyan sevkiyat yok");
         _gorunum.FocusedRowObjectChanged += (_, _) => Detay();
@@ -122,6 +123,12 @@ public class SevkiyatSayfasi : Sayfa
         _gecmisIzgara.DataSource = s.DurumGecmisi.OrderByDescending(d => d.Zaman)
             .Select(d => new { Zaman = Yerel(d.Zaman), Durum = DurumAdi(d.YeniDurum) }).ToList();
         Arayuz.Sutunlar(_gecmisGorunum, ("Zaman", "Zaman", 110), ("Durum", "Yeni durum", 0));
+    }
+
+    private void Irsaliye()
+    {
+        if (_gorunum.GetFocusedRow() is not Satir s) return;
+        Baski.Onizle(this, _kalemIzgara, $"Sevk irsaliyesi · {s.No}", $"{s.Firma} · {s.Arac} · {_rota.Text}", imza: true);
     }
 
     private async Task DurumAsync(Sevkiyat s, SevkiyatDurumu yeni)

@@ -30,7 +30,7 @@
 <div id="duzen">
   <div id="yan">
     <input id="ara" placeholder="İplik, lot veya göz kodu ara…">
-    <div id="suz"><button data-s="dolu" class="secili">Dolu gözler</button><button data-s="kritik">Kritik</button></div>
+    <div id="suz"><button data-s="dolu" class="secili">Dolu gözler</button><button data-s="kritik">Kritik</button><button id="isi">Isı haritası</button></div>
     <div id="liste"></div>
     <div id="detay">Listeden veya sahneden bir göz seçin.</div>
   </div>
@@ -203,7 +203,7 @@ function listele(){
 const soluk=new THREE.MeshStandardMaterial({color:0xcbd5e1,transparent:true,opacity:.25});
 $('ara').oninput=listele;
 $('ara').onkeydown=e=>{ if(e.key==='Enter') document.querySelector('.satir[data-k]')?.click(); };
-document.querySelectorAll('#suz button').forEach(b=>b.onclick=()=>{ suzgec=b.dataset.s; $('ara').value=''; document.querySelectorAll('#suz button').forEach(x=>x.classList.toggle('secili',x===b)); listele(); });
+document.querySelectorAll('#suz button[data-s]').forEach(b=>b.onclick=()=>{ suzgec=b.dataset.s; $('ara').value=''; document.querySelectorAll('#suz button[data-s]').forEach(x=>x.classList.toggle('secili',x===b)); listele(); });
 
 const isin=new THREE.Raycaster(); let bas=null, surukle=false;
 function bul(e){ const r=cizici.domElement.getBoundingClientRect(); isin.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1), kamera);
@@ -219,6 +219,35 @@ addEventListener('keydown',e=>{ if(document.activeElement.tagName==='INPUT') ret
 addEventListener('keyup',e=>tuslar[e.code]=false);
 new ResizeObserver(()=>{ boyutla(); if(mod!=='gez' && !secili) modSec(mod); }).observe(kap);
 boyutla(); modSec('genel'); listele();
+// ---------- Isı haritası: son 30 günün en hareketli gözleri kırmızı ----------
+const enHareket=Math.max(1,...gozler.map(g=>g.hareket)); const isiM=new Map(); let isi=false;
+function isiMalzeme(n){ const k=Math.round(n/enHareket*8); if(!isiM.has(k)) isiM.set(k,new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.62*(1-k/8),.85,.5),roughness:.7})); return isiM.get(k); }
+$("isi").onclick=()=>{ isi=!isi; $("isi").classList.toggle("secili",isi); $("ara").value=""; listele();
+  hedefler.forEach(h=>h.userData.mallar.forEach(m=>{ m.userData.asil??=m.material; m.material=isi?isiMalzeme(h.userData.veri.hareket):m.userData.asil; }));
+  $("ipucu").textContent=isi?"Isı haritası: mavi az, kırmızı çok hareket (30 gün)":""; };
+// ---------- Bina: duvarlar, rampa kapıları, yanaşmış tır ----------
+const dx1=sinir.min.x-4, dx2=sinir.max.x+4, dz1=sinir.min.z-3, dz2=sinir.max.z+5, duvar=malzeme(0xd7dce3);
+parca(dx2-dx1,3.2,.25,duvar,(dx1+dx2)/2,1.6,dz1); parca(.25,3.2,dz2-dz1,duvar,dx1,1.6,(dz1+dz2)/2);
+for(let i=0;i<5;i++){ const z=dz1+2+i*(dz2-dz1-4)/4.5; parca(.12,2.6,1.9,malzeme(0x475569),dx1+.2,1.3,z); parca(.14,.16,2.1,malzeme(0xfacc15),dx1+.2,2.7,z); }
+function tekerlek(x,y,z,r,ust){ const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.28,18),malzeme(0x111827)); o.rotation.x=Math.PI/2; o.position.set(x,y,z); ust.add(o); }
+function kutu(w,h,d,c,x,y,z,ust){ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),malzeme(c)); o.position.set(x,y,z); o.castShadow=true; ust.add(o); return o; }
+const tir=new THREE.Group(); kutu(5.4,2.3,2.2,0xf1f5f9,0,1.9,0,tir); kutu(5.42,.35,2.22,0x2563eb,0,1.5,0,tir); kutu(1.5,2,2.1,0x1d4ed8,-3.6,1.6,0,tir); kutu(.05,.8,1.8,0x93c5fd,-4.36,2,0,tir);
+for(const x of [-3.7,-1.9,1.3,2.2]) for(const z of [-1,1]) tekerlek(x,.45,z,.45,tir);
+tir.position.set(dx1-3.1,0,dz1+2+(dz2-dz1-4)/4.5); sahne.add(tir);
+// ---------- Forklift: ana yolda ve koridorlarda palet taşır ----------
+const fork=new THREE.Group(); kutu(1.5,.7,1,0xf59e0b,0,.65,0,fork); kutu(.5,.5,.9,0x1f2937,-.55,1.2,0,fork);
+for(const [x,z] of [[-.1,-.45],[-.1,.45],[-.75,-.45],[-.75,.45]]) kutu(.06,1.2,.06,0x1f2937,x,1.75,z,fork); kutu(.8,.06,1,0x1f2937,-.42,2.35,0,fork);
+for(const z of [-.35,.35]){ kutu(.08,2,.08,0x334155,.82,1.3,z,fork); kutu(.9,.06,.12,0x334155,1.3,.28,z*.8,fork); }
+kutu(.9,.12,.9,0xb08456,1.32,.37,0,fork); for(const x of [1.1,1.52]) for(const z of [-.22,.22]){ const b=new THREE.Mesh(bobinGeo,iplikMalzeme("")); b.scale.set(1.5,.42,1.5); b.position.set(x,.65,z); fork.add(b); }
+for(const x of [-.55,.45]) for(const z of [-.55,.55]) tekerlek(x,.28,z,.28,fork);
+const turlar=[]; seritler.slice(0,4).forEach(z=>turlar.push([anaYolX,z],[sinir.max.x-.5,z],[anaYolX,z]));
+fork.position.set(anaYolX,0,seritler[Math.min(2,seritler.length-1)]); sahne.add(fork); let tur=0;
+function forklift(dt){ if(!turlar.length) return; const [hx,hz]=turlar[tur], x=hx-fork.position.x, z=hz-fork.position.z, u=Math.hypot(x,z);
+  if(u<.1){ tur=(tur+1)%turlar.length; return; }
+  const hedef=Math.atan2(-z,x); let f=hedef-fork.rotation.y; f=Math.atan2(Math.sin(f),Math.cos(f)); fork.rotation.y+=f*Math.min(1,dt*4);
+  if(Math.abs(f)<.5 && Math.hypot(adam.position.x-fork.position.x,adam.position.z-fork.position.z)>1.6){ const a=Math.min(u,2.2*dt); fork.position.x+=x/u*a; fork.position.z+=z/u*a; } }
+// Asistandan gelen arama: eşleşen ilk göz seçilir
+const istek=/*ARA*/""; if(istek){ $("ara").value=istek; listele(); const ilk=document.querySelector(".satir[data-k]"); if(ilk) setTimeout(()=>ilk.click(),600); }
 const saat=new THREE.Clock();
 cizici.setAnimationLoop(()=>{
   const dt=Math.min(saat.getDelta(),.1);
@@ -231,7 +260,7 @@ cizici.setAnimationLoop(()=>{
     if(ucus){ const a=1-Math.pow(.002,dt); kamera.position.lerp(ucus.konum,a); kontrol.target.lerp(ucus.hedef,a); if(kamera.position.distanceTo(ucus.konum)<.05) ucus=null; }
     kontrol.update();
   }
-  personel(dt);
+  personel(dt); forklift(dt);
   if(mod==='takip'){ const a=adam.rotation.y, h=new THREE.Vector3(adam.position.x-Math.sin(a)*3.2, 3.1, adam.position.z-Math.cos(a)*3.2); kamera.position.lerp(h,1-Math.pow(.05,dt)); kamera.lookAt(adam.position.x,1.2,adam.position.z); }
   cizici.render(sahne,kamera);
 });

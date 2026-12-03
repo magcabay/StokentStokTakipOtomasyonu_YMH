@@ -72,6 +72,49 @@ public class LotRaporu : Rapor
     }
 }
 
+/// <summary>Son 30 günde kim kaç hareket yaptı, kaç kg işledi.</summary>
+public class OperatorRaporu : Rapor
+{
+    public override string Ad => "Operatör performansı";
+    public override string Aciklama => "Son 30 günde kullanıcı bazında hareket sayısı ve işlenen kg.";
+
+    public override async Task<DataTable> UretAsync(DepoDbContext db, CancellationToken ct = default)
+    {
+        var baslangic = DateTime.UtcNow.AddDays(-30);
+        var hareketler = await db.StokHareketleri.AsNoTracking().Where(h => h.Tarih >= baslangic).ToListAsync(ct);
+        var adlar = await db.Kullanicilar.AsNoTracking().ToDictionaryAsync(k => k.Id, k => k.AdSoyad, ct);
+        var t = Tablo(("Kullanıcı", typeof(string)), ("Giriş", typeof(decimal)), ("Çıkış", typeof(decimal)),
+            ("Diğer", typeof(decimal)), ("İşlenen kg", typeof(decimal)));
+        foreach (var g in hareketler.GroupBy(h => h.KullaniciId))
+            t.Rows.Add(g.Key is { } id && adlar.TryGetValue(id, out var ad) ? ad : "-",
+                (decimal)g.Count(h => h.Tur == HareketTuru.Giris), (decimal)g.Count(h => h.Tur == HareketTuru.Cikis),
+                (decimal)g.Count(h => h.Tur is not (HareketTuru.Giris or HareketTuru.Cikis)), g.Sum(h => h.Miktar));
+        return t;
+    }
+}
+
+/// <summary>Tamamlanan sevkiyatlarda planlanan varışa uyum (1 saat tolerans).</summary>
+public class TeslimatRaporu : Rapor
+{
+    public override string Ad => "Zamanında teslim";
+    public override string Aciklama => "Taşıyıcı bazında tamamlanan sevkiyatların zamanında varış oranı.";
+
+    public override async Task<DataTable> UretAsync(DepoDbContext db, CancellationToken ct = default)
+    {
+        var bitenler = await db.Sevkiyatlar.AsNoTracking().Include(s => s.TasimaAraci)
+            .Where(s => s.GercekVaris != null).ToListAsync(ct);
+        var t = Tablo(("Taşıyıcı", typeof(string)), ("Sevkiyat", typeof(decimal)), ("Zamanında", typeof(decimal)),
+            ("Oran (%)", typeof(decimal)), ("Ort. gecikme (saat)", typeof(decimal)));
+        foreach (var g in bitenler.GroupBy(s => s.TasimaAraci!.TasiyiciFirma).OrderBy(g => g.Key))
+        {
+            var zamaninda = g.Count(s => s.GercekVaris <= s.PlanlananVaris.AddHours(1));
+            t.Rows.Add(g.Key, (decimal)g.Count(), (decimal)zamaninda, Math.Round(100m * zamaninda / g.Count(), 1),
+                Math.Round((decimal)g.Average(s => Math.Max(0, (s.GercekVaris!.Value - s.PlanlananVaris).TotalHours)), 1));
+        }
+        return t;
+    }
+}
+
 /// <summary>Çıkış değerine göre: ilk %80 A, sonraki %15 B, kalanı C sınıfı.</summary>
 public class AbcRaporu : Rapor
 {

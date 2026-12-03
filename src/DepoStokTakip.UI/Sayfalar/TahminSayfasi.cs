@@ -11,7 +11,7 @@ namespace DepoStokTakip.UI.Sayfalar;
 /// <summary>Hangi ürün ne zaman biter, ne zaman ve ne kadar sipariş verilmeli.</summary>
 public class TahminSayfasi : Sayfa
 {
-    private readonly ITahminModeli[] _modeller = [new HareketliOrtalamaModeli(), new UstelDuzeltmeModeli()];
+    private readonly ITahminModeli[] _modeller = [new HareketliOrtalamaModeli(), new UstelDuzeltmeModeli(), new HoltWintersModeli()];
     private readonly ComboBoxEdit _model = new() { Width = Gorunum.O(220) };
     private readonly LabelControl _ozet;
     private readonly GridControl _izgara = new();
@@ -59,7 +59,7 @@ public class TahminSayfasi : Sayfa
                 Siparis = t.OnerilenMiktar > 0 ? t.SiparisTarihi?.ToString("dd.MM.yyyy") ?? "" : "",
                 Seviye = t.KalanGun switch { null => Seviye.Pasif, <= 3 => Seviye.Kritik, <= 10 => Seviye.Dikkat, _ => Seviye.Normal }
             }).ToList();
-            _ozet.Text = $"{satirlar.Count(s => s.Oneri > 0)} ürün için sipariş önerisi var · son {TahminServisi.PencereGun} günün çıkışlarına göre";
+            _ozet.Text = $"{satirlar.Count(s => s.Oneri > 0)} ürün için sipariş önerisi var · geçmiş çıkış hareketlerine göre";
             _izgara.DataSource = satirlar;
             Arayuz.Sutunlar(_gorunum, (nameof(Satir.Urun), "Ürün", 0), (nameof(Satir.Stok), "Stok", 80),
                 (nameof(Satir.Gunluk), "Günlük çıkış", 100), (nameof(Satir.Kalan), "Kalan süre", 120),

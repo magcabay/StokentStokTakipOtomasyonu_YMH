@@ -15,6 +15,9 @@ public class Depo3BSayfasi : Sayfa
 
     public override string Baslik => "3D depo";
 
+    /// <summary>Başka ekrandan "3D'de göster" istenirse açılışta bu metin aranır.</summary>
+    public static string? AramaIstegi { get; set; }
+
     public Depo3BSayfasi()
     {
         _ozet = Etiket("", Gorunum.AltBaslikFont, Gorunum.Ikincil);
@@ -39,7 +42,9 @@ public class Depo3BSayfasi : Sayfa
             // Varsayılan JSON kodlayıcı < > & karakterlerini kaçırdığı için script içine güvenle gömülür
             var json = JsonSerializer.Serialize(gozler, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
             await using var akis = typeof(Depo3BSayfasi).Assembly.GetManifestResourceStream("Web.depo3b.html")!;
-            var html = (await new StreamReader(akis).ReadToEndAsync()).Replace("/*VERI*/[]", json);
+            var html = (await new StreamReader(akis).ReadToEndAsync()).Replace("/*VERI*/[]", json)
+                .Replace("/*ARA*/\"\"", JsonSerializer.Serialize(AramaIstegi ?? ""));
+            AramaIstegi = null;
 
             var veriKlasoru = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
             if (_web.CoreWebView2 is null)

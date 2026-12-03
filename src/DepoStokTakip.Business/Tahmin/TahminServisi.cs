@@ -9,6 +9,8 @@ namespace DepoStokTakip.Business.Tahmin;
 public interface ITahminModeli
 {
     string Ad { get; }
+    /// <summary>Modelin kaç günlük geçmişe baktığı.</summary>
+    int GecmisGun => 30;
     decimal GunlukTuketim(IReadOnlyList<decimal> seri);
 }
 
@@ -16,6 +18,30 @@ public class HareketliOrtalamaModeli : ITahminModeli
 {
     public string Ad => "Hareketli ortalama";
     public decimal GunlukTuketim(IReadOnlyList<decimal> seri) => seri.Count == 0 ? 0 : seri.Average();
+}
+
+/// <summary>Üçlü üstel düzeltme: seviye + eğilim + haftalık mevsimsellik; bir yıllık geçmiş kullanır.</summary>
+public class HoltWintersModeli : ITahminModeli
+{
+    private const int Hafta = 7;
+    public string Ad => "Holt-Winters (1 yıl)";
+    public int GecmisGun => 364;
+
+    public decimal GunlukTuketim(IReadOnlyList<decimal> seri)
+    {
+        if (seri.Count < 2 * Hafta) return seri.Count == 0 ? 0 : seri.Average();
+        decimal seviye = seri.Take(Hafta).Average(), egilim = (seri.Skip(Hafta).Take(Hafta).Average() - seviye) / Hafta;
+        var mevsim = seri.Take(Hafta).Select(v => v - seviye).ToArray();
+        for (var t = Hafta; t < seri.Count; t++)
+        {
+            var s = mevsim[t % Hafta];
+            var yeni = 0.1m * (seri[t] - s) + 0.9m * (seviye + egilim);
+            egilim = 0.01m * (yeni - seviye) + 0.99m * egilim;
+            mevsim[t % Hafta] = 0.15m * (seri[t] - yeni) + 0.85m * s;
+            seviye = yeni;
+        }
+        return Math.Max(0, Enumerable.Range(1, Hafta).Average(h => Math.Max(0, seviye + h * egilim + mevsim[(seri.Count + h - 1) % Hafta])));
+    }
 }
 
 /// <summary>Son günlere daha çok ağırlık verir.</summary>
@@ -46,7 +72,7 @@ public class TahminServisi(DepoDbContext db, ITahminModeli model)
     {
         var an = simdi ?? DateTime.UtcNow;
         var bugun = DateOnly.FromDateTime(an);
-        var baslangic = an.AddDays(-PencereGun);
+        var baslangic = an.AddDays(-model.GecmisGun);
 
         var urunler = await db.Urunler.AsNoTracking().Where(u => u.AktifMi).ToListAsync(ct);
         var stoklar = (await db.StokKayitlari.AsNoTracking().ToListAsync(ct))
@@ -61,9 +87,9 @@ public class TahminServisi(DepoDbContext db, ITahminModeli model)
 
         return urunler.Select(u =>
         {
-            var seri = new decimal[PencereGun];
+            var seri = new decimal[model.GecmisGun];
             foreach (var h in cikislar[u.Id])
-                seri[Math.Clamp((int)(h.Tarih - baslangic).TotalDays, 0, PencereGun - 1)] += h.Miktar;
+                seri[Math.Clamp((int)(h.Tarih - baslangic).TotalDays, 0, model.GecmisGun - 1)] += h.Miktar;
             var gunluk = Math.Round(model.GunlukTuketim(seri), 2);
             var stok = stoklar.GetValueOrDefault(u.Id);
             int? kalan = gunluk > 0 ? (int)Math.Floor(stok / gunluk) : null;

@@ -9,6 +9,8 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - Toplamada tek lot tercih edilir (abraj); İade bölgesi = karantina, oradan toplanmaz.
 - Asistan: `YerelAsistan` / `GeminiAsistan` (`GEMINI_API_KEY` ortam değişkeni, isteğe bağlı `GEMINI_MODEL`). Anahtar Git'e girmez.
 - Bu PC'de örnek veritabanı adı `depoiplik`.
+- El terminali akışları `Business/Terminal` (`TerminalAkisi` soyut sınıfı); kart ekranları `KartSayfasi` soyut sınıfından türer.
+- Henüz yok: harita, rota simülasyonu, paketleme kontrolü, ikmal görevi, dalga toplama, ML.NET (tahminde Holt-Winters var).
 
 ## Teknoloji
 - C# · .NET 8 · WinForms + DevExpress 26.1.6 (nuget.org paketleri, kurulum gerekmez)

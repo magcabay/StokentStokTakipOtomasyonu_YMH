@@ -62,6 +62,11 @@ public class StokSorguServisi(DepoDbContext db)
     public Task<Urun?> BarkodlaBulAsync(string barkodVeyaSku, CancellationToken ct = default)
     {
         var kod = barkodVeyaSku.Trim();
+        if (kod.StartsWith("PLT-", StringComparison.OrdinalIgnoreCase))   // palet etiketi: girişteki üründen bulunur
+        {
+            var aciklama = "Palet " + kod.ToUpperInvariant();
+            return db.StokHareketleri.Where(h => h.Aciklama == aciklama).Select(h => h.Urun).FirstOrDefaultAsync(ct);
+        }
         return db.Urunler.FirstOrDefaultAsync(u => u.AktifMi && (u.Barkod == kod || u.Sku == kod), ct);
     }
 }

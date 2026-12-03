@@ -77,14 +77,24 @@ public class AnaForm : FluentDesignForm
         Ekle("giris", "Mal kabul", Gorunum.Ikonlar.Giris, () => new MalKabulSayfasi());
         Ekle("cikis", "Sipariş ve toplama", Gorunum.Ikonlar.Cikis, () => new SiparisSayfasi());
         Ekle("sevkiyat", "Sevkiyatlar", Gorunum.Ikonlar.Sevkiyat, () => new SevkiyatSayfasi());
+        Ekle("sayim", "Sayım, iade, fire", Gorunum.Ikonlar.Uyari, () => new SayimSayfasi());
+        Ekle("rampa", "Rampa takvimi", Gorunum.Ikonlar.Sevkiyat, () => new RampaSayfasi());
         Ekle("terminal", "El terminali", Gorunum.Ikonlar.Barkod, () => new TerminalSayfasi());
         Grup("ANALİZ");
         Ekle("depo3b", "3D depo", Gorunum.Ikonlar.Depo3B, () => new Depo3BSayfasi());
-        Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new TahminSayfasi());
-        Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new RaporSayfasi());
+        if (Oturum.Kullanici?.Rol != KullaniciRolu.Operator)
+        {
+            Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new TahminSayfasi());
+            Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new RaporSayfasi());
+        }
         Ekle("asistan", "Asistan", Gorunum.Ikonlar.Asistan, () => new AsistanSayfasi());
         Grup("SİSTEM");
-        Ekle("ayarlar", "Ayarlar", Gorunum.Ikonlar.Ayarlar, () => new YakindaSayfasi("Ayarlar", "Kullanıcılar, depo yerleşimi ve genel ayarlar.", Gorunum.Ikonlar.Ayarlar));
+        if (Oturum.Kullanici?.Rol != KullaniciRolu.Operator)
+        {
+            Ekle("iplikkart", "İplik kartları", Gorunum.Ikonlar.Stok, () => new IplikKartSayfasi());
+            Ekle("carikart", "Cari kartlar", Gorunum.Ikonlar.Kullanici, () => new CariKartSayfasi());
+        }
+        Ekle("ayarlar", "Ayarlar", Gorunum.Ikonlar.Ayarlar, () => new AyarlarSayfasi());
     }
 
     private void Grup(string baslik) => _menu.Grup(baslik);

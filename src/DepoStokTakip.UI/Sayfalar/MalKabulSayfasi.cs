@@ -24,6 +24,7 @@ public class MalKabulSayfasi : Sayfa
     private readonly GridView _gorunum;
     private readonly List<Satir> _yapilanlar = new();
     private Urun? _urun;
+    private readonly List<EtiketBilgisi> _paletler = new();
 
     public override string Baslik => "Mal kabul";
 
@@ -64,7 +65,11 @@ public class MalKabulSayfasi : Sayfa
         var ogeler = new Control[]
         {
             Alan("İplik barkodu veya kodu", _barkod), Bosluk(_urunBilgi), Alan("Net ağırlık (kg)", _miktar), Alan("Lot (parti) numarası", _lot),
-            Alan("Son kullanma tarihi", _skt), Alan("Tedarikçi", _tedarikci), Bosluk(_kaydet), Bosluk(_sonucMetni)
+            Alan("Son kullanma tarihi", _skt), Alan("Tedarikçi", _tedarikci), Bosluk(_kaydet), Bosluk(Arayuz.Dugme("Son palet etiketini yazdır", 200, (_, _) =>
+            {
+                if (_paletler.Count == 0) Arayuz.Hata(this, "Önce bir mal kabul yapın.");
+                else Baski.Etiketler(this, _paletler);
+            })), Bosluk(_sonucMetni)
         };
         foreach (var o in ogeler.Reverse()) form.Controls.Add(o);
 
@@ -158,8 +163,9 @@ public class MalKabulSayfasi : Sayfa
             var servis = new MalKabulServisi(db, new StokHareketServisi(db), new AyniUrunYaninaStratejisi(db));
             var urun = await db.Urunler.FirstAsync(u => u.Id == _urun.Id);
             DateOnly? skt = urun.SktTakibi && _skt.EditValue is DateTime t ? DateOnly.FromDateTime(t) : null;
+            var palet = $"PLT-{DateTime.Now:yyMMddHHmmss}";
             var sonuc = await servis.KabulEtAsync(urun, _miktar.Value, Oturum.Kullanici?.Id,
-                urun.LotTakibi ? _lot.Text.Trim() : "", skt, _tedarikci.EditValue as int?);
+                urun.LotTakibi ? _lot.Text.Trim() : "", skt, _tedarikci.EditValue as int?, aciklama: "Palet " + palet);
 
             if (!sonuc.Basarili) { Mesaj(sonuc.Mesaj, Gorunum.Kritik); _kaydet.Enabled = true; return; }
 
@@ -168,6 +174,9 @@ public class MalKabulSayfasi : Sayfa
                 Saat = DateTime.Now.ToString("HH:mm"), Urun = urun.Ad, Goz = p.GozKodu, Miktar = p.Miktar
             }));
             Listele();
+            _paletler.Clear();
+            _paletler.Add(new EtiketBilgisi(urun.Ad, $"Göz {string.Join(", ", sonuc.Veri!.Select(p => p.GozKodu))} · {_miktar.Value:#,##0.##} kg",
+                $"LOT {_lot.Text.Trim()} · {palet}", palet));
             Mesaj(sonuc.Mesaj, Gorunum.Normal);
             _urun = null;
             _barkod.Text = _lot.Text = _urunBilgi.Text = "";
