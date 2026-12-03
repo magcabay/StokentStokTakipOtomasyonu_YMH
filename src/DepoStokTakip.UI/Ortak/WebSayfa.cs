@@ -11,6 +11,17 @@ public static class WebSayfa
 
     private const string Sunucu = "depo-takip.example";
 
+    private const string KoyuStil = """
+        body{color:#ebebee!important;background:#202024}
+        #yan,button,#ara,.yuzen,#hata{background:#2c2c30!important;color:#ebebee!important;border-color:#424248!important}
+        button.secili{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
+        #detay{background:#26262a!important} #detay,#liste,.satir{border-color:#424248!important}
+        .satir:hover,.satir.secili{background:#33415c!important} .satir small{color:#a0a6b0!important} .cubuk{background:#424248!important}
+        #harita{background:#202024!important} .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}
+        .leaflet-bar a,.leaflet-control-attribution{background:#2c2c30!important;color:#ebebee!important}
+
+        """;
+
     public static async Task GosterAsync<T>(WebView2 web, string kaynak, T veri, string arama = "")
     {
         // Varsayılan JSON kodlayıcı < > & karakterlerini kaçırdığı için script içine güvenle gömülür
@@ -18,6 +29,7 @@ public static class WebSayfa
         var html = (await new StreamReader(akis).ReadToEndAsync())
             .Replace("/*VERI*/[]", JsonSerializer.Serialize(veri, Json))
             .Replace("/*ARA*/\"\"", JsonSerializer.Serialize(arama));
+        if (Gorunum.KoyuMu) html = html.Replace("</style>", KoyuStil + "</style>").Replace("0xe9eef6", "0x202024");
         var klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
         var sayfalar = Path.Combine(klasor, "sayfalar");
         Directory.CreateDirectory(sayfalar);

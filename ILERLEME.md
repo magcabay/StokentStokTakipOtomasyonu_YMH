@@ -19,7 +19,7 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - [ ] Pano: operatör görevleri
 
 ## Ayrıca
-- [ ] Koyu / açık tema düzgün çalışmıyor (kullanıcı bildirdi)
+- [x] Koyu / açık tema (açık palet adı düzeltildi, sayfalar yeniden kuruluyor, 3D/harita koyu)
 
 ## Faz 2 (Faz 1'den sonra denetlenecek)
 - El terminali ayrı telefon boyutunda pencere, birden fazla açılabilmeli

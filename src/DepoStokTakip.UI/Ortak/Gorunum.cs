@@ -12,11 +12,11 @@ public static class Gorunum
 {
     public static TemaTercihi AktifTema { get; private set; } = TemaTercihi.Acik;
 
-    /// <summary>WXI teması (Windows 11 görünümü). Açık: Freshness paleti, koyu: Darkness paleti.</summary>
+    /// <summary>WXI teması (Windows 11 görünümü). Açık: varsayılan palet, koyu: Darkness paleti.</summary>
     public static void TemaUygula(TemaTercihi tema)
     {
         AktifTema = tema;
-        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI, tema == TemaTercihi.Koyu ? "Darkness" : "Freshness");
+        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI, tema == TemaTercihi.Koyu ? "Darkness" : "DefaultSkinPalette");
         foreach (var (ad, ata) in _bagliIkonlar) ata(Ikon(ad));   // ikon renkleri temaya uysun
     }
 

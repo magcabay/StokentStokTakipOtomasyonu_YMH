@@ -169,7 +169,7 @@ public class AnaForm : FluentDesignForm
         var yeni = Gorunum.KoyuMu ? TemaTercihi.Acik : TemaTercihi.Koyu;
         Gorunum.TemaUygula(yeni);
         TemaButonunuGuncelle();
-        if (_aktifSayfa is not null) await _aktifSayfa.YenileAsync();   // durum renkleri temaya göre değişir
+        await SayfalariYenidenKurAsync();
 
         if (Oturum.Kullanici is { } k)
         {
@@ -184,6 +184,17 @@ public class AnaForm : FluentDesignForm
     }
 
     // ------------------------------------------------------------------ Sayfalar
+    /// <summary>Sayfalar renklerini kurulurken aldığı için tema değişince hepsi atılıp açık olan yeniden kurulur.</summary>
+    private async Task SayfalariYenidenKurAsync()
+    {
+        var acik = _acikSayfalar.FirstOrDefault(p => ReferenceEquals(p.Value, _aktifSayfa)).Key ?? "pano";
+        _icerik.Controls.Clear();
+        _aktifSayfa = null;
+        foreach (var eski in _acikSayfalar.Values) eski.Dispose();
+        _acikSayfalar.Clear();
+        await SayfaGosterAsync(acik);
+    }
+
     private async Task SayfaGosterAsync(string anahtar)
     {
         if (!_sayfaFabrikalari.TryGetValue(anahtar, out var fabrika)) return;
