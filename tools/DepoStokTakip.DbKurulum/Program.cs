@@ -28,6 +28,21 @@ if (sifirla)
 Console.WriteLine("Tablolar oluşturuluyor / güncelleniyor...");
 await db.Database.MigrateAsync();
 
+// Windows VM'deki uygulamanın kullandığı "depo_app" rolü varsa yetkilerini (yeniden) ver.
+// Veritabanı --sifirla ile silinince yetkiler de silinir.
+await db.Database.ExecuteSqlRawAsync("""
+    DO $$ BEGIN
+      IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'depo_app') THEN
+        EXECUTE format('GRANT CONNECT ON DATABASE %I TO depo_app', current_database());
+        GRANT USAGE ON SCHEMA public TO depo_app;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO depo_app;
+        GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO depo_app;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO depo_app;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO depo_app;
+      END IF;
+    END $$;
+    """);
+
 if (await db.Kullanicilar.AnyAsync())
 {
     Console.WriteLine("Veri zaten var, örnek veri eklenmedi. Baştan kurmak için: -- --sifirla");
@@ -154,6 +169,37 @@ foreach (var urun in urunler)
     }
 }
 
+// ---------- Son 30 günün hareket geçmişi (tükenme tahmini boş kalmasın) ----------
+// Her ürün için 31 gün önce ek bir giriş, sonra her gün dalgalanan çıkışlar. Bugünkü stok değişmez.
+foreach (var urun in urunler)
+{
+    var kayit = await db.StokKayitlari.Where(s => s.UrunId == urun.Id && s.Miktar > 0).OrderBy(s => s.Id).FirstOrDefaultAsync();
+    if (kayit is null) continue;
+
+    var gunlukOrtalama = Math.Max(1m, Math.Round(urun.MaxStok / (decimal)rnd.Next(40, 120)));
+    var gunluk = Enumerable.Range(0, 30)
+        .Select(g => Math.Max(0m, Math.Round(gunlukOrtalama * (decimal)(0.5 + rnd.NextDouble()) * (g % 7 >= 5 ? 0.4m : 1m))))
+        .ToArray();
+    var ek = gunluk.Sum();
+    if (ek <= 0) continue;
+
+    await stok.UygulaAsync(new GirisHareketi
+    {
+        UrunId = urun.Id, Miktar = ek, HedefGozId = kayit.GozId, LotNo = kayit.LotNo, Skt = kayit.Skt,
+        Tarih = DateTime.UtcNow.AddDays(-31), KullaniciId = admin.Id, Aciklama = "Geçmiş veri"
+    });
+    for (var g = 0; g < 30; g++)
+    {
+        if (gunluk[g] <= 0) continue;
+        await stok.UygulaAsync(new CikisHareketi
+        {
+            UrunId = urun.Id, Miktar = gunluk[g], KaynakGozId = kayit.GozId, LotNo = kayit.LotNo,
+            Tarih = DateTime.UtcNow.AddDays(-30 + g).Date.AddHours(9 + rnd.Next(0, 8)),
+            MusteriId = musteriler[rnd.Next(musteriler.Count)].Id, KullaniciId = admin.Id, Aciklama = "Geçmiş veri"
+        });
+    }
+}
+
 // ---------- Sevkiyatlar: tır, gemi, uçak ----------
 var simdi = DateTime.UtcNow;
 var tir = new Tir { TasiyiciFirma = "Hızlı Lojistik", Plaka = "16 ABC 482", SoforAdi = "Mehmet Kaya", DorseTipi = DorseTipi.Tenteli };
@@ -234,4 +280,12 @@ var kritik = await db.Urunler
     .Select(u => new { u.Ad, u.MinStok, Toplam = db.StokKayitlari.Where(s => s.UrunId == u.Id).Sum(s => s.Miktar) })
     .Where(x => x.Toplam < x.MinStok).ToListAsync();
 Console.WriteLine($"Kritik stokta: {kritik.Count} ürün → {string.Join(", ", kritik.Select(k => k.Ad))}");
+
+var pano = new DepoStokTakip.Business.Pano.PanoServisi(db);
+var ozet = await pano.OzetAsync();
+Console.WriteLine($"Pano: doluluk %{ozet.DolulukYuzdesi}, yolda {ozet.YoldakiAracSayisi}, bugün gelen {ozet.BugunGelenAracSayisi} / giden {ozet.BugunGidenAracSayisi}, stok değeri {ozet.ToplamStokDegeri:N0} TL");
+foreach (var t in await pano.YakindaTukenecekAsync(5))
+    Console.WriteLine($"  Tükenecek: {t.UrunAdi} — stok {t.Stok}, günlük {t.GunlukTuketim}, {(t.KalanGun?.ToString() ?? "?")} gün");
+foreach (var rs in await pano.BugunkuRampalarAsync())
+    Console.WriteLine($"  Rampa {rs.RampaKodu} {rs.Baslangic:HH:mm} UTC {rs.TasimaTuru} {rs.AracTanimi} {rs.Yon} {rs.Durum}");
 Console.WriteLine("Kurulum tamam.");

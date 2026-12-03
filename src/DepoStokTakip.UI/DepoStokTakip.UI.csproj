@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Mac'te de derlenebilsin (çalıştırma yalnızca Windows'ta) -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>DepoStokTakip</AssemblyName>
+    <RootNamespace>DepoStokTakip.UI</RootNamespace>
+    <Product>depoStokTakip</Product>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DevExpressSurumu>26.1.6</DevExpressSurumu>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DevExpress.Images" Version="26.1.6" />
+    <PackageReference Include="DevExpress.Win" Version="$(DevExpressSurumu)" />
+    <PackageReference Include="DevExpress.Win.Navigation" Version="$(DevExpressSurumu)" />
+    <PackageReference Include="DevExpress.Win.Grid" Version="$(DevExpressSurumu)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DepoStokTakip.Business\DepoStokTakip.Business.csproj" />
+    <ProjectReference Include="..\DepoStokTakip.DataAccess\DepoStokTakip.DataAccess.csproj" />
+    <ProjectReference Include="..\DepoStokTakip.Entities\DepoStokTakip.Entities.csproj" />
+  </ItemGroup>
+
+  <!-- Veritabanı bağlantısı: Git'e gönderilmez, varsa çıktı klasörüne kopyalanır -->
+  <ItemGroup>
+    <None Include="baglanti.txt" Condition="Exists('baglanti.txt')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -26,7 +26,10 @@ public class Sonuc<T> : Sonuc
 
 public static class NumaraUretici
 {
-    /// <summary>Örn. "GRS-20261203-153012-482"</summary>
+    /// <summary>
+    /// Örn. "GRS-20261203-153012417-7F3A9". Milisaniye + 20 bitlik rastgele ek: aynı anda yüzlerce hareket olsa da
+    /// çakışma olasılığı yok denecek kadar azdır (veritabanındaki benzersiz indeks yine de son güvencedir).
+    /// </summary>
     public static string Uret(string onek) =>
-        $"{onek}-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Random.Shared.Next(100, 1000)}";
+        $"{onek}-{DateTime.UtcNow:yyyyMMdd-HHmmssfff}-{System.Security.Cryptography.RandomNumberGenerator.GetInt32(0x100000):X5}";
 }
