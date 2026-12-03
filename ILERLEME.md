@@ -21,15 +21,16 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 ## Ayrıca
 - [x] Koyu / açık tema (açık palet adı düzeltildi, sayfalar yeniden kuruluyor, 3D/harita koyu)
 
-## Aylık / yıllık sayım (kullanıcı istedi, 3 Ara; öneri sunuldu, onay bekliyor)
-- Plan: aylık döngüsel sayım (A her ay, B 3 ayda, C yılda), yıllık tam sayım; terminalde kör sayım; fark eşiğinde ikinci sayım ve sorumlu onayı
-- Dönem sonu raporu: açılış + giriş - çıkış ± fire/iade/sayım farkı = kapanış (kg ve ₺), doğruluk oranı, imzalı tutanak, PDF/Excel; dönem kapatma arşivi
+## Aylık / yıllık sayım (3 Ara)
+- [x] Aylık döngüsel (A 30 gün, B 90, C 365) ve yıllık tam sayım; kör sayım; büyük farkta ikinci sayım ve sorumlu onayı
+- [x] Dönem envanter raporları (açılış → kapanış, kg ve ₺), sayım doğruluğu raporu
+- [ ] Dönem kapatma / arşiv
 
 ## Çoklu depo (kullanıcı istedi)
 - [x] 25 depo, depo türleri, depo seçici, yeni depo ekle, birim şefleri/personel, role göre menü ve görevler (3 Ara)
-- [ ] Depolar arası transfer, siparişe depo atama, stok dengeleme; yeni depolara rampa randevusu; veri ölçeği büyütme (şu an ~9 bin göz, ~70 bin hareket)
+- [x] Depolar arası transfer, siparişe depo önerisi/atama, stok dengeleme; tüm depolara rampa randevusu (3 Ara)
+- [ ] Veri ölçeği büyütme (şu an ~9 bin göz, ~70 bin hareket, 16 iplik)
 - Hedef: büyük şirket ölçeği, onlarca depo ve büyük veri (3-5 değil). Ölçek ve kapsam tartışılıyor.
-- Depo tanımı + yeni depo ekle; bölgeler depoya bağlı; stok/pano/3D'de depo seçimi; depolar arası transfer sevkiyatı
 
 ## Kamera (kullanıcı istedi; Faz 2 sonrası)
 - Rampa/tır ve forklift kameraları: webcam / IP kamera bağlanabilen yapı; donanım olmadığı için plaka ve forklift takibi benzetim

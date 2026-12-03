@@ -3,7 +3,7 @@ using DepoStokTakip.Entities.Urunler;
 
 namespace DepoStokTakip.Entities.Stok;
 
-public enum HareketTuru { Giris = 1, Cikis = 2, Transfer = 3, SayimDuzeltme = 4, Fire = 5, Iade = 6, TedarikciIade = 7 }
+public enum HareketTuru { Giris = 1, Cikis = 2, Transfer = 3, SayimDuzeltme = 4, Fire = 5, Iade = 6, TedarikciIade = 7, DepoSevk = 8, DepoKabul = 9 }
 
 public enum FireNedeni { Hasarli = 1, SktGecti = 2, Kayip = 3, Bozuldu = 4, Diger = 9 }
 
@@ -108,4 +108,20 @@ public class TedarikciIadeHareketi : StokHareket
     public int? TedarikciId { get; set; }
     public override HareketTuru Tur => HareketTuru.TedarikciIade;
     public override IReadOnlyList<StokEtkisi> StokEtkileri() => [new(KaynakGozId, -Miktar)];
+}
+
+/// <summary>Başka depoya gönderilen mal (satış sayılmaz, tahmine girmez). BelgeNo = transfer numarası.</summary>
+public class DepoSevkHareketi : StokHareket
+{
+    public int KaynakGozId { get; set; }
+    public override HareketTuru Tur => HareketTuru.DepoSevk;
+    public override IReadOnlyList<StokEtkisi> StokEtkileri() => [new(KaynakGozId, -Miktar)];
+}
+
+/// <summary>Başka depodan gelen malın teslim alınması.</summary>
+public class DepoKabulHareketi : StokHareket
+{
+    public int HedefGozId { get; set; }
+    public override HareketTuru Tur => HareketTuru.DepoKabul;
+    public override IReadOnlyList<StokEtkisi> StokEtkileri() => [new(HedefGozId, Miktar)];
 }

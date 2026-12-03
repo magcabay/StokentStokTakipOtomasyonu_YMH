@@ -738,6 +738,9 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.Property<DateTime?>("GuncellemeTarihi")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IkinciSayimBekliyor")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LotNo")
                         .IsRequired()
                         .HasColumnType("text");
@@ -751,6 +754,9 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.Property<decimal?>("SayilanMiktar")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
+
+                    b.Property<int>("SayimAdedi")
+                        .HasColumnType("integer");
 
                     b.Property<int>("SayimOturumuId")
                         .HasColumnType("integer");
@@ -871,6 +877,62 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.HasIndex("UrunId");
 
                     b.ToTable("SiparisKalemleri");
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Stok.DepoTransferi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AktifMi")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("HedefDepoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("IsteyenId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("KabulTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("KaynakDepoId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Miktar")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("No")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SevkTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UrunId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("No")
+                        .IsUnique();
+
+                    b.HasIndex("UrunId");
+
+                    b.ToTable("DepoTransferleri");
                 });
 
             modelBuilder.Entity("DepoStokTakip.Entities.Stok.StokHareket", b =>
@@ -1338,6 +1400,30 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.HasDiscriminator().HasValue(2);
                 });
 
+            modelBuilder.Entity("DepoStokTakip.Entities.Stok.DepoKabulHareketi", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Stok.StokHareket");
+
+                    b.Property<int>("HedefGozId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("HedefGozId");
+
+                    b.HasDiscriminator().HasValue(9);
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Stok.DepoSevkHareketi", b =>
+                {
+                    b.HasBaseType("DepoStokTakip.Entities.Stok.StokHareket");
+
+                    b.Property<int>("KaynakGozId")
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("integer")
+                        .HasColumnName("KaynakGozId");
+
+                    b.HasDiscriminator().HasValue(8);
+                });
+
             modelBuilder.Entity("DepoStokTakip.Entities.Stok.FireHareketi", b =>
                 {
                     b.HasBaseType("DepoStokTakip.Entities.Stok.StokHareket");
@@ -1647,6 +1733,17 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("Siparis");
+
+                    b.Navigation("Urun");
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Stok.DepoTransferi", b =>
+                {
+                    b.HasOne("DepoStokTakip.Entities.Urunler.Urun", "Urun")
+                        .WithMany()
+                        .HasForeignKey("UrunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Urun");
                 });

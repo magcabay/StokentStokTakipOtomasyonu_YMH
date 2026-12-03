@@ -123,9 +123,9 @@ public class SayimAkisi(int? kullaniciId) : TerminalAkisi
     {
         _satirId = 0;
         var o = await new SayimServisi(db, new StokHareketServisi(db)).AcikOturumAsync(ct);
-        var kalan = o?.Satirlar.Count(s => s.SayilanMiktar is null) ?? 0;
+        var kalan = o?.Satirlar.Count(s => s.Sayilacak) ?? 0;
         Talimat = o is null ? "Açık sayım yok.\nSayım ekranından başlatın." : kalan == 0 ? "Tüm satırlar sayıldı.\nSayım ekranından farkları uygulayın."
-            : $"{kalan} satır kaldı. Sıradaki: {o.Satirlar.Where(s => s.SayilanMiktar is null).Min(s => s.Goz!.Kod)}\n→ Göz barkodunu okut";
+            : $"{kalan} satır kaldı. Sıradaki: {o.Satirlar.Where(s => s.Sayilacak).Min(s => s.Goz!.Kod)}\n→ Göz barkodunu okut";
     }
 
     public override async Task<Sonuc> OkutAsync(DepoDbContext db, string girdi, CancellationToken ct = default)
@@ -136,7 +136,7 @@ public class SayimAkisi(int? kullaniciId) : TerminalAkisi
         if (_satirId == 0)
         {
             var kod = girdi.Trim().ToUpperInvariant();
-            var s = o.Satirlar.FirstOrDefault(x => x.SayilanMiktar is null && (x.Goz!.Kod == kod || x.Goz.Barkod == kod));
+            var s = o.Satirlar.FirstOrDefault(x => x.Sayilacak && (x.Goz!.Kod == kod || x.Goz.Barkod == kod));
             if (s is null) return Sonuc.Hata("Bu gözde sayılacak satır yok.");
             _satirId = s.Id; Talimat = $"{s.Goz!.Kod}\n{s.Urun!.Ad}\nLot {s.LotNo}\n→ Sayılan kg yaz";
             return Sonuc.Tamam();

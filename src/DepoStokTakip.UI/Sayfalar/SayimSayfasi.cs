@@ -42,13 +42,23 @@ public class SayimSayfasi : Sayfa
         _sayim.CellValueChanged += async (_, e) =>
         {
             if (e.Column.FieldName != nameof(SayimSatir.Sayilan) || _sayim.GetRow(e.RowHandle) is not SayimSatir { Sayilan: { } kg } s) return;
-            await IslemAsync(db => Sayac(db).SayAsync(s.Id, kg, Oturum.Kullanici?.Id), yenile: false);
+            await IslemAsync(async db =>
+            {
+                var sonuc = await Sayac(db).SayAsync(s.Id, kg, Oturum.Kullanici?.Id);
+                if (sonuc.Basarili && sonuc.Mesaj.Length > 0) XtraMessageBox.Show(FindForm(), sonuc.Mesaj, "İkinci sayım");
+                return sonuc;
+            }, yenile: false);
         };
         _koridor.Width = Gorunum.O(110);
         _koridor.Margin = new Padding(0, 4, 8, 0);
         var cubuk = Arayuz.Cubuk(52, _koridor,
-            Arayuz.Birincil(Arayuz.Dugme("Sayım başlat", 130, async (_, _) => await IslemAsync(db => Sayac(db).BaslatAsync(Giris.Deger<string>(_koridor) ?? "")))),
-            Arayuz.Dugme("Farkları uygula ve kapat", 210, async (_, _) =>
+            Arayuz.Dugme("Koridor say", 110, async (_, _) => await IslemAsync(db => Sayac(db).BaslatAsync(Giris.Deger<string>(_koridor) ?? ""))),
+            Arayuz.Birincil(Arayuz.Dugme("Aylık sayım", 120, async (_, _) => await IslemAsync(db => Sayac(db).PlanBaslatAsync(SayimTipi.Aylik)))),
+            Arayuz.Dugme("Yıllık sayım", 110, async (_, _) =>
+            {
+                if (Arayuz.Onay(this, "Deponun bütün stoğu sayıma açılsın mı?")) await IslemAsync(db => Sayac(db).PlanBaslatAsync(SayimTipi.Tam));
+            }),
+            Arayuz.Dugme("Farkları uygula", 130, async (_, _) =>
             {
                 _sayim.CloseEditor(); _sayim.UpdateCurrentRow();
                 if (_oturumId != 0 && Arayuz.Onay(this, "Girilen sayımlara göre stok düzeltilsin mi?"))
@@ -59,7 +69,7 @@ public class SayimSayfasi : Sayfa
                 if (_oturumId != 0 && Arayuz.Onay(this, "Açık sayım iptal edilsin mi?"))
                     await IslemAsync(async db => { await Sayac(db).KapatAsync(_oturumId, SayimDurumu.Iptal); return Sonuc.Tamam("Sayım iptal edildi."); });
             }),
-            Arayuz.Dugme("Sayım listesi yazdır", 170, (_, _) => Baski.Onizle(this, _sayimIzgara, "Sayım listesi", _durum.Text, imza: true)));
+            Arayuz.Dugme("Tutanak yazdır", 130, (_, _) => Baski.Onizle(this, _sayimIzgara, "Sayım tutanağı", _durum.Text, imza: true)));
         Sekme(sekmeler, "Sayım", Arayuz.Bolum("Sayılan kg sütununa gerçek miktarı yazın", _sayimIzgara), cubuk);
 
         // İade
@@ -102,11 +112,14 @@ public class SayimSayfasi : Sayfa
             _oturumId = oturum?.Id ?? 0;
             _durum.Text = oturum is null ? "Açık sayım yok" : $"{oturum.SayimNo} · {oturum.Satirlar.Count(s => s.SayilanMiktar != null)}/{oturum.Satirlar.Count} satır sayıldı";
             _sayimIzgara.DataSource = oturum?.Satirlar.OrderBy(s => s.Goz!.Kod).Select(s => new SayimSatir
-            { Id = s.Id, Goz = s.Goz!.Kod, Iplik = s.Urun!.Ad, Lot = s.LotNo, Sistem = s.SistemMiktari, Sayilan = s.SayilanMiktar }).ToList();
+            { Id = s.Id, Goz = s.Goz!.Kod, Iplik = s.Urun!.Ad, Lot = s.LotNo, Sistem = s.SistemMiktari, Sayilan = s.SayilanMiktar,
+              Not = s.IkinciSayimBekliyor ? "Tekrar say" : s.SayilanMiktar is null ? "" : "Sayıldı" }).ToList();
             if (oturum is not null)
             {
                 Arayuz.Sutunlar(_sayim, (nameof(SayimSatir.Goz), "Göz", 100), (nameof(SayimSatir.Iplik), "İplik", 0), (nameof(SayimSatir.Lot), "Lot", 90),
-                    (nameof(SayimSatir.Sistem), "Sistem kg", 90), (nameof(SayimSatir.Sayilan), "Sayılan kg", 100));
+                    (nameof(SayimSatir.Sistem), "Sistem kg", 90), (nameof(SayimSatir.Sayilan), "Sayılan kg", 100), (nameof(SayimSatir.Not), "Durum", 100));
+                // Kör sayım: sayan personel sistemdeki miktarı görmez
+                if (Oturum.Kullanici?.Rol == Entities.Kullanicilar.KullaniciRolu.Operator) _sayim.Columns[nameof(SayimSatir.Sistem)].Visible = false;
                 foreach (DevExpress.XtraGrid.Columns.GridColumn c in _sayim.Columns) c.OptionsColumn.AllowEdit = c.FieldName == nameof(SayimSatir.Sayilan);
             }
 
@@ -150,6 +163,7 @@ public class SayimSayfasi : Sayfa
         public string Lot { get; init; } = "";
         public decimal Sistem { get; init; }
         public decimal? Sayilan { get; set; }
+        public string Not { get; init; } = "";
     }
 
     private sealed record FireSatir(int UrunId, int GozId, string Goz, string Iplik, string Lot, decimal Kg);

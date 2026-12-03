@@ -90,6 +90,7 @@ public class AnaForm : FluentDesignForm
         Ekle("cikis", "Sipariş ve toplama", Gorunum.Ikonlar.Cikis, () => new SiparisSayfasi());
         Ekle("paket", "Paketleme ve ikmal", Gorunum.Ikonlar.Stok, () => new PaketlemeSayfasi());
         Ekle("sevkiyat", "Sevkiyatlar", Gorunum.Ikonlar.Sevkiyat, () => new SevkiyatSayfasi());
+        Ekle("transfer", "Depolar arası transfer", Gorunum.Ikonlar.Sevkiyat, () => new TransferSayfasi());
         Ekle("harita", "Harita", Gorunum.Ikonlar.Ucak, () => new HaritaSayfasi());
         Ekle("sayim", "Sayım, iade, fire", Gorunum.Ikonlar.Uyari, () => new SayimSayfasi());
         Ekle("depo", "Depo işlemleri", Gorunum.Ikonlar.Depo3B, () => new DepoIslemSayfasi());

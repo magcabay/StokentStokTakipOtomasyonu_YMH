@@ -55,6 +55,7 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
     public DbSet<StokKaydi> StokKayitlari => Set<StokKaydi>();
     public DbSet<StokRezervasyonu> StokRezervasyonlari => Set<StokRezervasyonu>();
     public DbSet<StokHareket> StokHareketleri => Set<StokHareket>();
+    public DbSet<DepoTransferi> DepoTransferleri => Set<DepoTransferi>();
 
     public DbSet<TasimaAraci> TasimaAraclari => Set<TasimaAraci>();
     public DbSet<Sevkiyat> Sevkiyatlar => Set<Sevkiyat>();
@@ -184,10 +185,22 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
              .HasValue<SayimDuzeltmeHareketi>((int)HareketTuru.SayimDuzeltme)
              .HasValue<FireHareketi>((int)HareketTuru.Fire)
              .HasValue<IadeHareketi>((int)HareketTuru.Iade)
-             .HasValue<TedarikciIadeHareketi>((int)HareketTuru.TedarikciIade);
+             .HasValue<TedarikciIadeHareketi>((int)HareketTuru.TedarikciIade)
+             .HasValue<DepoSevkHareketi>((int)HareketTuru.DepoSevk)
+             .HasValue<DepoKabulHareketi>((int)HareketTuru.DepoKabul);
             e.HasIndex(x => x.HareketNo).IsUnique();
             e.HasIndex(x => new { x.UrunId, x.Tarih });
             e.Property(x => x.LotNo).HasMaxLength(50);
+            e.HasOne(x => x.Urun).WithMany().HasForeignKey(x => x.UrunId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<DepoSevkHareketi>().Property(x => x.KaynakGozId).HasColumnName("KaynakGozId");
+        b.Entity<DepoKabulHareketi>().Property(x => x.HedefGozId).HasColumnName("HedefGozId");
+        b.Entity<DepoTransferi>(e =>
+        {
+            e.HasIndex(x => x.No).IsUnique();
+            e.Property(x => x.Durum);
+            e.Property(x => x.SevkTarihi);
+            e.Property(x => x.KabulTarihi);
             e.HasOne(x => x.Urun).WithMany().HasForeignKey(x => x.UrunId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<GirisHareketi>().Property(x => x.HedefGozId).HasColumnName("HedefGozId");

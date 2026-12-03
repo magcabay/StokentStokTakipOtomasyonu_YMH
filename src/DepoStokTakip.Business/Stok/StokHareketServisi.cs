@@ -34,6 +34,8 @@ public class StokHareketServisi(DepoDbContext db)
         HareketTuru.Fire => "FIR",
         HareketTuru.Iade => "IAD",
         HareketTuru.TedarikciIade => "TIA",
+        HareketTuru.DepoSevk => "DSV",
+        HareketTuru.DepoKabul => "DKB",
         _ => "HRK"
     };
 
@@ -42,7 +44,7 @@ public class StokHareketServisi(DepoDbContext db)
         var dogrulama = await DogrulaAsync(hareket, ct);
         if (!dogrulama.Basarili) return Sonuc<StokHareket>.Hata(dogrulama.Mesaj);
 
-        await using IDbContextTransaction? tx = db.Database.IsRelational()
+        await using IDbContextTransaction? tx = db.Database.IsRelational() && db.Database.CurrentTransaction is null   // dıştaki işlemin parçası olabilir
             ? await db.Database.BeginTransactionAsync(ct)
             : null;
         try

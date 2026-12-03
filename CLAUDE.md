@@ -15,7 +15,8 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - Stok rezervasyonu `Stok/RezervasyonServisi`; ASN/hasarlı/cross-dock kabul `Stok/AsnKabulServisi`; uyarılar `Ortak/UyariServisi` (`UyariKaynagi` soyut sınıfı).
 - Çoklu depo: `DepoBinasi` türleri (TPH), `DbBaglanti.AktifDepoId` + EF global süzgeci; roller `Guvenlik/YetkiProfili`; örnek 25 depo `tools/DepoStokTakip.DbKurulum/SirketVerisi.cs` (personel şifresi orada).
 - Bu PC'de .NET D:\dotnet'te: çift tıklanacak sürüm `dotnet publish src/DepoStokTakip.UI -c Release -r win-x64 --self-contained true -o yayin` (masaüstü kısayolu bunu açar).
-- Henüz yok: ML.NET (tahminde Holt-Winters var), aylık/yıllık sayım planı ve dönem sonu raporu. İlerleme: `ILERLEME.md`.
+- Depolar arası transfer `Stok/DepoTransferServisi`; siparişe depo önerisi `Siparisler/DepoSecimi` (strateji); aylık/yıllık sayım `Stok/SayimServisi.PlanBaslatAsync`; dönem raporu `Raporlar.DonemRaporu`.
+- Henüz yok: ML.NET (tahminde Holt-Winters var), dönem kapatma arşivi, kamera. İlerleme: `ILERLEME.md`.
 
 ## Teknoloji
 - C# · .NET 8 · WinForms + DevExpress 26.1.6 (nuget.org paketleri, kurulum gerekmez)

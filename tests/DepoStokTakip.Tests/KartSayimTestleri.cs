@@ -25,6 +25,7 @@ public class KartSayimTestleri
         Assert.True((await servis.BaslatAsync(koridor)).Basarili);
         var oturum = (await servis.AcikOturumAsync())!;
         await servis.SayAsync(oturum.Satirlar[0].Id, 90, null);
+        await servis.SayAsync(oturum.Satirlar[0].Id, 90, null);   // büyük fark: ikinci sayım
         var sonuc = await servis.TamamlaAsync(oturum.Id, null);
 
         Assert.True(sonuc.Basarili, sonuc.Mesaj);

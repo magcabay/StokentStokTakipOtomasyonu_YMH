@@ -1,5 +1,6 @@
 using DepoStokTakip.Business.Guvenlik;
 using DepoStokTakip.Business.Lokasyon;
+using DepoStokTakip.Business.Stok;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.Entities.Kullanicilar;
 using DepoStokTakip.Entities.Lojistik;
@@ -33,6 +34,12 @@ public static class SirketVerisi
     public static async Task EkleAsync(DepoDbContext db)
     {
         await AnaDepoyuTamamlaAsync(db);
+        await TesisleriEkleAsync(db);
+        await RampaVeTransferEkleAsync(db);
+    }
+
+    private static async Task TesisleriEkleAsync(DepoDbContext db)
+    {
         if (await db.DepoBinalari.CountAsync() > 1) return;
         Console.WriteLine($"Şirket verisi ekleniyor ({Tesisler.Length} tesis)...");
 
@@ -134,6 +141,37 @@ public static class SirketVerisi
             Console.WriteLine($"  {t.Kod} {t.Il}: {gozler.Count} stok gözü, {n} hareket");
         }
         db.ChangeTracker.AutoDetectChangesEnabled = true;
+    }
+
+    /// <summary>Yeni tesislerin rampa takvimi boş kalmasın; birkaç depolar arası transfer de örnek olsun.</summary>
+    private static async Task RampaVeTransferEkleAsync(DepoDbContext db)
+    {
+        db.ChangeTracker.Clear();
+        var depolar = await db.DepoBinalari.AsNoTracking().OrderBy(d => d.Id).ToListAsync();
+        var randevulu = await db.RampaRandevulari.Select(r => r.Rampa!.DepoBinasiId).Distinct().ToListAsync();
+        foreach (var d in depolar.Where(d => !randevulu.Contains(d.Id)))
+        {
+            var rampalar = await db.Rampalar.Where(r => r.DepoBinasiId == d.Id).OrderBy(r => r.Kod).ToListAsync();
+            var sevkiyatlar = await db.Sevkiyatlar.Where(s => s.DepoId == d.Id).OrderBy(s => s.Id).Take(rampalar.Count).ToListAsync();
+            var servis = new DepoStokTakip.Business.Lojistik.RampaRandevuServisi(db);
+            for (var i = 0; i < sevkiyatlar.Count; i++)
+            {
+                var bas = DateTime.Today.AddHours(9 + i * 3).ToUniversalTime();
+                await servis.OlusturAsync(rampalar[i].Id, sevkiyatlar[i].Id, bas, bas.AddHours(1.5));
+            }
+        }
+
+        if (await db.DepoTransferleri.AnyAsync()) return;
+        var oneriler = (await new DepoTransferServisi(db).OnerilerAsync()).Take(6).ToList();
+        var n = 0;
+        foreach (var o in oneriler)
+        {
+            var servis = new DepoTransferServisi(db);
+            if (!(await servis.IsteAsync(o.KaynakDepoId, o.HedefDepoId, o.UrunId, o.Kg, null)).Basarili) continue;
+            var id = await db.DepoTransferleri.OrderByDescending(t => t.Id).Select(t => t.Id).FirstAsync();
+            if (n++ % 2 == 0) await servis.SevkEtAsync(id, null);   // yarısı yolda görünsün
+        }
+        Console.WriteLine($"Örnek transferler: {n}");
     }
 
     /// <summary>Müdür, beş birim şefi ve her birimde personel.</summary>

@@ -26,13 +26,14 @@ public class SiparisSayfasi : Sayfa
         var baslik = Arayuz.Panel(DockStyle.Top, 58);
         baslik.Controls.Add(_ozet);
         baslik.Controls.Add(Etiket("Sipariş ve toplama", Gorunum.BaslikFont));
-        var cubuk = Arayuz.Cubuk(52, Arayuz.Birincil(Arayuz.Dugme("Yeni sipariş", 130, async (_, _) => await YeniAsync())),
-            Arayuz.Dugme("Dalga toplama", 130, async (_, _) => await DalgaAsync()),
-            Arayuz.Dugme("Siparişi iptal et", 140, async (_, _) => await IptalAsync()),
-            Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
-            Arayuz.Dugme("Toplama fişi yazdır", 170, (_, _) => FisYazdir()),
-            Arayuz.Dugme("Stok ayır", 110, async (_, _) => await RezervasyonAsync(true)),
-            Arayuz.Dugme("Ayırmayı kaldır", 140, async (_, _) => await RezervasyonAsync(false)));
+        var cubuk = Arayuz.Cubuk(52, Arayuz.Birincil(Arayuz.Dugme("Yeni sipariş", 115, async (_, _) => await YeniAsync())),
+            Arayuz.Dugme("Depo öner", 100, async (_, _) => await DepoOnerAsync()),
+            Arayuz.Dugme("Dalga toplama", 125, async (_, _) => await DalgaAsync()),
+            Arayuz.Dugme("İptal et", 85, async (_, _) => await IptalAsync()),
+            Arayuz.Dugme("Yenile", 75, async (_, _) => await YenileAsync()),
+            Arayuz.Dugme("Fiş yazdır", 100, (_, _) => FisYazdir()),
+            Arayuz.Dugme("Stok ayır", 95, async (_, _) => await RezervasyonAsync(true)),
+            Arayuz.Dugme("Ayırmayı kaldır", 125, async (_, _) => await RezervasyonAsync(false)));
 
         _gorunum = Arayuz.Izgara(_izgara, "Açık satış siparişi yok");
         _gorunum.OptionsSelection.MultiSelect = true;
@@ -158,6 +159,38 @@ public class SiparisSayfasi : Sayfa
             var sonuc = await Servis(db).IptalAsync(s.Id);
             if (!sonuc.Basarili) Arayuz.Hata(this, sonuc.Mesaj);
             await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    /// <summary>Seçili siparişi hangi depo karşılayabilir; genel merkez başka depoya aktarabilir.</summary>
+    private async Task DepoOnerAsync()
+    {
+        if (_gorunum.GetFocusedRow() is not Satir s) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var servis = new DepoSecimServisi(db);
+            IDepoSecimStratejisi[] stratejiler = [new EnYakinDepo(), new EnBolStoklu()];
+            var secim = Giris.Liste(stratejiler.Select(x => new Secenek(x, x.Ad)));
+            secim.Dock = DockStyle.Top;
+            var izgara = new GridControl { Dock = DockStyle.Fill };
+            var v = Arayuz.Izgara(izgara);
+            async Task Doldur()
+            {
+                izgara.DataSource = await servis.AdaylarAsync(s.Id, Giris.Deger<IDepoSecimStratejisi>(secim) ?? stratejiler[0]);
+                Arayuz.Sutunlar(v, (nameof(DepoAdayi.Depo), "Depo", 0), (nameof(DepoAdayi.KarsilananKalem), "Karşılanan", 100),
+                    (nameof(DepoAdayi.ToplamKalem), "Kalem", 60), (nameof(DepoAdayi.FazlaKg), "Fazla stok kg", 110), (nameof(DepoAdayi.MesafeKm), "Km", 70));
+            }
+            var icerik = Arayuz.Panel(DockStyle.Fill);
+            icerik.Controls.Add(izgara);
+            icerik.Controls.Add(secim);
+            izgara.Load += async (_, _) => await Doldur();
+            secim.SelectedIndexChanged += async (_, _) => await Doldur();
+            if (Pencere.Goster(this, $"{s.No} için depo önerisi", 760, 520, icerik, "Bu depoya aktar", async () =>
+                    !Oturum.Profil.TumDepolar ? Business.Ortak.Sonuc.Hata("Siparişi başka depoya yalnız genel merkez aktarır.")
+                    : v.GetFocusedRow() is DepoAdayi a ? await servis.AtaAsync(s.Id, a.DepoId) : Business.Ortak.Sonuc.Hata("Depo seçin.")))
+                await YenileAsync();
         }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }

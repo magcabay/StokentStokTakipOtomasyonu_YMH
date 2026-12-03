@@ -174,3 +174,66 @@ public class AbcRaporu : Rapor
     /// <summary>Üründen ÖNCEKİ birikimli paya göre sınıf.</summary>
     public static string Sinif(decimal oncekiPay) => oncekiPay < 0.80m ? "A" : oncekiPay < 0.95m ? "B" : "C";
 }
+
+/// <summary>Dönem sonu envanteri: açılış + giriş − çıkış ± transfer, fire, iade, sayım farkı = kapanış.</summary>
+public class DonemRaporu(string ad, DateTime baslangic, DateTime bitis) : Rapor
+{
+    public override string Ad => ad;
+    public override string Aciklama => $"{baslangic.ToLocalTime():dd.MM.yyyy} – {bitis.ToLocalTime():dd.MM.yyyy} arası iplik bazında envanter hareketi (kg ve ₺).";
+
+    public static IEnumerable<DonemRaporu> Hazir(DateTime simdi)
+    {
+        var ay = new DateTime(simdi.Year, simdi.Month, 1, 0, 0, 0, DateTimeKind.Local).ToUniversalTime();
+        var yil = new DateTime(simdi.Year, 1, 1, 0, 0, 0, DateTimeKind.Local).ToUniversalTime();
+        var son = DateTime.UtcNow;
+        return [new("Aylık envanter (bu ay)", ay, son), new("Aylık envanter (geçen ay)", ay.ToLocalTime().AddMonths(-1).ToUniversalTime(), ay),
+            new("Yıllık envanter (bu yıl)", yil, son), new("Yıllık envanter (son 12 ay)", son.AddYears(-1), son)];
+    }
+
+    public override async Task<DataTable> UretAsync(DepoDbContext db, CancellationToken ct = default)
+    {
+        var t = Tablo(("Kod", typeof(string)), ("İplik", typeof(string)), ("Açılış", typeof(decimal)), ("Giriş", typeof(decimal)),
+            ("Satış çıkışı", typeof(decimal)), ("Depo transferi", typeof(decimal)), ("Fire / iade", typeof(decimal)), ("Sayım farkı", typeof(decimal)),
+            ("Kapanış", typeof(decimal)), ("Kapanış değeri (₺)", typeof(decimal)), ("Sayım farkı (₺)", typeof(decimal)));
+        var urunler = await db.Urunler.AsNoTracking().OrderBy(u => u.Sku).ToListAsync(ct);
+        var stok = await db.StokKayitlari.GroupBy(s => s.UrunId).Select(g => new { g.Key, Kg = g.Sum(s => s.Miktar) }).ToDictionaryAsync(x => x.Key, x => x.Kg, ct);
+        var hareketler = await db.StokHareketleri.AsNoTracking().Where(h => h.Tarih >= baslangic).ToListAsync(ct);
+        foreach (var u in urunler)
+        {
+            var kendi = hareketler.Where(h => h.UrunId == u.Id).ToList();
+            static decimal Net(IEnumerable<StokHareket> l) => l.Sum(h => h.StokEtkileri().Sum(e => e.Degisim));
+            var donem = kendi.Where(h => h.Tarih < bitis).ToList();
+            var kapanis = stok.GetValueOrDefault(u.Id) - Net(kendi.Where(h => h.Tarih >= bitis));
+            var acilis = kapanis - Net(donem);
+            if (acilis == 0 && kapanis == 0 && donem.Count == 0) continue;
+            var sayim = Net(donem.OfType<SayimDuzeltmeHareketi>());
+            t.Rows.Add(u.Sku, u.Ad, acilis, Net(donem.Where(h => h is GirisHareketi or IadeHareketi)), -Net(donem.OfType<CikisHareketi>()),
+                Net(donem.Where(h => h is DepoSevkHareketi or DepoKabulHareketi)), Net(donem.Where(h => h is FireHareketi or TedarikciIadeHareketi)),
+                sayim, kapanis, kapanis * u.BirimFiyat, sayim * u.BirimFiyat);
+        }
+        return t;
+    }
+}
+
+public class SayimDogrulukRaporu : Rapor
+{
+    public override string Ad => "Sayım doğruluğu";
+    public override string Aciklama => "Tamamlanan sayımlar: sayılan satır, tam tutan satır, doğruluk oranı ve fark.";
+
+    public override async Task<DataTable> UretAsync(DepoDbContext db, CancellationToken ct = default)
+    {
+        var t = Tablo(("Sayım", typeof(string)), ("Tür", typeof(string)), ("Tarih", typeof(DateTime)), ("Sayılan satır", typeof(int)),
+            ("Tutan satır", typeof(int)), ("Doğruluk %", typeof(decimal)), ("Net fark (kg)", typeof(decimal)));
+        var liste = await db.SayimOturumlari.AsNoTracking().Include(o => o.Satirlar)
+            .Where(o => o.Durum == Entities.Sayim.SayimDurumu.Tamamlandi).OrderByDescending(o => o.Id).ToListAsync(ct);
+        foreach (var o in liste)
+        {
+            var s = o.Satirlar.Where(x => x.SayilanMiktar != null).ToList();
+            if (s.Count == 0) continue;
+            var tutan = s.Count(x => x.Fark == 0);
+            t.Rows.Add(o.SayimNo, o.Tip switch { Entities.Sayim.SayimTipi.Tam => "Yıllık", Entities.Sayim.SayimTipi.Aylik => "Aylık", _ => "Koridor" },
+                (o.Bitis ?? o.Baslangic).ToLocalTime(), s.Count, tutan, Math.Round(tutan * 100m / s.Count, 1), s.Sum(x => x.Fark ?? 0));
+        }
+        return t;
+    }
+}

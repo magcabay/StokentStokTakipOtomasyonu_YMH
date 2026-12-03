@@ -26,12 +26,12 @@ public abstract class YetkiProfili
 
     public static string[] BirimEkranlari(Birim birim) => birim switch
     {
-        Birim.MalKabul => ["giris", "sevkiyat", "rampa", "stok"],
-        Birim.Depolama => ["stok", "depo", "paket", "rota"],
+        Birim.MalKabul => ["giris", "sevkiyat", "rampa", "stok", "transfer"],
+        Birim.Depolama => ["stok", "depo", "paket", "rota", "transfer"],
         Birim.ToplamaPaketleme => ["cikis", "paket", "rota", "stok"],
-        Birim.Sevkiyat => ["sevkiyat", "rampa", "harita", "paket"],
+        Birim.Sevkiyat => ["sevkiyat", "rampa", "harita", "paket", "transfer"],
         Birim.KaliteSayim => ["sayim", "depo", "stok"],
-        _ => ["stok", "giris", "cikis", "paket", "sevkiyat", "harita", "sayim", "depo", "rampa", "rota"]
+        _ => ["stok", "giris", "cikis", "paket", "sevkiyat", "harita", "sayim", "depo", "rampa", "rota", "transfer"]
     };
 
     public static string RolAdi(KullaniciRolu rol) => rol switch

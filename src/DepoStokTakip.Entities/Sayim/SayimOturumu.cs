@@ -4,7 +4,8 @@ using DepoStokTakip.Entities.Urunler;
 
 namespace DepoStokTakip.Entities.Sayim;
 
-public enum SayimTipi { Tam = 1, Dongusel = 2 }
+/// <summary>Tam = yıllık sayım, Dongusel = koridor, Aylik = vadesi gelen (ABC) ürünler.</summary>
+public enum SayimTipi { Tam = 1, Dongusel = 2, Aylik = 3 }
 
 public enum SayimDurumu { Acik = 1, Tamamlandi = 2, Iptal = 99 }
 
@@ -36,5 +37,11 @@ public class SayimSatiri : BaseEntity
     public decimal? SayilanMiktar { get; set; }
     public int? SayanKullaniciId { get; set; }
 
+    public int SayimAdedi { get; set; }
+    /// <summary>İlk sayımda fark büyükse satır ikinci kez sayılmadan kapanamaz.</summary>
+    public bool IkinciSayimBekliyor { get; set; }
+
     public decimal? Fark => SayilanMiktar - SistemMiktari;
+    public bool BuyukFark => Fark is { } f && Math.Abs(f) > Math.Max(5m, SistemMiktari * 0.02m);
+    public bool Sayilacak => SayilanMiktar is null || IkinciSayimBekliyor;
 }
