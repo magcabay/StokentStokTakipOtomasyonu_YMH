@@ -1,0 +1,27 @@
+# İlerleme (kaldığımız yer)
+
+Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push onayla.
+
+## Faz 1 eksikleri
+(İşlem logu ve bildirim altyapısı hazır: Business/Ortak/LogVeBildirim.cs; ekranları yok.)
+- [x] Stok rezervasyonu (sipariş ekranında ayır / bırak)
+- [ ] Mal kabul: ASN'e bağlı beklenen/gelen/hasarlı, sevkiyatı kapatma, cross-docking
+- [ ] Satış siparişi oluşturma / iptal; dalga toplama (çoklu sipariş onayı)
+- [ ] Sevkiyat ve taşıma aracı oluşturma; siparişten giden sevkiyat (araca yükleme); özel gecikme süresi
+- [ ] Paketleme: palet sayısı, brüt ağırlık, hacim
+- [ ] Transfer ekranı
+- [ ] İade kalite kararı: stoğa al / tedarikçiye iade / imha
+- [ ] Depo yapısı ekranı (göz kilitle, koridor ekle, göz etiketi)
+- [ ] Ürün fotoğrafı
+- [ ] Uyarılar (kritik stok, SKT, dolu göz, geciken) + olayların arayüze bağlanması
+- [ ] İşlem logu ekranı
+- [ ] Raporlar: en çok çıkanlar, operatör toplama süresi / hatalı okutma
+- [ ] Pano: operatör görevleri
+
+## Ayrıca
+- [ ] Koyu / açık tema düzgün çalışmıyor (kullanıcı bildirdi)
+
+## Faz 2 (Faz 1'den sonra denetlenecek)
+- El terminali ayrı telefon boyutunda pencere, birden fazla açılabilmeli
+- Rampa takvimi gün/hafta görünümü, harita listeleri (bugün gelecek / yolda / geciken)
+- Terminal işlemi 3D'ye anında yansımalı; tahmin ekranında yoldaki sevkiyatlar

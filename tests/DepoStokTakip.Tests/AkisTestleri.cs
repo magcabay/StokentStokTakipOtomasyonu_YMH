@@ -2,6 +2,8 @@ using DepoStokTakip.Business.Lojistik;
 using DepoStokTakip.Business.Simulasyon;
 using DepoStokTakip.Business.Siparisler;
 using DepoStokTakip.Business.Stok;
+using DepoStokTakip.Entities.Cariler;
+using DepoStokTakip.Entities.Siparisler;
 using DepoStokTakip.Entities.Stok;
 using Xunit;
 
@@ -59,6 +61,32 @@ public class AkisTestleri
         Assert.True(sonuc.Basarili, sonuc.Mesaj);
         Assert.Equal(40, v.StokMiktari(v.Vida.Id, gorev.HedefGozId));
         Assert.Empty(await servis.OnerilerAsync());
+    }
+
+    [Fact]
+    public async Task Ayrilan_stok_baska_siparise_gitmez_ve_toplamada_kullanilir()
+    {
+        using var v = new TestVeri();
+        var stok = new StokHareketServisi(v.Db);
+        await stok.UygulaAsync(new GirisHareketi { UrunId = v.Vida.Id, Miktar = 100, HedefGozId = v.NormalGozler[0].Id });
+        var musteri = new Musteri { Kod = "M", Unvan = "M" };
+        SatisSiparisi Yeni(string no) => new() { SiparisNo = no, Cari = musteri, Durum = SiparisDurumu.Onaylandi,
+            Kalemler = { new SiparisKalemi { UrunId = v.Vida.Id, Miktar = 70 } } };
+        var s1 = Yeni("S1"); var s2 = Yeni("S2");
+        v.Db.Siparisler.AddRange(s1, s2);
+        v.Db.SaveChanges();
+
+        var rezervasyon = new RezervasyonServisi(v.Db);
+        var servis = new SatisSiparisServisi(v.Db, stok);
+        Assert.True((await rezervasyon.AyirAsync(s1.Id)).Basarili);
+        Assert.False((await rezervasyon.AyirAsync(s2.Id)).Basarili);   // serbest 30 kg kaldı
+        Assert.False((await stok.UygulaAsync(new CikisHareketi { UrunId = v.Vida.Id, Miktar = 50, KaynakGozId = v.NormalGozler[0].Id })).Basarili);
+
+        var sonuc = await servis.ToplamayiOnaylaAsync(s1.Id, null);
+        Assert.True(sonuc.Basarili, sonuc.Mesaj);
+        Assert.Equal(30, await stok.ToplamStokAsync(v.Vida.Id));
+        Assert.Empty(v.Db.StokRezervasyonlari);
+        Assert.Equal(0, v.Db.StokKayitlari.Sum(k => k.RezerveMiktar));
     }
 
     [Theory]

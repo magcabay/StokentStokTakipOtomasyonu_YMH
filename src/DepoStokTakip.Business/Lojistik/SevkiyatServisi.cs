@@ -42,6 +42,7 @@ public class SevkiyatServisi(DepoDbContext db)
         s.GecikmeBildir(ekSure, neden);
         await db.SaveChangesAsync(ct);
         SevkiyatGecikti?.Invoke(this, s);
+        BildirimMerkezi.Yayinla(this, $"{s.SevkiyatNo} gecikti: yeni tahmini varış {s.TahminiVaris.ToLocalTime():dd.MM HH:mm}");
         return Sonuc.Tamam($"{s.SevkiyatNo} için yeni tahmini varış kaydedildi.");
     }
 }

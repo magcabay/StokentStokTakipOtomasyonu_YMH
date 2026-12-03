@@ -28,13 +28,13 @@ public class IkmalServisi(DepoDbContext db, StokHareketServisi stok)
             var toplama = grup.Where(s => s.Goz!.Tip == GozTipi.Toplama).ToList();
             var toplamaKg = toplama.Sum(s => s.Miktar);
             if (toplamaKg >= grup.First().Urun!.MinStok * 0.5m) continue;
-            var yedek = grup.Where(s => s.Goz!.Tip == GozTipi.Yedek).OrderBy(s => s.OlusturmaTarihi).FirstOrDefault();
+            var yedek = grup.Where(s => s.Goz!.Tip == GozTipi.Yedek && s.KullanilabilirMiktar > 0).OrderBy(s => s.OlusturmaTarihi).FirstOrDefault();
             if (yedek is null) continue;
 
             var ayniLot = toplama.FirstOrDefault(s => s.LotNo == yedek.LotNo);
             var hedef = ayniLot?.Goz ?? (bosSira.Count > 0 ? bosSira.Dequeue() : null);
             if (hedef is null) continue;
-            gorevler.Add(new IkmalGorevi(grup.Key, yedek.Urun!.Ad, yedek.LotNo, yedek.GozId, yedek.Goz!.Kod, hedef.Id, hedef.Kod, yedek.Miktar, toplamaKg));
+            gorevler.Add(new IkmalGorevi(grup.Key, yedek.Urun!.Ad, yedek.LotNo, yedek.GozId, yedek.Goz!.Kod, hedef.Id, hedef.Kod, yedek.KullanilabilirMiktar, toplamaKg));
         }
         return gorevler.OrderBy(g => g.ToplamaGozundeKg).ToList();
     }

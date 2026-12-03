@@ -53,8 +53,17 @@ public class StokHareketServisi(DepoDbContext db)
             {
                 if (etki.Degisim == 0) continue;
                 var kayit = await KayitGetirVeyaOlusturAsync(hareket, etki.GozId, ct);
-                if (etki.Degisim > 0) kayit.Ekle(etki.Degisim);
-                else kayit.Dus(-etki.Degisim);
+                if (etki.Degisim > 0) { kayit.Ekle(etki.Degisim); continue; }
+                var azalan = -etki.Degisim;
+                if (hareket is CikisHareketi cikis)
+                {
+                    // Sipariş kendi ayırdığını kullanır; başka siparişe ayrılmış mala dokunamaz
+                    if (cikis.SiparisId is { } siparisId) await RezervasyonuKullanAsync(kayit, siparisId, azalan, ct);
+                    if (azalan > kayit.KullanilabilirMiktar && azalan <= kayit.Miktar)
+                        throw new YetersizStokException(kayit.UrunId, kayit.GozId, kayit.KullanilabilirMiktar, azalan);
+                }
+                kayit.Dus(azalan);
+                await RezervasyonlariEsitleAsync(kayit, ct);
             }
 
             db.StokHareketleri.Add(hareket);
@@ -116,15 +125,47 @@ public class StokHareketServisi(DepoDbContext db)
         return kayit;
     }
 
+    private Task<List<StokRezervasyonu>> RezervasyonlarAsync(StokKaydi k, CancellationToken ct) =>
+        db.StokRezervasyonlari.Where(r => r.UrunId == k.UrunId && r.GozId == k.GozId && r.LotNo == k.LotNo).OrderBy(r => r.Id).ToListAsync(ct);
+
+    private async Task RezervasyonuKullanAsync(StokKaydi kayit, int siparisId, decimal miktar, CancellationToken ct)
+    {
+        foreach (var r in (await RezervasyonlarAsync(kayit, ct)).Where(r => r.SiparisId == siparisId && r.Miktar > 0))
+        {
+            var pay = Math.Min(miktar, r.Miktar);
+            if (pay <= 0) break;
+            kayit.RezervasyonuBirak(pay);
+            r.Miktar -= pay;
+            miktar -= pay;
+            if (r.Miktar == 0) db.StokRezervasyonlari.Remove(r);
+        }
+    }
+
+    /// <summary>Fire, sayım veya transfer ayrılmış malı da götürdüyse rezervasyon kayıtları (en yeniden başlayarak) kısılır.</summary>
+    private async Task RezervasyonlariEsitleAsync(StokKaydi kayit, CancellationToken ct)
+    {
+        var liste = (await RezervasyonlarAsync(kayit, ct)).Where(r => db.Entry(r).State != EntityState.Deleted).ToList();
+        var fazla = liste.Sum(r => r.Miktar) - kayit.RezerveMiktar;
+        for (var i = liste.Count - 1; i >= 0 && fazla > 0; i--)
+        {
+            var pay = Math.Min(fazla, liste[i].Miktar);
+            liste[i].Miktar -= pay;
+            fazla -= pay;
+            if (liste[i].Miktar == 0) db.StokRezervasyonlari.Remove(liste[i]);
+        }
+    }
+
     public Task<decimal> ToplamStokAsync(int urunId, CancellationToken ct = default) =>
         db.StokKayitlari.Where(s => s.UrunId == urunId).SumAsync(s => s.Miktar, ct);
 
     private async Task KritikStokKontrolAsync(int urunId, CancellationToken ct)
     {
-        if (KritikStokaDustu is null) return;
         var urun = await db.Urunler.AsNoTracking().FirstAsync(u => u.Id == urunId, ct);
         var toplam = await ToplamStokAsync(urunId, ct);
         if (urun.MinStok > 0 && toplam < urun.MinStok)
-            KritikStokaDustu.Invoke(this, new KritikStokEventArgs(urun.Id, urun.Ad, toplam, urun.MinStok));
+        {
+            KritikStokaDustu?.Invoke(this, new KritikStokEventArgs(urun.Id, urun.Ad, toplam, urun.MinStok));
+            BildirimMerkezi.Yayinla(this, $"Kritik stok: {urun.Ad} · {toplam:#,##0.##} / min {urun.MinStok:#,##0.##}");
+        }
     }
 }

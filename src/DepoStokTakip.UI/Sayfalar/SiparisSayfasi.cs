@@ -26,7 +26,9 @@ public class SiparisSayfasi : Sayfa
         baslik.Controls.Add(_ozet);
         baslik.Controls.Add(Etiket("Sipariş ve toplama", Gorunum.BaslikFont));
         var cubuk = Arayuz.Cubuk(52, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
-            Arayuz.Dugme("Toplama fişi yazdır", 170, (_, _) => FisYazdir()));
+            Arayuz.Dugme("Toplama fişi yazdır", 170, (_, _) => FisYazdir()),
+            Arayuz.Dugme("Stok ayır", 110, async (_, _) => await RezervasyonAsync(true)),
+            Arayuz.Dugme("Ayırmayı kaldır", 140, async (_, _) => await RezervasyonAsync(false)));
 
         _gorunum = Arayuz.Izgara(_izgara, "Açık satış siparişi yok");
         _gorunum.FocusedRowObjectChanged += async (_, _) => await PlanAsync();
@@ -107,14 +109,30 @@ public class SiparisSayfasi : Sayfa
 
             _planIzgara.DataSource = plan.Veri!.Adimlar.Select(a => new
             {
-                Goz = a.GozKodu, Urun = a.UrunAdi, Lot = a.LotNo, a.Miktar
+                Goz = a.GozKodu, Urun = a.UrunAdi, Lot = a.LotNo, a.Miktar, Ayrim = a.Ayrilmis ? "Ayrıldı" : ""
             }).ToList();
-            Arayuz.Sutunlar(_planGorunum, ("Goz", "Göz", 100), ("Urun", "Ürün", 0), ("Lot", "Lot", 80), ("Miktar", "Kg", 80));
+            Arayuz.Sutunlar(_planGorunum, ("Goz", "Göz", 100), ("Urun", "Ürün", 0), ("Lot", "Lot", 80), ("Miktar", "Kg", 80), ("Ayrim", "Rezerv", 80));
             _uyari.Text = string.Join(Environment.NewLine, plan.Veri.Eksikler.Concat(plan.Veri.Uyarilar));
             _uyari.Appearance.ForeColor = Gorunum.Kritik;
             _onayla.Enabled = plan.Veri.Adimlar.Count > 0;
         }
         catch (Exception ex) { _uyari.Text = ex.GetBaseException().Message; }
+    }
+
+    private async Task RezervasyonAsync(bool ayir)
+    {
+        if (_gorunum.GetFocusedRow() is not Satir s) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var servis = new RezervasyonServisi(db);
+            var sonuc = ayir ? await servis.AyirAsync(s.Id) : await servis.BirakAsync(s.Id);
+            if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
+            await PlanAsync();
+            _uyari.Text = sonuc.Mesaj;
+            _uyari.Appearance.ForeColor = Gorunum.Normal;
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 
     private void FisYazdir()

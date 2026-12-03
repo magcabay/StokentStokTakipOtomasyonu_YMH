@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DepoStokTakip.Business.Siparisler;
 
 public record SiparisToplamaSatiri(int KalemId, int UrunId, string UrunAdi, int GozId, string GozKodu,
-    string LotNo, DateOnly? Skt, decimal Miktar);
+    string LotNo, DateOnly? Skt, decimal Miktar, bool Ayrilmis = false);
 
 public record SiparisPlani(List<SiparisToplamaSatiri> Adimlar, List<string> Eksikler, List<string> Uyarilar);
 
@@ -42,6 +42,17 @@ public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
         {
             var kalem = grup.First();
             var istenen = grup.Sum(k => k.KalanMiktar);
+            // Önce bu siparişe ayrılmış stok kullanılır, kalan serbest stoktan planlanır
+            var ayrilanlar = await db.StokRezervasyonlari.AsNoTracking().Where(r => r.SiparisId == siparisId && r.UrunId == grup.Key).ToListAsync(ct);
+            foreach (var r in ayrilanlar)
+            {
+                var al = Math.Min(r.Miktar, istenen);
+                if (al <= 0) break;
+                var gozKodu = await db.Gozler.Where(g => g.Id == r.GozId).Select(g => g.Kod).FirstAsync(ct);
+                adimlar.Add(new SiparisToplamaSatiri(kalem.Id, grup.Key, kalem.Urun!.Ad, r.GozId, gozKodu, r.LotNo, null, al, true));
+                istenen -= al;
+            }
+            if (istenen <= 0) continue;
             var plan = await planlayici.PlanlaAsync(grup.Key, istenen, ct);
             if (!plan.Basarili)
             {

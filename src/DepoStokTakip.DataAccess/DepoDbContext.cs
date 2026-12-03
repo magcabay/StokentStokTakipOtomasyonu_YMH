@@ -30,6 +30,7 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
     public DbSet<Musteri> Musteriler => Set<Musteri>();
 
     public DbSet<StokKaydi> StokKayitlari => Set<StokKaydi>();
+    public DbSet<StokRezervasyonu> StokRezervasyonlari => Set<StokRezervasyonu>();
     public DbSet<StokHareket> StokHareketleri => Set<StokHareket>();
 
     public DbSet<TasimaAraci> TasimaAraclari => Set<TasimaAraci>();
@@ -132,6 +133,12 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
             e.Property(x => x.RezerveMiktar);
             e.HasOne(x => x.Urun).WithMany().HasForeignKey(x => x.UrunId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Goz).WithMany().HasForeignKey(x => x.GozId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<StokRezervasyonu>(e =>
+        {
+            e.HasIndex(x => x.SiparisId);
+            e.HasOne(x => x.Urun).WithMany().HasForeignKey(x => x.UrunId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // Stok hareketleri: TPH. Aynı anlamdaki alanlar (HedefGozId, KaynakGozId, GozId, MusteriId) tek sütunu paylaşır.

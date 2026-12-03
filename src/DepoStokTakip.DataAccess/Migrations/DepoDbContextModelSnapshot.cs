@@ -947,6 +947,49 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.ToTable("StokKayitlari");
                 });
 
+            modelBuilder.Entity("DepoStokTakip.Entities.Stok.StokRezervasyonu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AktifMi")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("GozId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LotNo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Miktar")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SiparisId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UrunId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiparisId");
+
+                    b.HasIndex("UrunId");
+
+                    b.ToTable("StokRezervasyonlari");
+                });
+
             modelBuilder.Entity("DepoStokTakip.Entities.Urunler.Kategori", b =>
                 {
                     b.Property<int>("Id")
@@ -1540,6 +1583,17 @@ namespace DepoStokTakip.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("Goz");
+
+                    b.Navigation("Urun");
+                });
+
+            modelBuilder.Entity("DepoStokTakip.Entities.Stok.StokRezervasyonu", b =>
+                {
+                    b.HasOne("DepoStokTakip.Entities.Urunler.Urun", "Urun")
+                        .WithMany()
+                        .HasForeignKey("UrunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Urun");
                 });
