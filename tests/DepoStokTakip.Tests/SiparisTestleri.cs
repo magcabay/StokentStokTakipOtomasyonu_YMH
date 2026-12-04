@@ -10,6 +10,22 @@ namespace DepoStokTakip.Tests;
 public class SiparisTestleri
 {
     [Fact]
+    public async Task Simulasyon_stoktan_buyuk_olmayan_rastgele_siparisler_uretir()
+    {
+        using var v = new TestVeri();
+        await new StokHareketServisi(v.Db).UygulaAsync(new GirisHareketi { UrunId = v.Vida.Id, Miktar = 500, HedefGozId = v.NormalGozler[0].Id });
+        v.Db.Musteriler.Add(new Musteri { Kod = "M1", Unvan = "Müşteri" });
+        await v.Db.SaveChangesAsync();
+
+        var sonuc = await new Business.Simulasyon.SimulasyonServisi(v.Db).RastgeleSiparislerAsync(3, tohum: 7);
+
+        Assert.True(sonuc.Basarili, sonuc.Mesaj);
+        var siparisler = v.Db.Siparisler.OfType<SatisSiparisi>().ToList();
+        Assert.Equal(3, siparisler.Count);
+        Assert.All(v.Db.Set<SiparisKalemi>(), k => Assert.InRange(k.Miktar, 5m, 50m));
+    }
+
+    [Fact]
     public async Task Toplama_onayi_stoku_duser_ve_siparisi_tamamlar()
     {
         using var v = new TestVeri();

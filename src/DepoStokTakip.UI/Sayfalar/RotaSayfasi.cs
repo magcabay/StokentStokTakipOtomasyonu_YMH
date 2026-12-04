@@ -36,7 +36,8 @@ public class RotaSayfasi : Sayfa
         var cubuk = Arayuz.Cubuk(52, _rota, _hiz,
             Arayuz.Birincil(Arayuz.Dugme("Simülasyonu başlat", 180, (_, _) => Baslat())),
             Arayuz.Dugme("Açık siparişler (dalga)", 190, async (_, _) => await DalgaAsync()),
-            Arayuz.Dugme("Rastgele 15 durak", 160, (_, _) => Rastgele()));
+            Arayuz.Dugme("Rastgele 15 durak", 160, (_, _) => Rastgele()),
+            Arayuz.Dugme("5 rastgele sipariş üret", 190, async (_, _) => await SiparisUretAsync()));
         _rota.SelectedIndexChanged += (_, _) => Hesapla();
         _hiz.SelectedIndexChanged += (_, _) => _plan.Hiz = Giris.Deger<int>(_hiz);
         _karsilastirma = Etiket("", Gorunum.BolumBaslikFont);
@@ -73,6 +74,21 @@ public class RotaSayfasi : Sayfa
             Hesapla();
         }
         catch (Exception ex) { _durum.Text = ex.GetBaseException().Message; }
+    }
+
+    /// <summary>Gerçek siparişler üretir ve hemen dalga olarak gösterir (siparişler normal akışa da girer).</summary>
+    private async Task SiparisUretAsync()
+    {
+        if (!Arayuz.Onay(this, "5 rastgele satış siparişi oluşturulsun mu?\nSiparişler toplama ekranına da düşer.")) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var sonuc = await new SimulasyonServisi(db).RastgeleSiparislerAsync(5);
+            if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
+            await DalgaAsync();
+            _durum.Text = "✔ " + sonuc.Mesaj + " · " + _kaynak;
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 
     private void Rastgele()

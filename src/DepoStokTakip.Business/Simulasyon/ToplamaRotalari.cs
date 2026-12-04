@@ -1,4 +1,7 @@
+using DepoStokTakip.Business.Ortak;
 using DepoStokTakip.Business.Siparisler;
+using DepoStokTakip.Entities.Lokasyon;
+using DepoStokTakip.Entities.Siparisler;
 using DepoStokTakip.Business.Stok;
 using DepoStokTakip.DataAccess;
 using Microsoft.EntityFrameworkCore;
@@ -98,6 +101,29 @@ public class SimulasyonServisi(DepoDbContext db)
     }
 
     /// <summary>Açık siparişleri tek tek toplamakla hepsini tek turda (dalga) toplamayı karşılaştırır.</summary>
+    /// <summary>
+    /// Simülasyon için gerçek satış siparişi üretir: stoğu olan ipliklerden rastgele 1-4 kalem, stoğun en fazla %10'u.
+    /// Siparişler normal akışa girer (toplama, paketleme, sevkiyat).
+    /// </summary>
+    public async Task<Sonuc> RastgeleSiparislerAsync(int adet, int? tohum = null, CancellationToken ct = default)
+    {
+        var zar = tohum is null ? Random.Shared : new Random(tohum.Value);
+        var musteriler = await db.Musteriler.AsNoTracking().Where(m => m.AktifMi).Select(m => m.Id).ToListAsync(ct);
+        var stoklar = await db.StokKayitlari.AsNoTracking().Where(s => s.Miktar > 0 && s.Goz!.Raf!.Bolge!.Tip != BolgeTipi.Iade)
+            .GroupBy(s => s.UrunId).Select(g => new { UrunId = g.Key, Kg = g.Sum(s => s.Miktar) }).ToListAsync(ct);
+        if (musteriler.Count == 0 || stoklar.Count == 0) return Sonuc.Hata("Sipariş üretmek için müşteri ve stok gerekli.");
+        var servis = new SatisSiparisServisi(db, new StokHareketServisi(db));
+        for (var i = 0; i < adet; i++)
+        {
+            var kalemler = stoklar.OrderBy(_ => zar.Next()).Take(zar.Next(1, 5))
+                .Select(s => (s.UrunId, Kg: Math.Max(5m, Math.Round(s.Kg * (decimal)(0.02 + zar.NextDouble() * 0.08) / 5) * 5))).ToList();
+            var oncelik = zar.Next(10) == 0 ? SiparisOnceligi.Acil : SiparisOnceligi.Normal;
+            var sonuc = await servis.OlusturAsync(musteriler[zar.Next(musteriler.Count)], oncelik, DateTime.Now.AddDays(zar.Next(1, 4)), kalemler, ct);
+            if (!sonuc.Basarili) return sonuc;
+        }
+        return Sonuc.Tamam($"{adet} rastgele sipariş oluşturuldu; açık siparişler dalgasına eklendi.");
+    }
+
     public async Task<DalgaOzeti> DalgaAsync(DepoPlani plan, IToplamaRotasi rota, CancellationToken ct = default)
     {
         var servis = new SatisSiparisServisi(db, new StokHareketServisi(db));
