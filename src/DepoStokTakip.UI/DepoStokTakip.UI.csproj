@@ -38,6 +38,7 @@
     <EmbeddedResource Include="wwwroot\depo3b.html" LogicalName="Web.depo3b.html" />
     <EmbeddedResource Include="wwwroot\harita.html" LogicalName="Web.harita.html" />
     <EmbeddedResource Include="wwwroot\kamera.html" LogicalName="Web.kamera.html" />
+    <EmbeddedResource Include="wwwroot\saha.html" LogicalName="Web.saha.html" />
   </ItemGroup>
 
   <!-- Veritabanı bağlantısı: Git'e gönderilmez, varsa çıktı klasörüne kopyalanır -->

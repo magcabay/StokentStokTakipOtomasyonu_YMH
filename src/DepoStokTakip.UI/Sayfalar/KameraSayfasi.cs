@@ -5,6 +5,8 @@ using DepoStokTakip.UI.Ortak;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraTab;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace DepoStokTakip.UI.Sayfalar;
 
@@ -20,6 +22,9 @@ public class KameraSayfasi : Sayfa
     private readonly GridView _beklenen;
     private readonly LabelControl _durum;
     private List<Kamera> _kameralar = [];
+    /// <summary>Sahanın 3D canlandırması: tırlar kapıdan girer, rampaya yanaşır, boşaltılır.</summary>
+    private readonly WebView2 _saha = new() { Dock = DockStyle.Fill };
+    private bool _sahaAcik;
 
     public override string Baslik => "Kameralar";
 
@@ -47,7 +52,11 @@ public class KameraSayfasi : Sayfa
         sag.Controls.Add(Arayuz.Bolum("Bugün beklenen tırlar", _beklenenIzgara));
         sag.Controls.Add(form);
 
-        Controls.Add(_duvar);
+        var sekmeler = new XtraTabControl { Dock = DockStyle.Fill };
+        sekmeler.TabPages.Add("3D saha").Controls.Add(_saha);
+        sekmeler.TabPages.Add("Kamera duvarı").Controls.Add(_duvar);
+        sekmeler.Padding = new Padding(0, 0, Gorunum.O(10), 0);
+        Controls.Add(sekmeler);
         Controls.Add(sag);
         Controls.Add(baslik);
     }
@@ -66,6 +75,17 @@ public class KameraSayfasi : Sayfa
             Giris.Doldur(_kamera, _kameralar.Select(k => new Secenek(k.Id, $"{k.Ad} · {k.TurAdi}")));
             if (_kameralar.Any(k => k.Id == oncekiSecim)) Giris.Sec(_kamera, oncekiSecim);
             await DuvariKurAsync(servis, beklenen);
+            if (!_sahaAcik)
+            {
+                _sahaAcik = true;
+                var rampalar = _kameralar.OfType<RampaKamerasi>().Select(k => k.Ad.Split(' ')[0]).ToList();
+                _ = WebSayfa.GosterAsync(_saha, "Web.saha.html", new
+                {
+                    depo = Oturum.Depo?.Ad ?? "",
+                    rampalar,
+                    araclar = beklenen.Select(b => new { plaka = b.Plaka, rampa = b.Rampa })
+                });
+            }
             _beklenenIzgara.DataSource = beklenen;
             Arayuz.Sutunlar(_beklenen, (nameof(BeklenenArac.Rampa), "Rampa", 60), (nameof(BeklenenArac.Plaka), "Plaka", 0),
                 (nameof(BeklenenArac.Saat), "Saat", 60), (nameof(BeklenenArac.Durum), "Durum", 110));
@@ -118,6 +138,7 @@ public class KameraSayfasi : Sayfa
             var plaka = await new BenzetimPlakaOkuyucu(db).OkuAsync(r);
             if (plaka is null) { Arayuz.Hata(this, "Bu rampada bugün okunacak tır yok."); return; }
             _plaka.Text = plaka;
+            if (_saha.CoreWebView2 is not null) _ = _saha.CoreWebView2.ExecuteScriptAsync($"window.plakaOkundu && plakaOkundu({WebSayfa.JsonYaz(plaka)})");
             await DogrulaAsync(plaka);
         }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
