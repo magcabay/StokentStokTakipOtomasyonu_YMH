@@ -57,3 +57,9 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - Kalan: izm.mudur (terminal sonrası), izm.kabul/depolama/toplama/sevkiyat/kalite şefleri, izm.toplama1
 - Sonra: depo içi transferde hedef gözü listeden seçme, gerçek webcam/IP kamera denemesi, Faz 3
 - Proje sonunda kullanıcıya her şeyi kontrol ettir. DevExpress denemesi 10 Aralık'ta bitiyor.
+
+## Kararlar (4 Ara, sıradaki oturum)
+1. Sol menü sadeleşecek: Pano, Stok, Mal kabul, Sipariş ve sevkiyat, İzleme, Raporlar, Yönetim; alt ekranlar sekme, asistan ve el terminali üst çubukta düğme
+2. Yarım rol taraması + depo içi transferde hedef gözü listeden seçme
+3. Kameralar: gerçek cihaz / plaka tanıma yapılmayacak; demo için depoları gösteren basit 3D animasyonlu görünüm
+4. Faz 3; Gemini asistan en sona (şimdilik demo veriden çalışması yeterli, öncelik değil)
