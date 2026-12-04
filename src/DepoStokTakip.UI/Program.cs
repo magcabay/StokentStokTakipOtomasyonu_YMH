@@ -41,6 +41,10 @@ internal static class Program
 
         Application.ThreadException += (_, e) => { Kaydet(e.Exception); HataGoster(e.Exception); };
 
+        // Veritabanı sunucusu kapalıysa açılır (bilgisayar yeniden başlayınca elle uğraşılmasın)
+        try { DataAccess.VeritabaniSunucusu.BaslatGerekirse(); }
+        catch (Exception ex) { Kaydet(ex, "Veritabanı sunucusu başlatılamadı: "); }
+
         while (true)
         {
             using var giris = new GirisFormu();

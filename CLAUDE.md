@@ -8,7 +8,7 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - `IplikUrunu : Urun` (TPH): numara, harman, eğirme, bobin/koli; stok kg, lot zorunlu.
 - Toplamada tek lot tercih edilir (abraj); İade bölgesi = karantina, oradan toplanmaz.
 - Asistan: `YerelAsistan` / `GeminiAsistan` (`GEMINI_API_KEY` ortam değişkeni, isteğe bağlı `GEMINI_MODEL`). Anahtar Git'e girmez.
-- Bu PC'de örnek veritabanı adı `depoiplik`.
+- Bu PC'de örnek veritabanı adı `depoiplik`. PostgreSQL servis değil (`D:\PostgreSQL\17`, veri `D:\depo-veritabani`); uygulama `yayin\veritabani-sunucu.txt` varsa sunucuyu kendisi başlatır (`VeritabaniSunucusu`).
 - El terminali akışları `Business/Terminal` (`TerminalAkisi` soyut sınıfı); kart ekranları `KartSayfasi` soyut sınıfından türer.
 - Toplama rotası/dalga: `Business/Simulasyon` (`IToplamaRotasi` stratejileri). Paketleme: `Siparisler/PaketlemeServisi`; ikmal: `Stok/IkmalServisi`. Harita konumları benzetimdir (GPS yok).
 - Gömülü HTML sayfaları (3D, harita) `Ortak/WebSayfa` ile sanal adresten açılır (OpenStreetMap kaynak adresi ister).
