@@ -37,6 +37,9 @@ public abstract class KartSayfasi : Sayfa
     protected abstract Task<System.Collections.IList> ListeAsync(DepoDbContext db);
     protected abstract void Sutunlar();
     protected abstract void FormaYaz(object? kart);
+    /// <summary>Alt sınıfın araç çubuğuna eklediği düğmeler (ör. içe aktarma).</summary>
+    protected virtual Control[] EkDugmeler() => [];
+    protected void DurumYaz(string metin, Color renk) { _durum.Text = metin; _durum.Appearance.ForeColor = renk; }
     protected abstract Task<Sonuc> KaydetAsync(DepoDbContext db, object? secili);
     protected abstract Task<Sonuc> PasifAsync(DepoDbContext db, object secili);
 
@@ -55,6 +58,7 @@ public abstract class KartSayfasi : Sayfa
             {
                 if (_secili is { } s && Arayuz.Onay(this, "Seçili kart pasife alınsın mı?")) await IslemAsync(db => PasifAsync(db, s));
             }));
+        cubuk.Controls.AddRange(EkDugmeler());
         Gorunumu.FocusedRowObjectChanged += (_, _) => { _secili = Gorunumu.GetFocusedRow(); FormaYaz(_secili); };
         Controls.Add(Arayuz.Bolum("Kayıtlar", _izgara));
         Controls.Add(Giris.Form(DockStyle.Right, 330, Alanlar()));
@@ -102,6 +106,34 @@ public class IplikKartSayfasi : KartSayfasi
     private string? _fotoYolu;
 
     public IplikKartSayfasi() : base("İplik kartları") { }
+
+    protected override Control[] EkDugmeler() =>
+    [
+        Arayuz.Dugme("Excel'den içe aktar", 150, async (_, _) => await IceAktarAsync()),
+        Arayuz.Dugme("Şablon", 90, (_, _) =>
+        {
+            using var p = new SaveFileDialog { Filter = "CSV (Excel)|*.csv", FileName = "iplik-sablonu.csv" };
+            if (p.ShowDialog(FindForm()) == DialogResult.OK) File.WriteAllText(p.FileName, IplikIceAktarici.Sablon, new System.Text.UTF8Encoding(true));
+        })
+    ];
+
+    /// <summary>Excel'de "CSV (noktalı virgülle ayrılmış)" olarak kaydedilmiş iplik listesini yükler.</summary>
+    private async Task IceAktarAsync()
+    {
+        using var p = new OpenFileDialog { Filter = "CSV (Excel)|*.csv|Tüm dosyalar|*.*" };
+        if (p.ShowDialog(FindForm()) != DialogResult.OK) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            using var okuyucu = new StreamReader(p.FileName, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var sonuc = await new IplikIceAktarici(db).IceAktarAsync(okuyucu);
+            if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
+            DurumYaz(sonuc.Mesaj, sonuc.Veri!.Hatalar.Count > 0 ? Gorunum.Dikkat : Gorunum.Normal);
+            if (sonuc.Veri.Hatalar.Count > 0) Arayuz.Hata(this, string.Join(Environment.NewLine, sonuc.Veri.Hatalar.Take(15)));
+            await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
 
     private void FotoGoster(string? yol)
     {

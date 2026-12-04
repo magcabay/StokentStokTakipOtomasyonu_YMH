@@ -16,7 +16,8 @@ public class MalKabulSayfasi : Sayfa
 {
     private readonly ComboBoxEdit _sevkiyat = Giris.Liste(), _tedarikci = Giris.Liste(), _crossDock = Giris.Liste();
     private readonly TextEdit _barkod = Giris.Metin("Barkod veya kod + Enter");
-    private readonly SpinEdit _miktar = Giris.Sayi(), _hasarli = Giris.Sayi();
+    private readonly SpinEdit _miktar = Giris.Sayi(), _hasarli = Giris.Sayi(), _nem = Giris.Sayi(40);
+    private readonly LabelControl _kondisyon = new();
     private readonly TextEdit _lot = Giris.Metin();
     private readonly DateEdit _skt = new();
     private readonly LabelControl _urunBilgi = new(), _sonucMetni;
@@ -47,12 +48,17 @@ public class MalKabulSayfasi : Sayfa
 
         var form = Giris.Form(DockStyle.Left, 380,
             ("Gelen sevkiyat (ASN)", _sevkiyat), ("İplik barkodu veya kodu", _barkod), ("", _urunBilgi),
-            ("Sağlam net ağırlık (kg)", _miktar), ("Hasarlı gelen (kg) → karantina", _hasarli), ("Lot (parti) numarası", _lot),
+            ("Sağlam net ağırlık (kg)", _miktar), ("Hasarlı gelen (kg) → karantina", _hasarli), ("Ölçülen nem % (kondisyon, isteğe bağlı)", _nem), ("", _kondisyon), ("Lot (parti) numarası", _lot),
             ("Son kullanma tarihi", _skt), ("Tedarikçi", _tedarikci), ("Cross-docking: doğrudan siparişe", _crossDock),
             ("", _kaydet));
 
         _skt.EditValue = null;
         _skt.Parent!.Visible = false;   // yalnız son kullanma takibi olan üründe görünür
+        _kondisyon.AutoSizeMode = LabelAutoSizeMode.Vertical;
+        _kondisyon.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+        _kondisyon.Appearance.ForeColor = Gorunum.Ikincil;
+        _nem.EditValueChanged += (_, _) => KondisyonGoster();
+        _miktar.EditValueChanged += (_, _) => KondisyonGoster();
         _sevkiyat.SelectedIndexChanged += (_, _) => AsnGoster();
         _barkod.KeyDown += async (_, e) =>
         {
@@ -60,7 +66,7 @@ public class MalKabulSayfasi : Sayfa
             e.SuppressKeyPress = true;
             await UrunBulAsync();
         };
-        foreach (BaseEdit kutu in new BaseEdit[] { _miktar, _hasarli, _lot, _skt })
+        foreach (BaseEdit kutu in new BaseEdit[] { _miktar, _hasarli, _nem, _lot, _skt })
             kutu.KeyDown += async (_, e) =>
             {
                 if (e.KeyCode != Keys.Enter) return;
@@ -165,7 +171,7 @@ public class MalKabulSayfasi : Sayfa
             var lot = urun.LotTakibi ? _lot.Text.Trim().ToUpperInvariant() : "";
             int? Secim(ComboBoxEdit c) => Giris.Deger<int>(c) is var v && v > 0 ? v : null;
             var sonuc = await new AsnKabulServisi(db, Stok(db)).KabulEtAsync(new KabulIstegi(urun.Id, _miktar.Value, _hasarli.Value, lot, skt,
-                Secim(_tedarikci), Secim(_sevkiyat), Secim(_crossDock), Oturum.Kullanici?.Id, "Palet " + palet));
+                Secim(_tedarikci), Secim(_sevkiyat), Secim(_crossDock), Oturum.Kullanici?.Id, "Palet " + palet + (Kondisyon() is { } kd ? " · " + kd.Ozet : "")));
             if (!sonuc.Basarili) { Mesaj(sonuc.Mesaj, Gorunum.Kritik); _kaydet.Enabled = true; return; }
 
             _yapilanlar.InsertRange(0, sonuc.Veri!.Select(p => new Satir
@@ -179,13 +185,20 @@ public class MalKabulSayfasi : Sayfa
             _urun = null;
             _barkod.Text = _lot.Text = _urunBilgi.Text = "";
             _skt.EditValue = null;
-            _miktar.Value = _hasarli.Value = 0;
+            _miktar.Value = _hasarli.Value = _nem.Value = 0;
             Giris.Sec(_crossDock, 0);
             await YenileAsync();
             Mesaj(sonuc.Mesaj, Gorunum.Normal);
         }
         catch (Exception ex) { Mesaj(ex.GetBaseException().Message, Gorunum.Kritik); _kaydet.Enabled = true; }
     }
+
+    /// <summary>Nem girildiyse faturaya esas ticari ağırlık (iplik ticaretinde standart nemle düzeltilmiş kg).</summary>
+    private DepoStokTakip.Business.Kalite.KondisyonSonucu? Kondisyon() =>
+        _urun is IplikUrunu ip && _nem.Value > 0 ? DepoStokTakip.Business.Kalite.KondisyonHesabi.Hesapla(ip, _miktar.Value, _nem.Value) : null;
+
+    private void KondisyonGoster() =>
+        _kondisyon.Text = Kondisyon()?.Ozet ?? (_nem.Value > 0 && _urun is IplikUrunu ip2 ? $"{ip2.Harman}: standart nem tanımlı değil" : "");
 
     private async Task KapatAsync()
     {

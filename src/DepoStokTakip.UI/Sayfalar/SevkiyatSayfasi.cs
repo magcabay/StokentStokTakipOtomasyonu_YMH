@@ -38,7 +38,8 @@ public class SevkiyatSayfasi : Sayfa
         _suzgec.SelectedIndexChanged += (_, _) => Suz();
         var cubuk = Arayuz.Cubuk(52, _suzgec, Arayuz.Birincil(Arayuz.Dugme("Yeni sevkiyat", 140, async (_, _) => await YeniAsync())),
             Arayuz.Dugme("Yeni araç", 110, async (_, _) => await YeniAracAsync()), Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
-            Arayuz.Dugme("İrsaliye yazdır", 140, (_, _) => Irsaliye()));
+            Arayuz.Dugme("İrsaliye yazdır", 140, (_, _) => Irsaliye()),
+            Arayuz.Dugme("e-İrsaliye (XML)", 140, (_, _) => EIrsaliye()));
 
         _gorunum = Arayuz.Izgara(_izgara, "Bu süzgece uyan sevkiyat yok");
         _gorunum.FocusedRowObjectChanged += (_, _) => Detay();
@@ -131,6 +132,18 @@ public class SevkiyatSayfasi : Sayfa
     {
         if (_gorunum.GetFocusedRow() is not Satir s) return;
         Baski.Onizle(this, _kalemIzgara, $"Sevk irsaliyesi · {s.No}", $"{s.Firma} · {s.Arac} · {_rota.Text}", imza: true);
+    }
+
+    /// <summary>Seçili giden sevkiyatın UBL-TR e-İrsaliye XML dosyasını kaydeder.</summary>
+    private void EIrsaliye()
+    {
+        if (_gorunum.GetFocusedRow() is not Satir s) { Arayuz.Hata(this, "Önce bir sevkiyat seçin."); return; }
+        var sonuc = Business.Lojistik.EIrsaliyeUretici.Uret(s.Kaynak);
+        if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
+        using var pencere = new SaveFileDialog { Filter = "e-İrsaliye (UBL-TR)|*.xml", FileName = Business.Lojistik.EIrsaliyeUretici.BelgeNo(s.Kaynak, DateTime.Now) + ".xml" };
+        if (pencere.ShowDialog(FindForm()) != DialogResult.OK) return;
+        try { sonuc.Veri!.Save(pencere.FileName); _ozet.Text = sonuc.Mesaj; }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 
     private async Task DurumAsync(Sevkiyat s, SevkiyatDurumu yeni)
