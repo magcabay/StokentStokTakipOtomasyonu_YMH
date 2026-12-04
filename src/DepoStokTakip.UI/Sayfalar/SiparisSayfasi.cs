@@ -88,13 +88,13 @@ public class SiparisSayfasi : Sayfa
                     SiparisOnceligi.Dusuk => "Düşük", _ => "Normal"
                 },
                 Istenen = s.IstenenTarih?.ToLocalTime().ToString("dd.MM.yyyy") ?? "",
-                Kalem = s.Kalemler.Count, Tutar = s.ToplamTutar
+                Kalem = s.Kalemler.Count, Kg = s.Kalemler.Sum(k => k.Miktar)
             }).ToList();
             _ozet.Text = $"{satirlar.Count} açık sipariş";
             _izgara.DataSource = satirlar;
             Arayuz.Sutunlar(_gorunum, (nameof(Satir.No), "Sipariş", 85), (nameof(Satir.Musteri), "Müşteri", 0),
                 (nameof(Satir.Oncelik), "Öncelik", 75), (nameof(Satir.Istenen), "İstenen", 90),
-                (nameof(Satir.Tutar), "Tutar (₺)", 90));
+                (nameof(Satir.Kg), "Toplam kg", 80));
             _gorunum.Columns[nameof(Satir.No)].VisibleIndex = 1;   // seçim kutusundan hemen sonra
             await PlanAsync();
         }
@@ -265,7 +265,7 @@ public class SiparisSayfasi : Sayfa
         public string Oncelik { get; init; } = "";
         public string Istenen { get; init; } = "";
         public int Kalem { get; init; }
-        public decimal Tutar { get; init; }
+        public decimal Kg { get; init; }
         public SiparisOnceligi Seviye { get; init; }
     }
 }

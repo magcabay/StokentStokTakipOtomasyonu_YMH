@@ -22,8 +22,9 @@ public class DepoIslemServisi(DepoDbContext db, StokHareketServisi stok)
     public async Task<Sonuc> TasiAsync(StokSatiri kaynak, string hedefGoz, decimal kg, int? kullaniciId, string aciklama = "Transfer", CancellationToken ct = default)
     {
         var kod = hedefGoz.Trim().ToUpperInvariant();
+        if (kod.Length == 0) return Sonuc.Hata("Hedef gözü listeden seçin veya kodunu yazın.");
         var hedef = await db.Gozler.FirstOrDefaultAsync(g => g.Kod == kod || g.Barkod == kod, ct);
-        if (hedef is null) return Sonuc.Hata("Hedef göz bulunamadı.");
+        if (hedef is null) return Sonuc.Hata($"{kod} kodlu göz bu depoda yok.");
         var sonuc = await stok.UygulaAsync(new TransferHareketi
         {
             UrunId = kaynak.UrunId, LotNo = kaynak.Lot, Miktar = kg, KaynakGozId = kaynak.GozId, HedefGozId = hedef.Id,

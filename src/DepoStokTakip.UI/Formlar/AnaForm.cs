@@ -87,7 +87,7 @@ public class AnaForm : FluentDesignForm
         Grup("g-stok", "Stok", Gorunum.Ikonlar.Stok);
         Ekle("stok", "Stok", () => new StokSayfasi());
         Ekle("sayim", "Sayım, iade, fire", () => new SayimSayfasi());
-        Grup("g-depo", "Depo", Gorunum.Ikonlar.Depo3B);
+        Grup("g-depo", "Depo", Gorunum.Ikonlar.Depo);
         Ekle("depo", "Depo işlemleri", () => new DepoIslemSayfasi());
         Ekle("depo3b", "3D depo", () => new Depo3BSayfasi());
         Ekle("transfer", "Depolar arası transfer", () => new TransferSayfasi());

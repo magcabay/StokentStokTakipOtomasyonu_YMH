@@ -52,7 +52,7 @@ public class TahminSayfasi : Sayfa
             var tahminler = await new TahminServisi(db, _modeller[Math.Max(0, _model.SelectedIndex)]).HesaplaAsync();
             var satirlar = tahminler.Select(t => new Satir
             {
-                Kaynak = t, Urun = t.UrunAdi, Stok = t.Stok, Gunluk = t.GunlukTuketim,
+                Kaynak = t, Urun = t.UrunAdi, Stok = t.Stok, Gunluk = Math.Round(t.GunlukTuketim, 1),
                 Kalan = t.KalanGun is { } g ? $"{g} gün" : "tüketim yok",
                 Tukenme = t.TukenmeTarihi?.ToString("dd.MM.yyyy") ?? "",
                 Yoldaki = t.Yoldaki, Oneri = t.OnerilenMiktar,

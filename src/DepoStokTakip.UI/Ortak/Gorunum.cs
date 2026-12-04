@@ -126,6 +126,7 @@ public static class Gorunum
         public const string Sevkiyat = "sevkiyat";
         public const string Kamera = "kamera";
         public const string Depo3B = "depo3b";
+        public const string Depo = "depo";
         public const string Tahmin = "tahmin";
         public const string Rapor = "rapor";
         public const string Asistan = "asistan";

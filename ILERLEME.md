@@ -77,3 +77,13 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - [x] Faz 3 simülasyon maddeleri denetlendi: 3D personel/forklift, 1x/5x/20x hız, rota karşılaştırma, gezinti modu mevcut
 - [x] Dönem kapatma arşivi: Raporlar → "Dönemi kapat" (yönetici/müdür). Ay sonu envanteri `DonemKapanisi` tablosuna yazılır, arşiv raporu olarak listelenir; kapalı döneme geriye dönük hareket girilemez. depoiplik veritabanında hiçbir ay kapatılmadı (demo bozulmasın)
 - Tüm fazlar bitti. Kalan: Gemini gerçek anahtarla denenmedi; kullanıcı kontrol listesi
+
+## Sektör karşılaştırması (4 Ara gece)
+Genel WMS listeleri (barkod/el terminali, adres yönetimi, lot izleme, FIFO/FEFO, dalga/rota toplama, ikmal,
+çapraz sevk, rampa takvimi, döngüsel sayım, personel performansı, raporlama) ve tekstil/iplik özel ihtiyaçlarla karşılaştırıldı.
+- [x] Zaten vardı: yukarıdakilerin hepsi + 3D, kamera/plaka benzetimi, tahmin, çoklu depo, rol yetkileri, dönem kapanışı
+- [x] Eklendi: kondisyon / ticari ağırlık (mal kabulde nem %), e-İrsaliye UBL-TR XML (GİB gönderimi entegratörde), Excel/CSV'den iplik içe aktarma
+- [x] Rampa doluysa ilk boş saati öneriyor; depo içi taşımada hedef boşsa açık mesaj
+- [x] Tam tarama (admin, sorumlu, operatör; tüm düğmeler): 65 ekran turu, çökme yok
+- [x] Arayüz: Depo menüsüne ayrı ikon; siparişte ₺ yerine toplam kg; dar tablolarda yatay kaydırma giderildi; stok yanında kg sütunu, iplikte SKT gizli; paketleme durum rozeti; tahminde tek ondalık; mal kabul formu ekrana sığıyor
+- Bilinçli olarak yapılmadı: gerçek GİB/entegratör bağlantısı, RFID, ERP entegrasyonu, faturalama (depo projesinin dışı)

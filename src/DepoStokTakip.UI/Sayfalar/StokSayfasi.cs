@@ -120,7 +120,10 @@ public class StokSayfasi : Sayfa
             {
                 Goz = g.GozKodu, Lot = g.LotNo, Skt = g.Skt?.ToString("dd.MM.yyyy") ?? "", g.Miktar
             }).ToList();
-            Arayuz.Sutunlar(_gozGorunum, ("Goz", "Göz", 0), ("Lot", "Lot (parti)", 100), ("Skt", "SKT", 90), ("Miktar", "Miktar", 70));
+            if (gozler.Any(g => g.Skt is not null))
+                Arayuz.Sutunlar(_gozGorunum, ("Goz", "Göz", 0), ("Lot", "Lot (parti)", 90), ("Skt", "SKT", 85), ("Miktar", "Kg", 70));
+            else   // iplikte son kullanma yok: sütun yer kaplamasın
+                Arayuz.Sutunlar(_gozGorunum, ("Goz", "Göz", 0), ("Lot", "Lot (parti)", 90), ("Miktar", "Kg", 70));
 
             var tz = PanoServisi.TurkiyeSaati();
             _hareketIzgara.DataSource = hareketler.Select(h => new
@@ -128,7 +131,7 @@ public class StokSayfasi : Sayfa
                 Tarih = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(h.Tarih, DateTimeKind.Utc), tz).ToString("dd.MM HH:mm"),
                 Tur = TurAdi(h.Tur), h.Miktar
             }).ToList();
-            Arayuz.Sutunlar(_hareketGorunum, ("Tarih", "Tarih", 100), ("Tur", "İşlem", 0), ("Miktar", "Miktar", 80));
+            Arayuz.Sutunlar(_hareketGorunum, ("Tarih", "Tarih", 95), ("Tur", "İşlem", 0), ("Miktar", "Kg", 70));
         }
         catch (Exception ex) { _urunBilgi.Text = ex.GetBaseException().Message; }
     }

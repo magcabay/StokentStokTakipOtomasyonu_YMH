@@ -58,6 +58,7 @@ public class MalKabulSayfasi : Sayfa
         _kondisyon.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         _kondisyon.Appearance.ForeColor = Gorunum.Ikincil;
         _nem.EditValueChanged += (_, _) => KondisyonGoster();
+        BosSatirlariGizle();
         _miktar.EditValueChanged += (_, _) => KondisyonGoster();
         _sevkiyat.SelectedIndexChanged += (_, _) => AsnGoster();
         _barkod.KeyDown += async (_, e) =>
@@ -146,11 +147,13 @@ public class MalKabulSayfasi : Sayfa
         {
             _urunBilgi.Text = "Bu barkodla ürün bulunamadı.";
             _urunBilgi.Appearance.ForeColor = Gorunum.Kritik;
+            BosSatirlariGizle();
             _barkod.SelectAll();
             return;
         }
         _urunBilgi.Text = _urun is IplikUrunu ip ? $"{_urun.Ad} · koli {ip.KoliKg:0.#} kg" : _urun.Ad;
         _urunBilgi.Appearance.ForeColor = Gorunum.Normal;
+        BosSatirlariGizle();
         _lot.Enabled = _urun.LotTakibi;
         _skt.Parent!.Visible = _urun.SktTakibi;
         _kaydet.Enabled = true;
@@ -187,6 +190,7 @@ public class MalKabulSayfasi : Sayfa
             _skt.EditValue = null;
             _miktar.Value = _hasarli.Value = _nem.Value = 0;
             Giris.Sec(_crossDock, 0);
+            BosSatirlariGizle();
             await YenileAsync();
             Mesaj(sonuc.Mesaj, Gorunum.Normal);
         }
@@ -197,8 +201,18 @@ public class MalKabulSayfasi : Sayfa
     private DepoStokTakip.Business.Kalite.KondisyonSonucu? Kondisyon() =>
         _urun is IplikUrunu ip && _nem.Value > 0 ? DepoStokTakip.Business.Kalite.KondisyonHesabi.Hesapla(ip, _miktar.Value, _nem.Value) : null;
 
-    private void KondisyonGoster() =>
+    private void KondisyonGoster()
+    {
         _kondisyon.Text = Kondisyon()?.Ozet ?? (_nem.Value > 0 && _urun is IplikUrunu ip2 ? $"{ip2.Harman}: standart nem tanımlı değil" : "");
+        BosSatirlariGizle();
+    }
+
+    /// <summary>Boş bilgi etiketleri form satırı kaplamasın; böylece kabul düğmesi ekranda kalır.</summary>
+    private void BosSatirlariGizle()
+    {
+        if (_kondisyon.Parent is { } k) k.Visible = _kondisyon.Text.Length > 0;
+        if (_urunBilgi.Parent is { } u) u.Visible = _urunBilgi.Text.Length > 0;
+    }
 
     private async Task KapatAsync()
     {

@@ -35,12 +35,28 @@ public class RampaRandevuServisi(DepoDbContext db)
             .Include(r => r.Sevkiyat)
             .FirstOrDefaultAsync(ct);
         if (cakisan is not null)
-            return Sonuc<RampaRandevusu>.Hata($"{rampa.Kod} bu saatte dolu ({cakisan.Sevkiyat?.SevkiyatNo}).");
+        {
+            var bos = await IlkBosSaatAsync(rampaId, bas, bit - bas, ct);
+            return Sonuc<RampaRandevusu>.Hata($"{rampa.Kod} bu saatte dolu ({cakisan.Sevkiyat?.SevkiyatNo})." +
+                (bos is { } b ? $" Aynı gün ilk boş saat: {b.ToLocalTime():HH:mm}." : " Bu gün başka boş saat yok."));
+        }
 
         var randevu = new RampaRandevusu { RampaId = rampaId, SevkiyatId = sevkiyatId, Baslangic = bas, Bitis = bit };
         db.RampaRandevulari.Add(randevu);
         await db.SaveChangesAsync(ct);
         return Sonuc<RampaRandevusu>.Tamam(randevu, $"{rampa.Kod} için randevu oluşturuldu.");
+    }
+
+    /// <summary>İstenen saatten sonra, aynı gün içinde süre kadar boşluğu olan ilk başlangıç (yarım saat adımla).</summary>
+    public async Task<DateTime?> IlkBosSaatAsync(int rampaId, DateTime baslangic, TimeSpan sure, CancellationToken ct = default)
+    {
+        var gunSonu = baslangic.ToLocalTime().Date.AddDays(1).ToUniversalTime();
+        var dolu = await db.RampaRandevulari.AsNoTracking()
+            .Where(r => r.RampaId == rampaId && r.AktifMi && r.Bitis > baslangic && r.Baslangic < gunSonu)
+            .Select(r => new { r.Baslangic, r.Bitis }).ToListAsync(ct);
+        for (var t = baslangic; t + sure <= gunSonu; t = t.AddMinutes(30))
+            if (!dolu.Any(d => d.Baslangic < t + sure && t < d.Bitis)) return t;
+        return null;
     }
 
     private static bool SogukAracMi(TasimaAraci? arac) => arac switch

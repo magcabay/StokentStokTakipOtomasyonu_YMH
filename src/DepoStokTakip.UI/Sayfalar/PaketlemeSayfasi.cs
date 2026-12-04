@@ -26,13 +26,14 @@ public class PaketlemeSayfasi : Sayfa
 
     public PaketlemeSayfasi()
     {
-        _durum = Etiket("", Gorunum.BolumBaslikFont);
+        _durum = Etiket("", Gorunum.AltBaslikFont, Gorunum.Ikincil);
         var baslik = Arayuz.Panel(DockStyle.Top, 58);
         baslik.Controls.Add(_durum);
         baslik.Controls.Add(Etiket(Baslik, Gorunum.BaslikFont));
         var sekmeler = new XtraTabControl { Dock = DockStyle.Fill };
 
         _paket = Arayuz.Izgara(_paketIzgara, "Toplanmış sipariş yok");
+        Arayuz.Rozet(_paket, nameof(PaketSatiri.Durum), s => s is PaketSatiri p ? (p.Okunan >= p.Koli ? Seviye.Normal : p.Okunan > 0 ? Seviye.Yolda : Seviye.Pasif) : null);
         _siparis.Width = Gorunum.O(230); _barkod.Width = Gorunum.O(200);
         _siparis.Margin = _barkod.Margin = new Padding(0, 4, 8, 0);
         _siparis.SelectedIndexChanged += async (_, _) => await SiparisSecAsync();

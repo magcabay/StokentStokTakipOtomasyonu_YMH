@@ -53,7 +53,7 @@ public static class Arayuz
             c.Caption = baslik;
             c.VisibleIndex = sira++;
             if (genislik > 0) { c.Width = Gorunum.O(genislik); c.OptionsColumn.FixedWidth = true; }
-            else c.MinWidth = Gorunum.O(150);
+            else c.MinWidth = Gorunum.O(110);
             if (c.ColumnType == typeof(decimal))
             {
                 c.DisplayFormat.FormatType = FormatType.Numeric;
