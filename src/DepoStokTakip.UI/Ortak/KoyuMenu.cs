@@ -18,7 +18,7 @@ public class KoyuMenu : Panel
     private readonly Dictionary<string, List<(string Anahtar, MenuOgesi Oge)>> _altlar = new();
     private readonly MenuOgesi _daralt;
     private readonly Marka _marka = new() { Dock = DockStyle.Top, Height = Gorunum.O(50) };
-    private readonly OzetKarti _ozet = new() { Dock = DockStyle.Bottom, Height = Gorunum.O(178), Cursor = Cursors.Hand };
+    private readonly OzetKarti _ozet = new() { Height = Gorunum.O(172), Margin = new Padding(0, Gorunum.O(10), 0, 0), Cursor = Cursors.Hand };
     private string? _seciliGrup, _seciliAlt;
     private bool _dar;
 
@@ -36,7 +36,6 @@ public class KoyuMenu : Panel
         _kirpma.Resize += (_, _) => _liste.SetBounds(0, 0, _kirpma.Width + SystemInformation.VerticalScrollBarWidth, _kirpma.Height);
         _ozet.Click += (_, _) => Secildi?.Invoke(this, "pano");
         Controls.Add(_kirpma);
-        Controls.Add(_ozet);
         Controls.Add(_daralt);
         Controls.Add(_marka);
     }
@@ -48,6 +47,10 @@ public class KoyuMenu : Panel
     /// <summary>Menünün altındaki "Bugün" kartı: aktif depo ve birkaç günlük gösterge.</summary>
     public void OzetYaz(string depo, IReadOnlyList<(string Ad, string Deger, Color Renk)> satirlar)
     {
+        // Kart listenin sonunda durur; küçük ekranda menüyle birlikte kayar, hiçbir satırın üstüne binmez
+        if (_ozet.Parent != _liste) _liste.Controls.Add(_ozet);
+        _liste.Controls.SetChildIndex(_ozet, _liste.Controls.Count - 1);
+        _ozet.Width = Width;
         _ozet.Depo = depo;
         _ozet.Satirlar = satirlar;
         _ozet.Invalidate();

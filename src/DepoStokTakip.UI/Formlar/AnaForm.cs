@@ -86,9 +86,11 @@ public class AnaForm : FluentDesignForm
         Ekle("uyari", "Uyarılar ve kayıtlar", () => new UyariSayfasi());
         Grup("g-stok", "Stok", Gorunum.Ikonlar.Stok);
         Ekle("stok", "Stok", () => new StokSayfasi());
-        Ekle("transfer", "Depolar arası transfer", () => new TransferSayfasi());
-        Ekle("depo", "Depo işlemleri", () => new DepoIslemSayfasi());
         Ekle("sayim", "Sayım, iade, fire", () => new SayimSayfasi());
+        Grup("g-depo", "Depo", Gorunum.Ikonlar.Depo3B);
+        Ekle("depo", "Depo işlemleri", () => new DepoIslemSayfasi());
+        Ekle("depo3b", "3D depo", () => new Depo3BSayfasi());
+        Ekle("transfer", "Depolar arası transfer", () => new TransferSayfasi());
         Grup("g-kabul", "Mal kabul", Gorunum.Ikonlar.Giris);
         Ekle("giris", "Mal kabul", () => new MalKabulSayfasi());
         Ekle("rampa", "Rampa takvimi", () => new RampaSayfasi());
@@ -98,7 +100,6 @@ public class AnaForm : FluentDesignForm
         Ekle("paket", "Paketleme ve ikmal", () => new PaketlemeSayfasi());
         Ekle("sevkiyat", "Sevkiyatlar", () => new SevkiyatSayfasi());
         Grup("g-izleme", "İzleme", Gorunum.Ikonlar.Kamera);
-        Ekle("depo3b", "3D depo", () => new Depo3BSayfasi());
         Ekle("kamera", "Kameralar", () => new KameraSayfasi());
         Ekle("harita", "Harita", () => new HaritaSayfasi());
         Grup("g-rapor", "Raporlar", Gorunum.Ikonlar.Rapor);
