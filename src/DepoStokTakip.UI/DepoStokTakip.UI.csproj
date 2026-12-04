@@ -10,6 +10,8 @@
     <AssemblyName>DepoStokTakip</AssemblyName>
     <RootNamespace>DepoStokTakip.UI</RootNamespace>
     <Product>depoStokTakip</Product>
+    <!-- Yayınlanan sürüm önceden derlenir: açılış hızlanır -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
   </PropertyGroup>
 
   <PropertyGroup>

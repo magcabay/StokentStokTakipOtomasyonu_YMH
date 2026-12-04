@@ -129,6 +129,11 @@ public class GirisFormu : XtraForm
         _girisButonu.Text = "Giriş yapılıyor…";
         try
         {
+            if (!Program.VeritabaniHazirligi.IsCompleted)
+            {
+                _girisButonu.Text = "Veritabanı açılıyor…";
+                await Program.VeritabaniHazirligi;
+            }
             await using var db = DbBaglanti.Olustur();
             var sonuc = await new GirisServisi(db).GirisYapAsync(_kullanici.Text, _sifre.Text);
             if (!sonuc.Basarili)

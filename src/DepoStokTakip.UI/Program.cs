@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using DepoStokTakip.UI.Formlar;
 using DepoStokTakip.UI.Ortak;
 using DevExpress.XtraEditors;
@@ -41,10 +43,51 @@ internal static class Program
 
         Application.ThreadException += (_, e) => { Kaydet(e.Exception); HataGoster(e.Exception); };
 
-        // Veritabanı sunucusu kapalıysa açılır (bilgisayar yeniden başlayınca elle uğraşılmasın)
-        try { DataAccess.VeritabaniSunucusu.BaslatGerekirse(); }
-        catch (Exception ex) { Kaydet(ex, "Veritabanı sunucusu başlatılamadı: "); }
+        // Çift tıklama tekrarlanırsa ikinci kopya açılmaz, ilki öne getirilir
+        using var tek = new Mutex(true, "DepoStokTakip.TekKopya", out var ilkKopya);
+        if (!ilkKopya) { AcikPencereyiOneGetir(); return; }
 
+        // Veritabanı arka planda hazırlanır; giriş ekranı beklemeden açılır
+        VeritabaniHazirligi = Task.Run(VeritabaniniHazirla);
+        try { PencereDongusu(); }
+        finally
+        {
+            VeritabaniHazirligi.Wait(TimeSpan.FromSeconds(30));
+            DataAccess.VeritabaniSunucusu.Durdur();
+        }
+    }
+
+    /// <summary>Giriş sırasında beklenir: sunucu açılmış ve ilk sorgu hazırlanmış olur.</summary>
+    public static Task VeritabaniHazirligi { get; private set; } = Task.CompletedTask;
+
+    private static void VeritabaniniHazirla()
+    {
+        try
+        {
+            DataAccess.VeritabaniSunucusu.BaslatGerekirse();
+            using var db = DataAccess.DbBaglanti.Olustur();
+            _ = db.Kullanicilar.Any();   // EF modelini şimdiden kurar
+        }
+        catch (Exception ex) { Kaydet(ex, "Veritabanı hazırlanamadı: "); }
+    }
+
+    private static void AcikPencereyiOneGetir()
+    {
+        var ben = Process.GetCurrentProcess();
+        foreach (var p in Process.GetProcessesByName(ben.ProcessName))
+            if (p.Id != ben.Id && p.MainWindowHandle != IntPtr.Zero)
+            {
+                ShowWindowAsync(p.MainWindowHandle, 9);   // küçültülmüşse geri getir
+                SetForegroundWindow(p.MainWindowHandle);
+                return;
+            }
+    }
+
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr pencere);
+    [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr pencere, int komut);
+
+    private static void PencereDongusu()
+    {
         while (true)
         {
             using var giris = new GirisFormu();
