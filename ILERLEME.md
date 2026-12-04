@@ -87,3 +87,9 @@ Genel WMS listeleri (barkod/el terminali, adres yönetimi, lot izleme, FIFO/FEFO
 - [x] Tam tarama (admin, sorumlu, operatör; tüm düğmeler): 65 ekran turu, çökme yok
 - [x] Arayüz: Depo menüsüne ayrı ikon; siparişte ₺ yerine toplam kg; dar tablolarda yatay kaydırma giderildi; stok yanında kg sütunu, iplikte SKT gizli; paketleme durum rozeti; tahminde tek ondalık; mal kabul formu ekrana sığıyor
 - Bilinçli olarak yapılmadı: gerçek GİB/entegratör bağlantısı, RFID, ERP entegrasyonu, faturalama (depo projesinin dışı)
+
+## Büyük veri ölçümü (4 Ara gece)
+2,1 milyon hareket, 25 depo (geçici `depoiplik_buyuk`, ölçümden sonra silindi). Tüm depolar görünümü:
+- Tahmin 3,3 sn → 0,9 sn (çıkışlar veritabanında saatlik toplanıyor)
+- Yıllık dönem raporu 2,8 sn → 0,45 sn (ürün × tür toplamı SQL'de; `HareketYonu`)
+- Diğer ekranlar < 0,6 sn; tek depo görünümünde hepsi < 0,2 sn

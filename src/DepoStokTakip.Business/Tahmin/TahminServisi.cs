@@ -88,8 +88,13 @@ public class TahminServisi(DepoDbContext db, ITahminModeli model)
         var urunler = await db.Urunler.AsNoTracking().Where(u => u.AktifMi).ToListAsync(ct);
         var stoklar = (await db.StokKayitlari.AsNoTracking().ToListAsync(ct))
             .GroupBy(s => s.UrunId).ToDictionary(g => g.Key, g => g.Sum(s => s.Miktar));
+        // Çıkışlar veritabanında saatlik toplanır: büyük veride satır satır çekilmez, gün kovaları yine doğru dolar
         var cikislar = (await db.StokHareketleri.AsNoTracking().OfType<CikisHareketi>()
-            .Where(h => h.Tarih > baslangic && h.Tarih <= an).ToListAsync(ct)).ToLookup(h => h.UrunId);
+                .Where(h => h.Tarih > baslangic && h.Tarih <= an)
+                .GroupBy(h => new { h.UrunId, h.Tarih.Date, h.Tarih.Hour })
+                .Select(g => new { g.Key.UrunId, g.Key.Date, g.Key.Hour, Miktar = g.Sum(h => h.Miktar) }).ToListAsync(ct))
+            .Select(x => (x.UrunId, Tarih: DateTime.SpecifyKind(x.Date.AddHours(x.Hour), DateTimeKind.Utc), x.Miktar))
+            .ToLookup(h => h.UrunId);
         var yoldakiler = await db.SevkiyatKalemleri.AsNoTracking()
             .Include(k => k.Sevkiyat).ThenInclude(s => s!.Cari)
             .Where(k => k.Sevkiyat!.Yon == SevkiyatYonu.Gelen && k.Sevkiyat.Durum != SevkiyatDurumu.Tamamlandi

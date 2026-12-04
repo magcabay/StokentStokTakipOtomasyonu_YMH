@@ -5,6 +5,17 @@ namespace DepoStokTakip.Entities.Stok;
 
 public enum HareketTuru { Giris = 1, Cikis = 2, Transfer = 3, SayimDuzeltme = 4, Fire = 5, Iade = 6, TedarikciIade = 7, DepoSevk = 8, DepoKabul = 9 }
 
+/// <summary>Hareket türünün stok miktarına yönü (toplu hesaplarda kullanılır). Sayım düzeltmesinde yön farkın işaretidir.</summary>
+public static class HareketYonu
+{
+    public static int Of(HareketTuru t) => t switch
+    {
+        HareketTuru.Giris or HareketTuru.Iade or HareketTuru.DepoKabul => 1,
+        HareketTuru.Cikis or HareketTuru.Fire or HareketTuru.TedarikciIade or HareketTuru.DepoSevk => -1,
+        _ => 0   // transfer depo içinde yer değiştirir; sayım düzeltmesi ayrıca hesaplanır
+    };
+}
+
 public enum FireNedeni { Hasarli = 1, SktGecti = 2, Kayip = 3, Bozuldu = 4, Diger = 9 }
 
 /// <summary>Bir hareketin bir gözdeki stok miktarına etkisi (+ artış, - azalış).</summary>

@@ -207,23 +207,33 @@ public class DonemRaporu(string ad, DateTime baslangic, DateTime bitis) : Rapor
         var sonuc = new List<DonemKapanisSatiri>();
         var urunler = await db.Urunler.AsNoTracking().OrderBy(u => u.Sku).ToListAsync(ct);
         var stok = await db.StokKayitlari.GroupBy(s => s.UrunId).Select(g => new { g.Key, Kg = g.Sum(s => s.Miktar) }).ToDictionaryAsync(x => x.Key, x => x.Kg, ct);
-        var hareketler = await db.StokHareketleri.AsNoTracking().Where(h => h.Tarih >= baslangic).ToListAsync(ct);
-        static decimal Net(IEnumerable<StokHareket> l) => l.Sum(h => h.StokEtkileri().Sum(e => e.Degisim));
+        // Milyonlarca harekette satırları belleğe çekmemek için toplamlar veritabanında alınır (ürün × tür × dönem içi/sonrası)
+        var toplamlar = (await db.StokHareketleri.AsNoTracking().Where(h => h.Tarih >= baslangic)
+                .GroupBy(h => new { h.UrunId, Tur = EF.Property<int>(h, "HareketTuru"), Sonra = h.Tarih >= bitis })
+                .Select(g => new { g.Key.UrunId, g.Key.Tur, g.Key.Sonra, Miktar = g.Sum(h => h.Miktar) }).ToListAsync(ct))
+            .Select(x => (x.UrunId, Tur: (HareketTuru)x.Tur, x.Sonra, Net: HareketYonu.Of((HareketTuru)x.Tur) * x.Miktar)).ToList();
+        var sayimlar = (await db.StokHareketleri.AsNoTracking().OfType<SayimDuzeltmeHareketi>().Where(h => h.Tarih >= baslangic)
+                .GroupBy(h => new { h.UrunId, Sonra = h.Tarih >= bitis })
+                .Select(g => new { g.Key.UrunId, g.Key.Sonra, Fark = g.Sum(h => h.SayilanMiktar - h.SistemMiktari) }).ToListAsync(ct))
+            .Select(x => (x.UrunId, Tur: HareketTuru.SayimDuzeltme, x.Sonra, Net: x.Fark));
+        var ozet = toplamlar.Concat(sayimlar).ToLookup(x => x.UrunId);
+
         foreach (var u in urunler)
         {
-            var kendi = hareketler.Where(h => h.UrunId == u.Id).ToList();
-            var donem = kendi.Where(h => h.Tarih < bitis).ToList();
-            var kapanis = stok.GetValueOrDefault(u.Id) - Net(kendi.Where(h => h.Tarih >= bitis));
-            var acilis = kapanis - Net(donem);
+            var kendi = ozet[u.Id].ToList();
+            var donem = kendi.Where(x => !x.Sonra).ToList();
+            decimal Net(params HareketTuru[] turler) => donem.Where(x => turler.Contains(x.Tur)).Sum(x => x.Net);
+            var kapanis = stok.GetValueOrDefault(u.Id) - kendi.Where(x => x.Sonra).Sum(x => x.Net);
+            var acilis = kapanis - donem.Sum(x => x.Net);
             if (acilis == 0 && kapanis == 0 && donem.Count == 0) continue;
             sonuc.Add(new DonemKapanisSatiri
             {
                 UrunId = u.Id, Sku = u.Sku, UrunAdi = u.Ad, Acilis = acilis,
-                Giris = Net(donem.Where(h => h is GirisHareketi or IadeHareketi)),
-                SatisCikisi = -Net(donem.OfType<CikisHareketi>()),
-                Transfer = Net(donem.Where(h => h is DepoSevkHareketi or DepoKabulHareketi)),
-                FireIade = Net(donem.Where(h => h is FireHareketi or TedarikciIadeHareketi)),
-                SayimFarki = Net(donem.OfType<SayimDuzeltmeHareketi>()),
+                Giris = Net(HareketTuru.Giris, HareketTuru.Iade),
+                SatisCikisi = -Net(HareketTuru.Cikis),
+                Transfer = Net(HareketTuru.DepoSevk, HareketTuru.DepoKabul),
+                FireIade = Net(HareketTuru.Fire, HareketTuru.TedarikciIade),
+                SayimFarki = Net(HareketTuru.SayimDuzeltme),
                 Kapanis = kapanis, BirimFiyat = u.BirimFiyat
             });
         }
