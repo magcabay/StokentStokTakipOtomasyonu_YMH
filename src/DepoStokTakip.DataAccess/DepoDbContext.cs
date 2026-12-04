@@ -69,6 +69,8 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
 
     public DbSet<SayimOturumu> SayimOturumlari => Set<SayimOturumu>();
     public DbSet<SayimSatiri> SayimSatirlari => Set<SayimSatiri>();
+    public DbSet<DonemKapanisi> DonemKapanislari => Set<DonemKapanisi>();
+    public DbSet<DonemKapanisSatiri> DonemKapanisSatirlari => Set<DonemKapanisSatiri>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -302,6 +304,9 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         b.Entity<Sevkiyat>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
         b.Entity<SayimOturumu>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
         b.Entity<SayimSatiri>().HasQueryFilter(x => AktifDepoId == null || x.SayimOturumu!.DepoId == AktifDepoId);
+        b.Entity<DonemKapanisi>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == null || x.DepoId == AktifDepoId);
+        b.Entity<DonemKapanisi>().HasIndex(x => new { x.DepoId, x.Yil, x.Ay });
+        b.Entity<DonemKapanisSatiri>().Property(x => x.UrunAdi).HasMaxLength(200);
         b.Entity<Kamera>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
         b.Entity<StokHareket>().HasIndex(x => new { x.DepoId, x.Tarih });
     }

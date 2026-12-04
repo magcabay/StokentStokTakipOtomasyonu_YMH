@@ -19,7 +19,7 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - Kameralar `Business/Kameralar/KameraServisi` (`Kamera` TPH; `KameraGorunumu` alt sınıfları); donanım yoksa görüntü ve plaka okuma benzetimdir.
 - Ekranlarda stok değeri (₺) gösterilmez (kullanıcı istemedi); yalnız raporlarda.
 - Tahmin: ML.NET SSA (`Tahmin/MlNetSsaModeli`), Holt-Winters yedek. Asistan araçları `Asistan/AsistanAraclari.cs` (`IAsistanAraci`); Gemini function calling ile çağırır. Rastgele sipariş: `SimulasyonServisi.RastgeleSiparislerAsync`.
-- Henüz yok: dönem kapatma arşivi. İlerleme: `ILERLEME.md`.
+- Dönem kapanışı `Stok/DonemKapanisServisi` (arşiv `DonemKapanisi`, kilit `StokHareketServisi` doğrulamasında). İlerleme: `ILERLEME.md`.
 
 ## Teknoloji
 - C# · .NET 8 · WinForms + DevExpress 26.1.6 (nuget.org paketleri, kurulum gerekmez)

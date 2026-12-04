@@ -1,4 +1,5 @@
 using DepoStokTakip.Business.Raporlar;
+using DepoStokTakip.Business.Stok;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.UI.Ortak;
 using DevExpress.XtraEditors;
@@ -10,11 +11,12 @@ namespace DepoStokTakip.UI.Sayfalar;
 /// <summary>Rapor seç, gör, Excel veya PDF olarak kaydet.</summary>
 public class RaporSayfasi : Sayfa
 {
-    private readonly Rapor[] _raporlar = [new StokDurumRaporu(), new LotRaporu(), new HareketRaporu(), new AbcRaporu(), new EnCokCikanRaporu(), new OperatorRaporu(), new TeslimatRaporu(), new SayimDogrulukRaporu(), .. DonemRaporu.Hazir(DateTime.Now)];
+    private readonly List<Rapor> _raporlar = [new StokDurumRaporu(), new LotRaporu(), new HareketRaporu(), new AbcRaporu(), new EnCokCikanRaporu(), new OperatorRaporu(), new TeslimatRaporu(), new SayimDogrulukRaporu(), .. DonemRaporu.Hazir(DateTime.Now)];
     private readonly ComboBoxEdit _secim = new() { Width = Gorunum.O(240) };
     private readonly LabelControl _ozet;
     private readonly GridControl _izgara = new();
     private readonly GridView _gorunum;
+    private bool _arsivYuklendi;
 
     public override string Baslik => "Raporlar";
 
@@ -33,6 +35,7 @@ public class RaporSayfasi : Sayfa
         var cubuk = Arayuz.Cubuk(52, _secim,
             Arayuz.Dugme("Excel'e aktar", 130, (_, _) => Kaydet("Excel dosyası|*.xlsx", d => _gorunum!.ExportToXlsx(d))),
             Arayuz.Dugme("PDF'e aktar", 120, (_, _) => Kaydet("PDF dosyası|*.pdf", d => Baski.Pdf(_izgara, _secim.Text, "", d))),
+            DonemKapatDugmesi(),
             Arayuz.Birincil(Arayuz.Dugme("Önizle ve yazdır", 160, (_, _) => Baski.Onizle(this, _izgara, _secim.Text, ""))));
 
         _gorunum = Arayuz.Izgara(_izgara, "Bu rapor için kayıt yok");
@@ -46,6 +49,7 @@ public class RaporSayfasi : Sayfa
 
     public override async Task YenileAsync()
     {
+        await ArsivleriEkleAsync();
         var rapor = _raporlar[Math.Max(0, _secim.SelectedIndex)];
         try
         {
@@ -76,6 +80,50 @@ public class RaporSayfasi : Sayfa
         using var pencere = new SaveFileDialog { Filter = suzgec, FileName = $"{_secim.Text}-{DateTime.Now:yyyyMMdd}" };
         if (pencere.ShowDialog(FindForm()) != DialogResult.OK) return;
         try { aktar(pencere.FileName); }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    /// <summary>Arşivlenmiş dönemler rapor listesine bir kez eklenir (her biri ayrı DonemArsivRaporu nesnesi).</summary>
+    private async Task ArsivleriEkleAsync()
+    {
+        if (_arsivYuklendi) return;
+        _arsivYuklendi = true;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            foreach (var k in await new DonemKapanisServisi(db).KapanislarAsync())
+            {
+                _raporlar.Add(new DonemArsivRaporu(k));
+                _secim.Properties.Items.Add(_raporlar[^1].Ad);
+            }
+        }
+        catch (Exception ex) { _ozet.Text = "Arşiv okunamadı: " + ex.GetBaseException().Message; }
+    }
+
+    private Control DonemKapatDugmesi()
+    {
+        var dugme = Arayuz.Dugme("Dönemi kapat", 130, async (_, _) => await DonemKapatAsync());
+        dugme.Visible = Oturum.Profil.Gorur("ayarlar");
+        return dugme;
+    }
+
+    private async Task DonemKapatAsync()
+    {
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var servis = new DonemKapanisServisi(db);
+            var (yil, ay) = await servis.SiradakiDonemAsync(DateTime.Now);
+            var kapsam = Oturum.Depo?.Ad ?? "tüm depolar";
+            if (!Arayuz.Onay(this, $"{ay:00}.{yil} dönemi {kapsam} için kapatılsın mı?\n\nDönem sonu envanteri arşive yazılır ve bu aydan önceye stok hareketi girilemez. Geri alınamaz."))
+                return;
+            var sonuc = await servis.KapatAsync(yil, ay, Oturum.Kullanici?.Id);
+            if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
+            _raporlar.Add(new DonemArsivRaporu(sonuc.Veri!));
+            _secim.Properties.Items.Add(_raporlar[^1].Ad);
+            _secim.SelectedIndex = _raporlar.Count - 1;
+            _ozet.Text = sonuc.Mesaj;
+        }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 }

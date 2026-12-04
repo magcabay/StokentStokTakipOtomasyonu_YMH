@@ -195,22 +195,56 @@ public class DonemRaporu(string ad, DateTime baslangic, DateTime bitis) : Rapor
         var t = Tablo(("Kod", typeof(string)), ("İplik", typeof(string)), ("Açılış", typeof(decimal)), ("Giriş", typeof(decimal)),
             ("Satış çıkışı", typeof(decimal)), ("Depo transferi", typeof(decimal)), ("Fire / iade", typeof(decimal)), ("Sayım farkı", typeof(decimal)),
             ("Kapanış", typeof(decimal)), ("Kapanış değeri (₺)", typeof(decimal)), ("Sayım farkı (₺)", typeof(decimal)));
+        foreach (var s in await HesaplaAsync(db, baslangic, bitis, ct))
+            t.Rows.Add(s.Sku, s.UrunAdi, s.Acilis, s.Giris, s.SatisCikisi, s.Transfer, s.FireIade, s.SayimFarki, s.Kapanis,
+                s.Kapanis * s.BirimFiyat, s.SayimFarki * s.BirimFiyat);
+        return t;
+    }
+
+    /// <summary>Dönem envanteri satırları; dönem kapanışı da arşive bunu yazar.</summary>
+    public static async Task<List<DonemKapanisSatiri>> HesaplaAsync(DepoDbContext db, DateTime baslangic, DateTime bitis, CancellationToken ct = default)
+    {
+        var sonuc = new List<DonemKapanisSatiri>();
         var urunler = await db.Urunler.AsNoTracking().OrderBy(u => u.Sku).ToListAsync(ct);
         var stok = await db.StokKayitlari.GroupBy(s => s.UrunId).Select(g => new { g.Key, Kg = g.Sum(s => s.Miktar) }).ToDictionaryAsync(x => x.Key, x => x.Kg, ct);
         var hareketler = await db.StokHareketleri.AsNoTracking().Where(h => h.Tarih >= baslangic).ToListAsync(ct);
+        static decimal Net(IEnumerable<StokHareket> l) => l.Sum(h => h.StokEtkileri().Sum(e => e.Degisim));
         foreach (var u in urunler)
         {
             var kendi = hareketler.Where(h => h.UrunId == u.Id).ToList();
-            static decimal Net(IEnumerable<StokHareket> l) => l.Sum(h => h.StokEtkileri().Sum(e => e.Degisim));
             var donem = kendi.Where(h => h.Tarih < bitis).ToList();
             var kapanis = stok.GetValueOrDefault(u.Id) - Net(kendi.Where(h => h.Tarih >= bitis));
             var acilis = kapanis - Net(donem);
             if (acilis == 0 && kapanis == 0 && donem.Count == 0) continue;
-            var sayim = Net(donem.OfType<SayimDuzeltmeHareketi>());
-            t.Rows.Add(u.Sku, u.Ad, acilis, Net(donem.Where(h => h is GirisHareketi or IadeHareketi)), -Net(donem.OfType<CikisHareketi>()),
-                Net(donem.Where(h => h is DepoSevkHareketi or DepoKabulHareketi)), Net(donem.Where(h => h is FireHareketi or TedarikciIadeHareketi)),
-                sayim, kapanis, kapanis * u.BirimFiyat, sayim * u.BirimFiyat);
+            sonuc.Add(new DonemKapanisSatiri
+            {
+                UrunId = u.Id, Sku = u.Sku, UrunAdi = u.Ad, Acilis = acilis,
+                Giris = Net(donem.Where(h => h is GirisHareketi or IadeHareketi)),
+                SatisCikisi = -Net(donem.OfType<CikisHareketi>()),
+                Transfer = Net(donem.Where(h => h is DepoSevkHareketi or DepoKabulHareketi)),
+                FireIade = Net(donem.Where(h => h is FireHareketi or TedarikciIadeHareketi)),
+                SayimFarki = Net(donem.OfType<SayimDuzeltmeHareketi>()),
+                Kapanis = kapanis, BirimFiyat = u.BirimFiyat
+            });
         }
+        return sonuc;
+    }
+}
+
+/// <summary>Kapatılmış dönemin arşivden okunan envanteri: sonradan girilen hareketlerden etkilenmez.</summary>
+public class DonemArsivRaporu(DonemKapanisi kapanis) : Rapor
+{
+    public override string Ad => $"Arşiv: {kapanis.Ad} kapanışı";
+    public override string Aciklama => $"{kapanis.Ad} dönemi {kapanis.OlusturmaTarihi.ToLocalTime():dd.MM.yyyy HH:mm} tarihinde kapatıldı; değerler arşivden.";
+
+    public override async Task<DataTable> UretAsync(DepoDbContext db, CancellationToken ct = default)
+    {
+        var t = Tablo(("Kod", typeof(string)), ("İplik", typeof(string)), ("Açılış", typeof(decimal)), ("Giriş", typeof(decimal)),
+            ("Satış çıkışı", typeof(decimal)), ("Depo transferi", typeof(decimal)), ("Fire / iade", typeof(decimal)), ("Sayım farkı", typeof(decimal)),
+            ("Kapanış", typeof(decimal)), ("Kapanış değeri (₺)", typeof(decimal)));
+        var satirlar = await db.DonemKapanisSatirlari.AsNoTracking().Where(s => s.DonemKapanisiId == kapanis.Id).OrderBy(s => s.Sku).ToListAsync(ct);
+        foreach (var s in satirlar)
+            t.Rows.Add(s.Sku, s.UrunAdi, s.Acilis, s.Giris, s.SatisCikisi, s.Transfer, s.FireIade, s.SayimFarki, s.Kapanis, s.Kapanis * s.BirimFiyat);
         return t;
     }
 }

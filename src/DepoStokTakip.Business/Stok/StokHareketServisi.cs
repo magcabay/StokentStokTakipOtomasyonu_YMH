@@ -97,6 +97,9 @@ public class StokHareketServisi(DepoDbContext db)
     private async Task<Sonuc> DogrulaAsync(StokHareket h, CancellationToken ct)
     {
         if (h.Miktar <= 0 && h is not SayimDuzeltmeHareketi) return Sonuc.Hata("Miktar sıfırdan büyük olmalı.");
+        var tarih = h.Tarih.Kind == DateTimeKind.Utc ? h.Tarih : h.Tarih.ToUniversalTime();
+        if (await DonemKapanisServisi.KilitTarihiAsync(db, h.DepoId ?? db.AktifDepoId, ct) is { } kilit && tarih < kilit)
+            return Sonuc.Hata($"{kilit.ToLocalTime():dd.MM.yyyy} öncesi kapatılmış dönemdir; geriye dönük hareket girilemez.");
 
         var urun = await db.Urunler.FirstOrDefaultAsync(u => u.Id == h.UrunId, ct);
         if (urun is null || !urun.AktifMi) return Sonuc.Hata("Ürün bulunamadı veya pasif.");

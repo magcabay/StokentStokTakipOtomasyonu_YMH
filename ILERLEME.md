@@ -74,4 +74,6 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - [x] ML.NET SSA tahmin modeli (güven aralığı; yerel kütüphane yoksa Holt-Winters)
 - [x] Rota ekranında rastgele sipariş üretimi (simülasyon)
 - [x] Asistan araç fonksiyonları (`IAsistanAraci` / `AsistanAraci`): lot, bozuk iplik, en çok çıkanlar, koridor doluluğu, yerleşim önerisi, stok riski, sevkiyat, sipariş, iplik konumu. Yerel mod sözcükle araç seçer; Gemini function calling ile aynı araçları çağırır (salt okur, SQL yok)
-- Sıradaki: Faz 3 kalan simülasyon (3D sanal forklift, zaman hızlandırma) kontrolü; dönem kapatma arşivi; Gemini gerçek anahtarla denenmedi
+- [x] Faz 3 simülasyon maddeleri denetlendi: 3D personel/forklift, 1x/5x/20x hız, rota karşılaştırma, gezinti modu mevcut
+- [x] Dönem kapatma arşivi: Raporlar → "Dönemi kapat" (yönetici/müdür). Ay sonu envanteri `DonemKapanisi` tablosuna yazılır, arşiv raporu olarak listelenir; kapalı döneme geriye dönük hareket girilemez. depoiplik veritabanında hiçbir ay kapatılmadı (demo bozulmasın)
+- Tüm fazlar bitti. Kalan: Gemini gerçek anahtarla denenmedi; kullanıcı kontrol listesi
