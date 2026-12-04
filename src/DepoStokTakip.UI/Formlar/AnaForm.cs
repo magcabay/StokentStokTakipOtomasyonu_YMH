@@ -30,7 +30,6 @@ public class AnaForm : FluentDesignForm
     private readonly DevExpress.XtraBars.Alerter.AlertControl _bildirim = new();
     private readonly BarStaticItem _kullaniciEtiketi = new();
     private readonly BarEditItem _depoSecici = new();
-    private readonly BarButtonItem _asistanButonu = new(), _terminalButonu = new();
     private readonly BarButtonItem _cikisButonu = new();
 
     private readonly Dictionary<string, Func<Sayfa>> _sayfaFabrikalari = new();
@@ -111,7 +110,7 @@ public class AnaForm : FluentDesignForm
         Ekle("iplikkart", "İplik kartları", () => new IplikKartSayfasi());
         Ekle("carikart", "Cari kartlar", () => new CariKartSayfasi());
         Ekle("ayarlar", "Ayarlar", () => new AyarlarSayfasi());
-        // Menüde değil, üst çubukta düğme
+        // Menünün altında "Araçlar" bölümünde
         Grup("g-asistan", "Asistan", Gorunum.Ikonlar.Asistan, menude: false);
         Ekle("asistan", "Asistan", () => new AsistanSayfasi());
         Grup("g-terminal", "El terminali", Gorunum.Ikonlar.Barkod, menude: false);
@@ -119,6 +118,10 @@ public class AnaForm : FluentDesignForm
 
         foreach (var (anahtar, g) in _gruplar.Where(g => g.Value.Menude && g.Value.Altlar.Count > 0))
             _menu.Ekle(anahtar, g.Baslik, g.Ikon, g.Altlar.Select(a => (a.Anahtar, a.Baslik)));
+        // Araçlar menünün altında ayrı bölüm
+        var araclar = _gruplar.Where(g => !g.Value.Menude && g.Value.Altlar.Count > 0).ToList();
+        if (araclar.Count > 0) _menu.Grup("ARAÇLAR");
+        foreach (var (anahtar, g) in araclar) _menu.Ekle(anahtar, g.Baslik, g.Ikon);
     }
 
     private string _sonGrup = "";
@@ -183,25 +186,12 @@ public class AnaForm : FluentDesignForm
         _zilButonu.ItemClick += async (_, _) => await SayfaGosterAsync("uyari");
         DepoSeciciyiKur();
         _ustCubuk.Items.AddRange(new BarItem[] { _zilButonu, _arama, _depoSecici, _temaButonu, _kullaniciEtiketi, _cikisButonu });
-        foreach (var (dugme, grup, ikon) in new[] { (_terminalButonu, "g-terminal", Gorunum.Ikonlar.Barkod), (_asistanButonu, "g-asistan", Gorunum.Ikonlar.Asistan) })
-        {
-            if (_gruplar[grup].Altlar.Count == 0) continue;
-            dugme.Caption = _gruplar[grup].Baslik;
-            dugme.Alignment = BarItemLinkAlignment.Right;
-            dugme.PaintStyle = BarItemPaintStyle.CaptionGlyph;
-            Gorunum.IkonBagla(ikon, svg => dugme.ImageOptions.SvgImage = svg);
-            dugme.ImageOptions.SvgImageSize = new Size(18, 18);
-            dugme.ItemClick += async (_, _) => await SayfaGosterAsync(grup);
-            _ustCubuk.Items.Add(dugme);
-        }
         _ustCubuk.TitleItemLinks.Add(_arama);
         _ustCubuk.TitleItemLinks.Add(_depoSecici);
         _ustCubuk.TitleItemLinks.Add(_cikisButonu);
         _ustCubuk.TitleItemLinks.Add(_kullaniciEtiketi);
         _ustCubuk.TitleItemLinks.Add(_temaButonu);
         _ustCubuk.TitleItemLinks.Add(_zilButonu);
-        if (_asistanButonu.Caption.Length > 0) _ustCubuk.TitleItemLinks.Add(_asistanButonu);
-        if (_terminalButonu.Caption.Length > 0) _ustCubuk.TitleItemLinks.Add(_terminalButonu);
     }
 
     /// <summary>Genel merkez depolar arasında geçer; diğer kullanıcılar yalnız kendi deposunun adını görür.</summary>
@@ -324,6 +314,13 @@ public class AnaForm : FluentDesignForm
             await using var db = DbBaglanti.Olustur();
             var adet = (await new DepoStokTakip.Business.Ortak.UyariServisi(db).ListeAsync()).Count;
             if (!IsDisposed) _zilButonu.Caption = adet == 0 ? "Uyarılar" : $"{adet} uyarı";
+            var o = await new PanoServisi(db).OzetAsync();
+            if (!IsDisposed)
+                _menu.OzetYaz(Oturum.Depo?.Ad ?? "", [
+                    ("Kritik stok", o.KritikUrunSayisi.ToString(), o.KritikUrunSayisi > 0 ? Color.FromArgb(248, 113, 113) : Color.FromArgb(74, 222, 128)),
+                    ("Doluluk", $"%{o.DolulukYuzdesi:0}", Color.FromArgb(167, 139, 250)),
+                    ("Yoldaki araç", o.YoldakiAracSayisi.ToString(), Color.FromArgb(96, 165, 250)),
+                    ("Bugün gelen / giden", $"{o.BugunGelenAracSayisi} / {o.BugunGidenAracSayisi}", Color.FromArgb(251, 146, 60))]);
         }
         catch { /* uyarı sayısı alınamazsa zil sayısız kalır */ }
     }

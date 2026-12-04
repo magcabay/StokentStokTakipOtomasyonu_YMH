@@ -16,7 +16,9 @@ public class DepoIslemSayfasi : Sayfa
 {
     private readonly GridControl _stokIzgara = new(), _karantinaIzgara = new(), _gozIzgara = new();
     private readonly GridView _stok, _karantina, _goz;
-    private readonly TextEdit _hedef = Giris.Metin("Hedef göz kodu / barkodu"), _neden = Giris.Metin("İade / imha nedeni");
+    private readonly TextEdit _neden = Giris.Metin("İade / imha nedeni");
+    /// <summary>Hedef göz: listeden seçilir (boş gözler önce) ya da kod/barkod yazılır.</summary>
+    private readonly ComboBoxEdit _hedef = new();
     private readonly SpinEdit _kg = Giris.Sayi();
     private readonly ComboBoxEdit _tedarikci = Giris.Liste();
     private readonly LabelControl _durum;
@@ -36,12 +38,15 @@ public class DepoIslemSayfasi : Sayfa
         baslik.Controls.Add(Etiket(Baslik, Gorunum.BaslikFont));
         var sekmeler = _sekmeler;
 
+        _hedef.Properties.NullValuePrompt = "Hedef göz (seçin veya okutun)";
+        _hedef.Properties.AutoComplete = true;
+        _hedef.Properties.DropDownRows = 14;
         _stok = Arayuz.Izgara(_stokIzgara, "Stok yok");
         _stok.OptionsView.ShowAutoFilterRow = true;
         _stok.FocusedRowObjectChanged += (_, _) => { if (_stok.GetFocusedRow() is StokSatiri s) _kg.Value = s.Kg; };
         Sekme(sekmeler, "Transfer", Arayuz.Bolum("Taşınacak stoğu seçin (üst satırdan süzebilirsiniz)", _stokIzgara),
-            Cubuk((_hedef, 230), (_kg, 100), (Arayuz.Birincil(Arayuz.Dugme("Taşı", 110, async (_, _) =>
-                await IslemAsync(_stok, (s, k) => s.TasiAsync(k, _hedef.Text, _kg.Value, Oturum.Kullanici?.Id)))), 0)));
+            Cubuk((_hedef, 300), (_kg, 100), (Arayuz.Birincil(Arayuz.Dugme("Taşı", 110, async (_, _) =>
+                await IslemAsync(_stok, (s, k) => s.TasiAsync(k, HedefKod(), _kg.Value, Oturum.Kullanici?.Id)))), 0)));
 
         _karantina = Arayuz.Izgara(_karantinaIzgara, "Karantinada mal yok");
         Sekme(sekmeler, "Karantina kararı", Arayuz.Bolum("Kalite kontrol bekleyen mal", _karantinaIzgara),
@@ -79,6 +84,9 @@ public class DepoIslemSayfasi : Sayfa
         Controls.Add(baslik);
     }
 
+    /// <summary>Listeden seçilen satırın başındaki göz kodu; elle yazılan kod/barkod olduğu gibi gider.</summary>
+    private string HedefKod() => _hedef.Text.Split('·')[0].Trim();
+
     private static FlowLayoutPanel Cubuk(params (Control Oge, int Genislik)[] ogeler)
     {
         foreach (var (o, g) in ogeler)
@@ -107,7 +115,12 @@ public class DepoIslemSayfasi : Sayfa
             foreach (var v in new[] { _stok, _karantina })
                 Arayuz.Sutunlar(v, (nameof(StokSatiri.Goz), "Göz", 110), (nameof(StokSatiri.Iplik), "İplik", 0),
                     (nameof(StokSatiri.Lot), "Lot", 100), (nameof(StokSatiri.Kg), "Kg", 90));
-            _gozIzgara.DataSource = await s.GozlerAsync();
+            var gozler = await s.GozlerAsync();
+            _gozIzgara.DataSource = gozler;
+            // Kilitli gözler listede yok; boş gözler önce, sonra dolu olanlar
+            _hedef.Properties.Items.Clear();
+            foreach (var g in gozler.Where(g => g.Durum != "Kilitli").OrderBy(g => g.Durum == "Boş" ? 0 : 1).ThenBy(g => g.Kod))
+                _hedef.Properties.Items.Add($"{g.Kod} · {g.Durum.ToLowerInvariant()}{(g.Kg > 0 ? $" ({g.Kg:#,##0} kg)" : "")} · {g.Bolge}");
             Arayuz.Sutunlar(_goz, (nameof(GozSatiri.Kod), "Göz", 110), (nameof(GozSatiri.Bolge), "Bölge", 0), (nameof(GozSatiri.Tip), "Tip", 100),
                 (nameof(GozSatiri.Barkod), "Barkod", 120), (nameof(GozSatiri.Kg), "Kg", 90), (nameof(GozSatiri.Durum), "Durum", 90));
             Giris.Doldur(_tedarikci, (await db.Tedarikciler.AsNoTracking().Where(t => t.AktifMi).OrderBy(t => t.Unvan).ToListAsync())

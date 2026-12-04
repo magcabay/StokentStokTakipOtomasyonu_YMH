@@ -18,6 +18,7 @@ public class KoyuMenu : Panel
     private readonly Dictionary<string, List<(string Anahtar, MenuOgesi Oge)>> _altlar = new();
     private readonly MenuOgesi _daralt;
     private readonly Marka _marka = new() { Dock = DockStyle.Top, Height = Gorunum.O(50) };
+    private readonly OzetKarti _ozet = new() { Dock = DockStyle.Bottom, Height = Gorunum.O(178), Cursor = Cursors.Hand };
     private string? _seciliGrup, _seciliAlt;
     private bool _dar;
 
@@ -33,9 +34,23 @@ public class KoyuMenu : Panel
         // Liste kırpma panelinden biraz geniş tutulur: çirkin kaydırma çubuğu görünmez, tekerlek yine kaydırır
         _kirpma.Controls.Add(_liste);
         _kirpma.Resize += (_, _) => _liste.SetBounds(0, 0, _kirpma.Width + SystemInformation.VerticalScrollBarWidth, _kirpma.Height);
+        _ozet.Click += (_, _) => Secildi?.Invoke(this, "pano");
         Controls.Add(_kirpma);
+        Controls.Add(_ozet);
         Controls.Add(_daralt);
         Controls.Add(_marka);
+    }
+
+    /// <summary>Küçük bölüm başlığı (ör. "ARAÇLAR").</summary>
+    public void Grup(string baslik) =>
+        _liste.Controls.Add(new GrupBasligi(baslik) { Width = Width, Height = Gorunum.O(30), Margin = Padding.Empty });
+
+    /// <summary>Menünün altındaki "Bugün" kartı: aktif depo ve birkaç günlük gösterge.</summary>
+    public void OzetYaz(string depo, IReadOnlyList<(string Ad, string Deger, Color Renk)> satirlar)
+    {
+        _ozet.Depo = depo;
+        _ozet.Satirlar = satirlar;
+        _ozet.Invalidate();
     }
 
     public void Ekle(string anahtar, string baslik, string ikon, IEnumerable<(string Anahtar, string Baslik)>? altlar = null)
@@ -78,6 +93,8 @@ public class KoyuMenu : Panel
         Width = Gorunum.O(_dar ? 64 : Genis);
         foreach (Control c in _liste.Controls) { c.Width = Width; c.Invalidate(); }
         if (_seciliGrup is not null) Sec(_seciliGrup, _seciliAlt);
+        _ozet.Visible = !_dar;
+        foreach (Control c in _liste.Controls) c.Invalidate();
         _daralt.Invalidate();
         _marka.Invalidate();
     }
@@ -109,6 +126,54 @@ public class KoyuMenu : Panel
             var boyut = Gorunum.O(28);
             Ikon(e.Graphics, Gorunum.Ikonlar.Logo, Color.FromArgb(96, 165, 250), Gorunum.O(18), (Height - boyut) / 2, boyut);
             if (Width > Gorunum.O(100)) Yaz(e.Graphics, DepoStokTakip.Business.Ortak.Firma.KisaAd, Ad, Color.White, new Rectangle(Gorunum.O(56), 0, Width - Gorunum.O(58), Height));
+        }
+    }
+
+    private sealed class GrupBasligi(string metin) : Cizilen
+    {
+        private static readonly Font Yazi = new("Segoe UI Semibold", 8.25f);
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.Clear(Zemin);
+            if (Width <= Gorunum.O(100))
+            {
+                using var c = new Pen(Color.FromArgb(55, 65, 81));
+                e.Graphics.DrawLine(c, Gorunum.O(16), Height / 2, Width - Gorunum.O(16), Height / 2);
+                return;
+            }
+            Yaz(e.Graphics, metin, Yazi, Color.FromArgb(107, 114, 128), new Rectangle(Gorunum.O(22), Gorunum.O(8), Width - Gorunum.O(24), Height - Gorunum.O(8)));
+        }
+    }
+
+    /// <summary>Menü altındaki özet kartı; tıklanınca panoya gider.</summary>
+    private sealed class OzetKarti : Cizilen
+    {
+        private static readonly Font Baslik = new("Segoe UI Semibold", 9f), Kucuk = new("Segoe UI", 9f), Sayi = new("Segoe UI Semibold", 10f);
+        public string Depo { get; set; } = "";
+        public IReadOnlyList<(string Ad, string Deger, Color Renk)> Satirlar { get; set; } = [];
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(Zemin);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var kutu = new Rectangle(Gorunum.O(12), Gorunum.O(6), Width - Gorunum.O(24), Height - Gorunum.O(12));
+            using (var yol = Gorunum.Yuvarlak(kutu, Gorunum.O(10)))
+            using (var dolgu = new SolidBrush(Color.FromArgb(31, 41, 55)))
+                g.FillPath(dolgu, yol);
+            int x = kutu.X + Gorunum.O(14), w = kutu.Width - Gorunum.O(28), y = kutu.Y + Gorunum.O(10);
+            Yaz(g, "BUGÜN", Baslik, Color.FromArgb(96, 165, 250), new Rectangle(x, y, w, Gorunum.O(18)));
+            Yaz(g, Depo, Kucuk, Color.FromArgb(156, 163, 175), new Rectangle(x, y + Gorunum.O(18), w, Gorunum.O(18)));
+            y += Gorunum.O(44);
+            foreach (var (ad, deger, renk) in Satirlar)
+            {
+                using (var nokta = new SolidBrush(renk)) g.FillEllipse(nokta, x, y + Gorunum.O(7), Gorunum.O(7), Gorunum.O(7));
+                Yaz(g, ad, Kucuk, Color.FromArgb(209, 213, 219), new Rectangle(x + Gorunum.O(14), y, w - Gorunum.O(60), Gorunum.O(22)));
+                TextRenderer.DrawText(g, deger, Sayi, new Rectangle(x, y, w, Gorunum.O(22)), Color.White,
+                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                y += Gorunum.O(24);
+            }
         }
     }
 
