@@ -63,3 +63,12 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 2. Yarım rol taraması + depo içi transferde hedef gözü listeden seçme
 3. Kameralar: gerçek cihaz / plaka tanıma yapılmayacak; demo için depoları gösteren basit 3D animasyonlu görünüm
 4. Faz 3; Gemini asistan en sona (şimdilik demo veriden çalışması yeterli, öncelik değil)
+
+## 4 Ara (akşam) yapılanlar
+- [x] Açılış ~2 sn: veritabanı arka planda, kapanışta durdurulur, tek kopya, ReadyToRun
+- [x] Sol menü: Pano, Stok, Depo, Mal kabul, Sipariş ve sevkiyat, İzleme, Raporlar, Yönetim + Araçlar (Asistan, El terminali) + Bugün kartı; alt ekranlar açılır liste ve sekme
+- [x] Depo içi transferde hedef göz listeden
+- [x] Rol taraması tamam (9 rol + yönetici): çökme yok
+- [x] Kameralar > 3D saha: tırlar kapıdan girer, rampaya yanaşır, forklift boşaltır (benzetim)
+- Not: Claude uygulamayı kendi kısıtlı oturumundan açınca 3D sayfaları ERR_ACCESS_DENIED verebilir; normal açılışta sorun yok
+- Sıradaki: Faz 3 (ML.NET SSA tahmin, simülasyon eksikleri), en son Gemini asistan
