@@ -30,12 +30,13 @@ public class AnaForm : FluentDesignForm
     private readonly DevExpress.XtraBars.Alerter.AlertControl _bildirim = new();
     private readonly BarStaticItem _kullaniciEtiketi = new();
     private readonly BarEditItem _depoSecici = new();
-    private string? _bekleyenGrup;
+    private readonly BarButtonItem _asistanButonu = new(), _terminalButonu = new();
     private readonly BarButtonItem _cikisButonu = new();
 
     private readonly Dictionary<string, Func<Sayfa>> _sayfaFabrikalari = new();
-    private readonly Dictionary<string, Sayfa> _acikSayfalar = new();
-    private Sayfa? _aktifSayfa;
+    private readonly Dictionary<string, (string Baslik, string Ikon, bool Menude, List<AltSayfa> Altlar)> _gruplar = new();
+    private readonly Dictionary<string, SekmeliSayfa> _acikSayfalar = new();
+    private SekmeliSayfa? _aktifSayfa;
 
     public bool CikisYapildi { get; private set; }
 
@@ -76,50 +77,65 @@ public class AnaForm : FluentDesignForm
     }
 
     // ------------------------------------------------------------------ Menü
+    /// <summary>Menüde yedi başlık; her başlığın altındaki ekranlar sayfada sekme olarak açılır.</summary>
     private void MenuyuKur()
     {
         _menu.Secildi += async (_, anahtar) => await SayfaGosterAsync(anahtar);
 
-        Ekle("pano", "Pano", Gorunum.Ikonlar.Pano, () => new PanoSayfasi());
-        Ekle("depolar", "Depolar (merkez)", Gorunum.Ikonlar.Logo, () => new DepolarSayfasi());
-        Ekle("personel", "Birimler ve personel", Gorunum.Ikonlar.Kullanici, () => new PersonelSayfasi());
-        Ekle("uyari", "Uyarılar ve kayıtlar", Gorunum.Ikonlar.Bildirim, () => new UyariSayfasi());
-        Grup("OPERASYON");
-        Ekle("stok", "Stok", Gorunum.Ikonlar.Stok, () => new StokSayfasi());
-        Ekle("giris", "Mal kabul", Gorunum.Ikonlar.Giris, () => new MalKabulSayfasi());
-        Ekle("cikis", "Sipariş ve toplama", Gorunum.Ikonlar.Cikis, () => new SiparisSayfasi());
-        Ekle("paket", "Paketleme ve ikmal", Gorunum.Ikonlar.Stok, () => new PaketlemeSayfasi());
-        Ekle("sevkiyat", "Sevkiyatlar", Gorunum.Ikonlar.Sevkiyat, () => new SevkiyatSayfasi());
-        Ekle("transfer", "Depolar arası transfer", Gorunum.Ikonlar.Sevkiyat, () => new TransferSayfasi());
-        Ekle("harita", "Harita", Gorunum.Ikonlar.Ucak, () => new HaritaSayfasi());
-        Ekle("sayim", "Sayım, iade, fire", Gorunum.Ikonlar.Uyari, () => new SayimSayfasi());
-        Ekle("depo", "Depo işlemleri", Gorunum.Ikonlar.Depo3B, () => new DepoIslemSayfasi());
-        Ekle("rampa", "Rampa takvimi", Gorunum.Ikonlar.Sevkiyat, () => new RampaSayfasi());
-        Ekle("kamera", "Kameralar", Gorunum.Ikonlar.Kamera, () => new KameraSayfasi());
-        Ekle("terminal", "El terminali", Gorunum.Ikonlar.Barkod, () => new TerminalSayfasi());
-        Grup("ANALİZ");
-        Ekle("depo3b", "3D depo", Gorunum.Ikonlar.Depo3B, () => new Depo3BSayfasi());
-        Ekle("tahmin", "Stok tahmini", Gorunum.Ikonlar.Tahmin, () => new TahminSayfasi());
-        Ekle("rapor", "Raporlar", Gorunum.Ikonlar.Rapor, () => new RaporSayfasi());
-        Ekle("rota", "Toplama rotası", Gorunum.Ikonlar.Tahmin, () => new RotaSayfasi());
-        Ekle("asistan", "Asistan", Gorunum.Ikonlar.Asistan, () => new AsistanSayfasi());
-        Grup("SİSTEM");
-        Ekle("iplikkart", "İplik kartları", Gorunum.Ikonlar.Stok, () => new IplikKartSayfasi());
-        Ekle("carikart", "Cari kartlar", Gorunum.Ikonlar.Kullanici, () => new CariKartSayfasi());
-        Ekle("ayarlar", "Ayarlar", Gorunum.Ikonlar.Ayarlar, () => new AyarlarSayfasi());
+        Grup("g-pano", "Pano", Gorunum.Ikonlar.Pano);
+        Ekle("pano", "Genel durum", () => new PanoSayfasi());
+        Ekle("uyari", "Uyarılar ve kayıtlar", () => new UyariSayfasi());
+        Grup("g-stok", "Stok", Gorunum.Ikonlar.Stok);
+        Ekle("stok", "Stok", () => new StokSayfasi());
+        Ekle("transfer", "Depolar arası transfer", () => new TransferSayfasi());
+        Ekle("depo", "Depo işlemleri", () => new DepoIslemSayfasi());
+        Ekle("sayim", "Sayım, iade, fire", () => new SayimSayfasi());
+        Grup("g-kabul", "Mal kabul", Gorunum.Ikonlar.Giris);
+        Ekle("giris", "Mal kabul", () => new MalKabulSayfasi());
+        Ekle("rampa", "Rampa takvimi", () => new RampaSayfasi());
+        Grup("g-siparis", "Sipariş ve sevkiyat", Gorunum.Ikonlar.Cikis);
+        Ekle("cikis", "Sipariş ve toplama", () => new SiparisSayfasi());
+        Ekle("rota", "Toplama rotası", () => new RotaSayfasi());
+        Ekle("paket", "Paketleme ve ikmal", () => new PaketlemeSayfasi());
+        Ekle("sevkiyat", "Sevkiyatlar", () => new SevkiyatSayfasi());
+        Grup("g-izleme", "İzleme", Gorunum.Ikonlar.Kamera);
+        Ekle("depo3b", "3D depo", () => new Depo3BSayfasi());
+        Ekle("kamera", "Kameralar", () => new KameraSayfasi());
+        Ekle("harita", "Harita", () => new HaritaSayfasi());
+        Grup("g-rapor", "Raporlar", Gorunum.Ikonlar.Rapor);
+        Ekle("rapor", "Raporlar", () => new RaporSayfasi());
+        Ekle("tahmin", "Stok tahmini", () => new TahminSayfasi());
+        Grup("g-yonetim", "Yönetim", Gorunum.Ikonlar.Ayarlar);
+        Ekle("depolar", "Depolar", () => new DepolarSayfasi());
+        Ekle("personel", "Birimler ve personel", () => new PersonelSayfasi());
+        Ekle("iplikkart", "İplik kartları", () => new IplikKartSayfasi());
+        Ekle("carikart", "Cari kartlar", () => new CariKartSayfasi());
+        Ekle("ayarlar", "Ayarlar", () => new AyarlarSayfasi());
+        // Menüde değil, üst çubukta düğme
+        Grup("g-asistan", "Asistan", Gorunum.Ikonlar.Asistan, menude: false);
+        Ekle("asistan", "Asistan", () => new AsistanSayfasi());
+        Grup("g-terminal", "El terminali", Gorunum.Ikonlar.Barkod, menude: false);
+        Ekle("terminal", "El terminali", () => new TerminalSayfasi());
+
+        foreach (var (anahtar, g) in _gruplar.Where(g => g.Value.Menude && g.Value.Altlar.Count > 0))
+            _menu.Ekle(anahtar, g.Baslik, g.Ikon, g.Altlar.Select(a => (a.Anahtar, a.Baslik)));
     }
 
-    /// <summary>Grup başlığı, altında yetkili olunan en az bir ekran varsa yazılır.</summary>
-    private void Grup(string baslik) => _bekleyenGrup = baslik;
+    private string _sonGrup = "";
 
-    private void Ekle(string anahtar, string baslik, string ikon, Func<Sayfa> fabrika)
+    private void Grup(string anahtar, string baslik, string ikon, bool menude = true)
+    {
+        _gruplar[anahtar] = (baslik, ikon, menude, new List<AltSayfa>());
+        _sonGrup = anahtar;
+    }
+
+    /// <summary>Ekran yalnız rolün görebildiği ekransa eklenir; boş kalan başlık menüde çıkmaz.</summary>
+    private void Ekle(string anahtar, string baslik, Func<Sayfa> fabrika)
     {
         if (!Oturum.Profil.Gorur(anahtar)) return;
-        if (_bekleyenGrup is not null) { _menu.Grup(_bekleyenGrup); _bekleyenGrup = null; }
         _sayfaFabrikalari[anahtar] = fabrika;
-        _menu.Ekle(anahtar, baslik, ikon);
+        _gruplar[_sonGrup].Altlar.Add(new AltSayfa(anahtar, baslik, fabrika));
     }
-
     // ------------------------------------------------------------------ Üst çubuk
     private void UstCubuguKur()
     {
@@ -167,12 +183,25 @@ public class AnaForm : FluentDesignForm
         _zilButonu.ItemClick += async (_, _) => await SayfaGosterAsync("uyari");
         DepoSeciciyiKur();
         _ustCubuk.Items.AddRange(new BarItem[] { _zilButonu, _arama, _depoSecici, _temaButonu, _kullaniciEtiketi, _cikisButonu });
+        foreach (var (dugme, grup, ikon) in new[] { (_terminalButonu, "g-terminal", Gorunum.Ikonlar.Barkod), (_asistanButonu, "g-asistan", Gorunum.Ikonlar.Asistan) })
+        {
+            if (_gruplar[grup].Altlar.Count == 0) continue;
+            dugme.Caption = _gruplar[grup].Baslik;
+            dugme.Alignment = BarItemLinkAlignment.Right;
+            dugme.PaintStyle = BarItemPaintStyle.CaptionGlyph;
+            Gorunum.IkonBagla(ikon, svg => dugme.ImageOptions.SvgImage = svg);
+            dugme.ImageOptions.SvgImageSize = new Size(18, 18);
+            dugme.ItemClick += async (_, _) => await SayfaGosterAsync(grup);
+            _ustCubuk.Items.Add(dugme);
+        }
         _ustCubuk.TitleItemLinks.Add(_arama);
         _ustCubuk.TitleItemLinks.Add(_depoSecici);
         _ustCubuk.TitleItemLinks.Add(_cikisButonu);
         _ustCubuk.TitleItemLinks.Add(_kullaniciEtiketi);
         _ustCubuk.TitleItemLinks.Add(_temaButonu);
         _ustCubuk.TitleItemLinks.Add(_zilButonu);
+        if (_asistanButonu.Caption.Length > 0) _ustCubuk.TitleItemLinks.Add(_asistanButonu);
+        if (_terminalButonu.Caption.Length > 0) _ustCubuk.TitleItemLinks.Add(_terminalButonu);
     }
 
     /// <summary>Genel merkez depolar arasında geçer; diğer kullanıcılar yalnız kendi deposunun adını görür.</summary>
@@ -237,7 +266,7 @@ public class AnaForm : FluentDesignForm
     /// <summary>Sayfalar renklerini kurulurken aldığı için tema değişince hepsi atılıp açık olan yeniden kurulur.</summary>
     private async Task SayfalariYenidenKurAsync()
     {
-        var acik = _acikSayfalar.FirstOrDefault(p => ReferenceEquals(p.Value, _aktifSayfa)).Key ?? "pano";
+        var acik = _aktifSayfa?.AktifAnahtar ?? "pano";
         _icerik.Controls.Clear();
         _aktifSayfa = null;
         foreach (var eski in _acikSayfalar.Values) eski.Dispose();
@@ -245,31 +274,41 @@ public class AnaForm : FluentDesignForm
         await SayfaGosterAsync(acik);
     }
 
+    /// <summary>Anahtar bir menü başlığı ya da altındaki bir ekran olabilir; ekran verilirse o sekme açılır.</summary>
     private async Task SayfaGosterAsync(string anahtar)
     {
-        if (!_sayfaFabrikalari.TryGetValue(anahtar, out var fabrika)) return;
-        if (!_acikSayfalar.TryGetValue(anahtar, out var sayfa))
+        var grupAnahtari = _gruplar.ContainsKey(anahtar) ? anahtar
+            : _gruplar.FirstOrDefault(g => g.Value.Altlar.Any(a => a.Anahtar == anahtar)).Key;
+        if (grupAnahtari is null || _gruplar[grupAnahtari].Altlar.Count == 0) return;
+        if (!_acikSayfalar.TryGetValue(grupAnahtari, out var kap))
         {
-            sayfa = fabrika();
-            sayfa.SayfayaGitIstendi += async (_, hedef) => await SayfaGosterAsync(hedef);
-            _acikSayfalar[anahtar] = sayfa;
+            var g = _gruplar[grupAnahtari];
+            kap = new SekmeliSayfa(g.Baslik, g.Altlar);
+            kap.SayfayaGitIstendi += async (_, hedef) => await SayfaGosterAsync(hedef);
+            var k = kap;
+            var ga = grupAnahtari;
+            k.EkranDegisti += (_, _) =>
+            {
+                if (!ReferenceEquals(_aktifSayfa, k)) return;
+                Text = $"{k.Baslik} · {DepoStokTakip.Business.Ortak.Firma.KisaAd}";
+                _menu.Sec(ga, k.AktifAnahtar);   // sekmeden geçilse de menü işareti izler
+            };
+            _acikSayfalar[grupAnahtari] = kap;
         }
 
-        _menu.Sec(anahtar);
-        if (!ReferenceEquals(_aktifSayfa, sayfa))
+        if (!ReferenceEquals(_aktifSayfa, kap))
         {
             _icerik.SuspendLayout();
             _icerik.Controls.Clear();
-            _icerik.Controls.Add(sayfa);
+            _icerik.Controls.Add(kap);
             _icerik.ResumeLayout();
-            _aktifSayfa = sayfa;
+            _aktifSayfa = kap;
         }
-        sayfa.SayfaZemininiUygula();
+        kap.SayfaZemininiUygula();
         _icerik.BackColor = Gorunum.SayfaZemin;
-        Text = $"{sayfa.Baslik} · {DepoStokTakip.Business.Ortak.Firma.KisaAd}";
-        await sayfa.YenileAsync();
+        // Menü başlığına basılınca o başlıkta en son açık sekme kalır
+        await kap.SecAsync(anahtar == grupAnahtari ? kap.AktifAnahtar : anahtar);
     }
-
     // ------------------------------------------------------------------ Bildirimler (Observer)
     private async void BildirimGeldi(object? kaynak, string mesaj)
     {

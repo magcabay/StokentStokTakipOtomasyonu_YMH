@@ -3,15 +3,22 @@ using DevExpress.Utils.Svg;
 
 namespace DepoStokTakip.UI.Ortak;
 
-/// <summary>Koyu lacivert sol menü. Tamamen kendi çizimimiz; dar moda (sadece ikon) alınabilir.</summary>
+/// <summary>
+/// Koyu lacivert sol menü. Tamamen kendi çizimimiz; dar moda (sadece ikon) alınabilir.
+/// Seçili başlığın altındaki ekranlar açılır liste olarak görünür.
+/// </summary>
 public class KoyuMenu : Panel
 {
     private static readonly Color Zemin = Color.FromArgb(17, 24, 39);
+    private const int Genis = 256;
     private readonly FlowLayoutPanel _liste = new() { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
     private readonly Panel _kirpma = new() { Dock = DockStyle.Fill };
     private readonly Dictionary<string, MenuOgesi> _ogeler = new();
+    /// <summary>Başlık → altındaki ekranlar; yalnız seçili başlığınkiler açık görünür.</summary>
+    private readonly Dictionary<string, List<(string Anahtar, MenuOgesi Oge)>> _altlar = new();
     private readonly MenuOgesi _daralt;
     private readonly Marka _marka = new() { Dock = DockStyle.Top, Height = Gorunum.O(50) };
+    private string? _seciliGrup, _seciliAlt;
     private bool _dar;
 
     public event EventHandler<string>? Secildi;
@@ -19,7 +26,7 @@ public class KoyuMenu : Panel
     public KoyuMenu()
     {
         Dock = DockStyle.Left;
-        Width = Gorunum.O(232);
+        Width = Gorunum.O(Genis);
         BackColor = Zemin;
         _daralt = new MenuOgesi("Menüyü daralt", "cikis") { Dock = DockStyle.Bottom, Height = Gorunum.O(36) };
         _daralt.Click += (_, _) => Daralt();
@@ -31,26 +38,46 @@ public class KoyuMenu : Panel
         Controls.Add(_marka);
     }
 
-    public void Grup(string baslik) => _liste.Controls.Add(new GrupBasligi(baslik) { Width = Width, Height = Gorunum.O(20), Margin = Padding.Empty });
-
-    public void Ekle(string anahtar, string baslik, string ikon)
+    public void Ekle(string anahtar, string baslik, string ikon, IEnumerable<(string Anahtar, string Baslik)>? altlar = null)
     {
-        var oge = new MenuOgesi(baslik, ikon) { Width = Width, Height = Gorunum.O(27), Margin = Padding.Empty };
+        var oge = new MenuOgesi(baslik, ikon) { Width = Width, Height = Gorunum.O(40), Margin = new Padding(0, 0, 0, Gorunum.O(2)) };
         oge.Click += (_, _) => Secildi?.Invoke(this, anahtar);
         _ogeler[anahtar] = oge;
         _liste.Controls.Add(oge);
+        var liste = (altlar ?? []).ToList();
+        if (liste.Count < 2) return;   // tek ekranlı başlık açılmaz
+        _altlar[anahtar] = liste.Select(a =>
+        {
+            var alt = new MenuOgesi(a.Baslik, null) { Width = Width, Height = Gorunum.O(32), Margin = Padding.Empty, Visible = false };
+            alt.Click += (_, _) => Secildi?.Invoke(this, a.Anahtar);
+            _liste.Controls.Add(alt);
+            return (a.Anahtar, alt);
+        }).ToList();
     }
 
-    public void Sec(string anahtar)
+    /// <summary>Başlığı seçer, altındaki ekranları açar ve görünen ekranı işaretler.</summary>
+    public void Sec(string grup, string? alt = null)
     {
-        foreach (var (a, oge) in _ogeler) { oge.Secili = a == anahtar; oge.Invalidate(); }
+        _seciliGrup = grup;
+        _seciliAlt = alt;
+        _liste.SuspendLayout();
+        foreach (var (a, oge) in _ogeler) { oge.Secili = a == grup; oge.Invalidate(); }
+        foreach (var (g, liste) in _altlar)
+            foreach (var (a, oge) in liste)
+            {
+                oge.Visible = g == grup && !_dar;
+                oge.Secili = a == alt;
+                oge.Invalidate();
+            }
+        _liste.ResumeLayout();
     }
 
     private void Daralt()
     {
         _dar = !_dar;
-        Width = Gorunum.O(_dar ? 64 : 232);
+        Width = Gorunum.O(_dar ? 64 : Genis);
         foreach (Control c in _liste.Controls) { c.Width = Width; c.Invalidate(); }
+        if (_seciliGrup is not null) Sec(_seciliGrup, _seciliAlt);
         _daralt.Invalidate();
         _marka.Invalidate();
     }
@@ -85,27 +112,18 @@ public class KoyuMenu : Panel
         }
     }
 
-    private sealed class GrupBasligi(string metin) : Cizilen
-    {
-        private static readonly Font Yazi = new("Segoe UI Semibold", 8f);
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            e.Graphics.Clear(Zemin);
-            if (Width > Gorunum.O(100))
-                Yaz(e.Graphics, metin, Yazi, Color.FromArgb(120, 130, 148), new Rectangle(Gorunum.O(22), Gorunum.O(4), Width - Gorunum.O(24), Height - Gorunum.O(4)));
-        }
-    }
-
     private sealed class MenuOgesi : Cizilen
     {
-        private static readonly Font Normal = new("Segoe UI", 10f);
-        private static readonly Font Kalin = new("Segoe UI Semibold", 10f);
-        private readonly string _metin, _ikon;
+        private static readonly Font Normal = new("Segoe UI", 10.5f);
+        private static readonly Font Kalin = new("Segoe UI Semibold", 10.5f);
+        private static readonly Font AltNormal = new("Segoe UI", 10f);
+        private static readonly Font AltKalin = new("Segoe UI Semibold", 10f);
+        private readonly string _metin;
+        private readonly string? _ikon;   // ikonsuz öğe = başlığın altındaki ekran
         private bool _uzerinde;
         public bool Secili { get; set; }
 
-        public MenuOgesi(string metin, string ikon)
+        public MenuOgesi(string metin, string? ikon)
         {
             _metin = metin;
             _ikon = ikon;
@@ -119,6 +137,7 @@ public class KoyuMenu : Panel
         {
             var g = e.Graphics;
             g.Clear(Zemin);
+            if (_ikon is null) { AltCiz(g); return; }
             var kutu = new Rectangle(Gorunum.O(8), Gorunum.O(2), Width - Gorunum.O(16), Height - Gorunum.O(4));
             if (Secili || _uzerinde)
             {
@@ -132,6 +151,23 @@ public class KoyuMenu : Panel
             Ikon(g, _ikon, renk, Gorunum.O(22), (Height - boyut) / 2, boyut);
             if (Width > Gorunum.O(100))
                 Yaz(g, _metin, Secili ? Kalin : Normal, renk, new Rectangle(Gorunum.O(54), 0, Width - Gorunum.O(62), Height));
+        }
+
+        /// <summary>Alt ekran: girintili, solda ince çizgi; seçiliyse mavi kalın çizgi ve beyaz yazı.</summary>
+        private void AltCiz(Graphics g)
+        {
+            var x = Gorunum.O(32);
+            using (var cizgi = new SolidBrush(Secili ? Color.FromArgb(96, 165, 250) : Color.FromArgb(55, 65, 81)))
+                g.FillRectangle(cizgi, x, Secili ? Gorunum.O(6) : 0, Gorunum.O(Secili ? 3 : 1), Secili ? Height - Gorunum.O(12) : Height);
+            if (_uzerinde && !Secili)
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using var yol = Gorunum.Yuvarlak(new Rectangle(x + Gorunum.O(8), Gorunum.O(2), Width - x - Gorunum.O(16), Height - Gorunum.O(4)), Gorunum.O(6));
+                using var dolgu = new SolidBrush(Color.FromArgb(31, 41, 55));
+                g.FillPath(dolgu, yol);
+            }
+            var renk = Secili ? Color.White : Color.FromArgb(156, 163, 175);
+            Yaz(g, _metin, Secili ? AltKalin : AltNormal, renk, new Rectangle(x + Gorunum.O(18), 0, Width - x - Gorunum.O(26), Height));
         }
     }
 }
