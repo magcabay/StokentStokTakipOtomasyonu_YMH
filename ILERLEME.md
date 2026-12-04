@@ -51,3 +51,9 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - [x] Stok değeri (₺) ekranlardan kaldırıldı, raporlarda duruyor; mesaj düğmeleri Türkçe
 - [x] Yönetici ile tüm düğme taraması: çökme yok
 - [ ] Yarın: diğer rollerle (sorumlu, operatör, müdür, şefler) tarama; depo içi transferde hedef gözü listeden seçme
+
+## Burada kaldık (4 Ara)
+- Rol taraması: sorumlu ve operatör bitti; izm.mudur terminal ekranında kesildi. Çökme / şüpheli mesaj yok, çıkan kutular doğrulama uyarıları.
+- Kalan: izm.mudur (terminal sonrası), izm.kabul/depolama/toplama/sevkiyat/kalite şefleri, izm.toplama1
+- Sonra: depo içi transferde hedef gözü listeden seçme, gerçek webcam/IP kamera denemesi, Faz 3
+- Proje sonunda kullanıcıya her şeyi kontrol ettir. DevExpress denemesi 10 Aralık'ta bitiyor.
