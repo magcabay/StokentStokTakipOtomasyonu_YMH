@@ -88,6 +88,13 @@ public class StokHareketServisi(DepoDbContext db)
             db.ChangeTracker.Clear();
             return Sonuc<StokHareket>.Hata(ex.Message);
         }
+        catch (EszamanliDegisiklikException ex)
+        {
+            // Aynı gözden aynı anda iki kişi düştü: ikinci işlem reddedilir, stok eksiye düşmez
+            if (tx is not null) await tx.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            return Sonuc<StokHareket>.Hata(ex.Message);
+        }
 
         await KritikStokKontrolAsync(hareket.UrunId, ct);
         GozlerDegisti?.Invoke(hareket.StokEtkileri().Select(e => e.GozId).Distinct().ToList());

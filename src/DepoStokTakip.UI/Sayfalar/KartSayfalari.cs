@@ -58,8 +58,18 @@ public abstract class KartSayfasi : Sayfa
             {
                 if (_secili is { } s && Arayuz.Onay(this, "Seçili kart pasife alınsın mı?")) await IslemAsync(db => PasifAsync(db, s));
             }));
+        cubuk.Controls.Add(Arayuz.Dugme("Geçmiş", 90, async (_, _) =>
+        {
+            try { await GecmisGorunumu.GosterAsync(this, _secili); }
+            catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+        }));
         cubuk.Controls.AddRange(EkDugmeler());
         Gorunumu.FocusedRowObjectChanged += (_, _) => { _secili = Gorunumu.GetFocusedRow(); FormaYaz(_secili); };
+        SatirEylemleri.Bagla(Gorunumu, o =>
+        [
+            new SatirEylemi("Değişiklik geçmişi", () => GecmisGorunumu.GosterAsync(this, o)),
+            new SatirEylemi("Pasife al", async () => { if (Arayuz.Onay(this, "Seçili kart pasife alınsın mı?")) await IslemAsync(db => PasifAsync(db, o)); }, Ayrac: true)
+        ]);
         Controls.Add(Arayuz.Bolum("Kayıtlar", _izgara));
         Controls.Add(Giris.Form(DockStyle.Right, 330, Alanlar()));
         Controls.Add(cubuk);

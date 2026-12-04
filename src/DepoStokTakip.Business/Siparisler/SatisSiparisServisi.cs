@@ -12,11 +12,17 @@ public record SiparisToplamaSatiri(int KalemId, int UrunId, string UrunAdi, int 
 
 public record DalgaSatiri(string Goz, string Urun, string Lot, decimal Kg, string Siparis);
 
+public record StratejiKarsilastirmasi(string Strateji, string Aciklama, int GozSayisi, int LotSayisi,
+    decimal UzaklikM, string Lotlar, string Not);
+
 public record SiparisPlani(List<SiparisToplamaSatiri> Adimlar, List<string> Eksikler, List<string> Uyarilar);
 
-/// <summary>Satış siparişleri: FEFO toplama listesi ve toplamanın stoktan düşülmesi.</summary>
+/// <summary>Satış siparişleri: stratejiye göre (varsayılan FEFO) toplama listesi ve toplamanın stoktan düşülmesi.</summary>
 public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
 {
+    /// <summary>Serbest stoktan toplanacak lotların seçim stratejisi; verilmezse uygulamada seçili olan.</summary>
+    public LotSecimStratejisi? Strateji { get; init; }
+
     public Task<List<SatisSiparisi>> AcikSiparislerAsync(CancellationToken ct = default) =>
         db.Siparisler.OfType<SatisSiparisi>().AsNoTracking()
             .Include(s => s.Cari)
@@ -97,7 +103,7 @@ public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
         var siparis = await GetirAsync(siparisId, ct);
         if (siparis is null) return Sonuc<SiparisPlani>.Hata("Sipariş bulunamadı.");
 
-        var planlayici = new ToplamaPlanlayici(db);
+        var planlayici = new ToplamaPlanlayici(db, Strateji);
         var adimlar = new List<SiparisToplamaSatiri>();
         var eksikler = new List<string>();
         var uyarilar = new List<string>();
@@ -117,7 +123,7 @@ public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
                 istenen -= al;
             }
             if (istenen <= 0) continue;
-            var plan = await planlayici.PlanlaAsync(grup.Key, istenen, ct);
+            var plan = await planlayici.PlanlaAsync(grup.Key, istenen, ct, await ToplamaPlanlayici.OncekiLotAsync(db, siparis.CariId, grup.Key, ct));
             if (!plan.Basarili)
             {
                 eksikler.Add($"{kalem.Urun!.Ad}: {plan.Mesaj}");
@@ -128,6 +134,25 @@ public class SatisSiparisServisi(DepoDbContext db, StokHareketServisi stok)
                 kalem.Id, grup.Key, kalem.Urun!.Ad, a.GozId, a.GozKodu, a.LotNo, a.Skt, a.Miktar)));
         }
         return Sonuc<SiparisPlani>.Tamam(new SiparisPlani(adimlar.OrderBy(a => a.GozKodu).ToList(), eksikler, uyarilar));
+    }
+
+    /// <summary>Aynı sipariş için her lot seçim stratejisinin planını yan yana çıkarır (stok değişmez).</summary>
+    public async Task<List<StratejiKarsilastirmasi>> StratejileriKarsilastirAsync(int siparisId, CancellationToken ct = default)
+    {
+        var sonuc = new List<StratejiKarsilastirmasi>();
+        foreach (var strateji in LotSecimStratejisi.Tumu)
+        {
+            var plan = await new SatisSiparisServisi(db, stok) { Strateji = strateji }.ToplamaListesiAsync(siparisId, ct);
+            if (!plan.Basarili) { sonuc.Add(new(strateji.Ad, strateji.Aciklama, 0, 0, 0, "", plan.Mesaj)); continue; }
+            var adimlar = plan.Veri!.Adimlar;
+            var gozIdler = adimlar.Select(a => a.GozId).Distinct().ToList();
+            var gozler = await db.Gozler.AsNoTracking().Include(g => g.Raf).Where(g => gozIdler.Contains(g.Id)).ToListAsync(ct);
+            sonuc.Add(new(strateji.Ad, strateji.Aciklama, gozIdler.Count, adimlar.Select(a => a.LotNo).Distinct().Count(),
+                Math.Round(gozler.Sum(EnYakinGozStratejisi.Mesafe), 1),
+                string.Join(", ", adimlar.Select(a => a.LotNo).Distinct().Take(3)),
+                string.Join(" ", plan.Veri.Uyarilar.Concat(plan.Veri.Eksikler))));
+        }
+        return sonuc;
     }
 
     /// <summary>Toplama listesindeki her adımı çıkış hareketi olarak işler ve sipariş durumunu günceller.</summary>

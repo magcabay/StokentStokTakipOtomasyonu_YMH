@@ -18,6 +18,7 @@ using Microsoft.EntityFrameworkCore;
 
 var sifirla = args.Contains("--sifirla");
 await using var db = DbBaglanti.Olustur();
+db.DenetimAcik = false;   // örnek veri işlem izine yazılmaz
 
 Console.WriteLine($"Veritabanı: {db.Database.GetDbConnection().Database}");
 if (sifirla)

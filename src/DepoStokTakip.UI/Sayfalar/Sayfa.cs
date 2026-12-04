@@ -33,6 +33,31 @@ public abstract class Sayfa : XtraUserControl
     public event EventHandler<string>? SayfayaGitIstendi;
     protected void SayfayaGit(string sayfaAnahtari) => SayfayaGitIstendi?.Invoke(this, sayfaAnahtari);
 
+    /// <summary>Hedef ekrana süzgeçle git: "kritik" gibi bir anahtar ya da "bul:metin" (ana tabloda arar).</summary>
+    protected void SayfayaGit(string sayfaAnahtari, string suzgec) => SayfayaGit($"{sayfaAnahtari}?{suzgec}");
+
+    /// <summary>
+    /// Başka ekrandan süzgeçle gelindiğinde, veri yüklendikten sonra çağrılır. Varsayılan: "bul:metin" ana tabloda
+    /// arama kutusunu doldurur. Kendi süzgeç anahtarı olan sayfa (ör. stokta "kritik") bunu ezer.
+    /// </summary>
+    public virtual void SuzgecUygula(string suzgec)
+    {
+        if (suzgec.StartsWith("bul:") && AnaGorunum() is { } v) v.ApplyFindFilter($"\"{suzgec[4..]}\"");
+    }
+
+    /// <summary>Sayfanın ana tablosu: varsayılan olarak ilk bulunan ızgara.</summary>
+    protected virtual DevExpress.XtraGrid.Views.Grid.GridView? AnaGorunum()
+    {
+        var bekleyen = new Queue<Control>([this]);
+        while (bekleyen.Count > 0)
+        {
+            var c = bekleyen.Dequeue();
+            if (c is DevExpress.XtraGrid.GridControl { MainView: DevExpress.XtraGrid.Views.Grid.GridView g }) return g;
+            foreach (Control alt in c.Controls) bekleyen.Enqueue(alt);
+        }
+        return null;
+    }
+
     protected static LabelControl Etiket(string metin, Font font, Color? renk = null)
     {
         var l = new LabelControl { Text = metin, AutoSizeMode = LabelAutoSizeMode.Vertical, Dock = DockStyle.Top };

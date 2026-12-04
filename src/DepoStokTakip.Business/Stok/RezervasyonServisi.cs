@@ -24,7 +24,7 @@ public class RezervasyonServisi(DepoDbContext db)
             var onceki = await db.StokRezervasyonlari.Where(r => r.SiparisId == siparisId && r.UrunId == grup.Key).SumAsync(r => r.Miktar, ct);
             var istenen = grup.Sum(k => k.KalanMiktar) - onceki;
             if (istenen <= 0) continue;
-            var plan = await planlayici.PlanlaAsync(grup.Key, istenen, ct);
+            var plan = await planlayici.PlanlaAsync(grup.Key, istenen, ct, await ToplamaPlanlayici.OncekiLotAsync(db, siparis.CariId, grup.Key, ct));
             if (!plan.Basarili) { eksik.Add(grup.First().Urun!.Ad); continue; }
             foreach (var a in plan.Veri!)
             {

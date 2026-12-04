@@ -11,8 +11,8 @@ namespace DepoStokTakip.UI.Sayfalar;
 /// <summary>Güncel uyarılar (çift tıkla ilgili ekrana git) ve işlem kayıtları.</summary>
 public class UyariSayfasi : Sayfa
 {
-    private readonly GridControl _uyariIzgara = new(), _logIzgara = new();
-    private readonly GridView _uyari, _log;
+    private readonly GridControl _uyariIzgara = new(), _logIzgara = new(), _izIzgara = new();
+    private readonly GridView _uyari, _log, _iz;
     private readonly LabelControl _ozet;
 
     public override string Baslik => "Uyarılar ve kayıtlar";
@@ -34,6 +34,13 @@ public class UyariSayfasi : Sayfa
         _log.OptionsView.ShowAutoFilterRow = true;
         Sekme(sekmeler, "İşlem kayıtları", Arayuz.Bolum("Kim, ne zaman, ne yaptı", _logIzgara),
             Arayuz.Cubuk(52, Arayuz.Dugme("Yazdır / PDF", 130, (_, _) => Baski.Onizle(this, _logIzgara, "İşlem kayıtları", "", imza: false))));
+
+
+        _iz = Arayuz.Izgara(_izIzgara, "Henüz değişiklik izi yok");
+        _iz.OptionsView.ShowAutoFilterRow = true;
+        GecmisGorunumu.Renklendir(_iz);
+        Sekme(sekmeler, "Değişiklik geçmişi", Arayuz.Bolum("Kart, sipariş ve sevkiyatlarda hangi alan neyden neye değişti", _izIzgara),
+            Arayuz.Cubuk(52, Arayuz.Dugme("Yazdır / PDF", 130, (_, _) => Baski.Onizle(this, _izIzgara, "Değişiklik geçmişi", "", imza: false))));
 
         Controls.Add(sekmeler);
         Controls.Add(baslik);
@@ -60,6 +67,8 @@ public class UyariSayfasi : Sayfa
                 (nameof(LogSatiri.Islem), "İşlem", 190), (nameof(LogSatiri.Detay), "Ayrıntı", 0));
             _log.Columns[nameof(LogSatiri.Zaman)].DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
             _log.Columns[nameof(LogSatiri.Zaman)].DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
+            _izIzgara.DataSource = await new DegisiklikServisi(db).SonAsync();
+            GecmisGorunumu.Sutunlar(_iz, true);
         }
         catch (Exception ex) { _ozet.Text = ex.GetBaseException().Message; }
     }

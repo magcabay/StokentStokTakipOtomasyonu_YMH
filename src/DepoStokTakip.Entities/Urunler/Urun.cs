@@ -4,7 +4,7 @@ namespace DepoStokTakip.Entities.Urunler;
 
 public enum Birim { Adet = 1, Kutu = 2, Koli = 3, Kg = 4, Litre = 5, Metre = 6, Palet = 7 }
 
-public class Kategori : BaseEntity
+public class Kategori : BaseEntity, IDenetlenir
 {
     public string Ad { get; set; } = "";
     public int? UstKategoriId { get; set; }
@@ -12,7 +12,7 @@ public class Kategori : BaseEntity
     public List<Kategori> AltKategoriler { get; set; } = new();
 }
 
-public class Urun : BaseEntity
+public class Urun : BaseEntity, IDenetlenir
 {
     public string Sku { get; set; } = "";
     public string Barkod { get; set; } = "";

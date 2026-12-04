@@ -3,7 +3,7 @@ using DepoStokTakip.Entities.Ortak;
 namespace DepoStokTakip.Entities.Cariler;
 
 /// <summary>Tedarikçi ve müşterinin ortak tabanı (kalıtım örneği).</summary>
-public abstract class Cari : BaseEntity
+public abstract class Cari : BaseEntity, IDenetlenir
 {
     public string Kod { get; set; } = "";
     public string Unvan { get; set; } = "";

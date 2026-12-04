@@ -93,3 +93,13 @@ Genel WMS listeleri (barkod/el terminali, adres yönetimi, lot izleme, FIFO/FEFO
 - Tahmin 3,3 sn → 0,9 sn (çıkışlar veritabanında saatlik toplanıyor)
 - Yıllık dönem raporu 2,8 sn → 0,45 sn (ürün × tür toplamı SQL'de; `HareketYonu`)
 - Diğer ekranlar < 0,6 sn; tek depo görünümünde hepsi < 0,2 sn
+
+## Gemini + ChatGPT ortak listesi (4–5 Ara)
+İki asistanla tartışılan önerilerin ortak olanları uygulandı (Gantt, görev kuyruğu, canlı sınıf diyagramı bilinçli olarak atlandı):
+- [x] Lot seçim stratejileri (Strategy): `LotSecimStratejisi` → FEFO, FIFO, En yakın göz, Az kalanı bitir. Sipariş ekranında seçici + "Stratejileri karşılaştır" (göz/lot sayısı, uzaklık)
+- [x] Boya partisi devamlılığı: müşteri bu iplikten daha önce hangi lotu aldıysa önce o lot; yetmezse önce o bitirilir ve uyarılır; karışım kaçınılmazsa en az lot (büyük lotlar önce)
+- [x] Eşzamanlı işlem koruması: `ISurumlu` (StokKaydi, Siparis) PostgreSQL `xmin` ile; aynı satırı iki kişi değiştirirse ikincisi Türkçe mesajla reddedilir (`EszamanliDegisiklikException`), gerçek veritabanında denendi
+- [x] Ayrıntılı işlem izi: `IDenetlenir` varlıklarda (ürün, cari, kullanıcı, sipariş, sevkiyat, depo) her alanın eski → yeni değeri `DegisiklikKayitlari` tablosuna kendiliğinden yazılır; şifre alanları yazılmaz. Uyarılar → "Değişiklik geçmişi" sekmesi, kartlarda "Geçmiş" düğmesi
+- [x] Panodan süzülmüş ekrana gitme: Kritik stok kartı → stokta yalnız kritikler; tükenecek ürün → tahminde o ürün; Ctrl+K araması → ilgili ürün/sevkiyat seçili gelir (`Sayfa.SuzgecUygula`)
+- [x] Satır içi hızlı eylemler (`SatirEylemleri`, sağ tık): siparişte onayla/ayır/karşılaştır/geçmiş/iptal ve işaretlilere toplu stok ayırma; stokta tahmin/kart/transfer/geçmiş (Enter → tahmin); sevkiyatta durum ilerletme, e-İrsaliye, geçmiş; kartlarda geçmiş/pasife al
+- [x] 76 test geçiyor; tarama (admin) hatasız

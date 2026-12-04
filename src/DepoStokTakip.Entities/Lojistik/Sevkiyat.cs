@@ -26,7 +26,7 @@ public enum SevkiyatDurumu
 /// içindeki kalemler, mal kabulde beklenen miktarlardır.
 /// Durum geçişleri kurallıdır (State deseninin basit hali): her durumdan yalnızca izin verilen durumlara geçilir.
 /// </summary>
-public class Sevkiyat : BaseEntity, IDepoBagli
+public class Sevkiyat : BaseEntity, IDepoBagli, IDenetlenir
 {
     public int? DepoId { get; set; }
     public string SevkiyatNo { get; set; } = "";

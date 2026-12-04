@@ -9,10 +9,12 @@ public enum SiparisDurumu { Taslak = 1, Onaylandi = 2, KismenKarsilandi = 3, Tam
 public enum SiparisOnceligi { Dusuk = 1, Normal = 2, Yuksek = 3, Acil = 4 }
 
 /// <summary>Satın alma ve satış siparişlerinin ortak tabanı.</summary>
-public abstract class Siparis : BaseEntity, IDepoBagli
+public abstract class Siparis : BaseEntity, IDepoBagli, ISurumlu, IDenetlenir
 {
     public int? DepoId { get; set; }
     public string SiparisNo { get; set; } = "";
+    /// <summary>Eşzamanlılık sürümü (PostgreSQL xmin); elle değiştirilmez.</summary>
+    public uint Surum { get; set; }
     public DateTime Tarih { get; set; } = DateTime.UtcNow;
     public DateTime? IstenenTarih { get; set; }
     public SiparisDurumu Durum { get; set; } = SiparisDurumu.Taslak;
@@ -34,7 +36,7 @@ public class SatisSiparisi : Siparis
     public SiparisOnceligi Oncelik { get; set; } = SiparisOnceligi.Normal;
 }
 
-public class SiparisKalemi : BaseEntity
+public class SiparisKalemi : BaseEntity, IDenetlenir
 {
     public int SiparisId { get; set; }
     public Siparis? Siparis { get; set; }

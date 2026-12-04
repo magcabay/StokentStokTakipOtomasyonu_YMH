@@ -689,6 +689,58 @@ namespace DepoStokTakip.DataAccess.Migrations
                     b.ToTable("Rampalar");
                 });
 
+            modelBuilder.Entity("DepoStokTakip.Entities.Ortak.DegisiklikKaydi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Alan")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("EskiDeger")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("KayitAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("KayitId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("KullaniciId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Varlik")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("YeniDeger")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tarih");
+
+                    b.HasIndex("Varlik", "KayitId");
+
+                    b.ToTable("DegisiklikKayitlari", (string)null);
+                });
+
             modelBuilder.Entity("DepoStokTakip.Entities.Ortak.IslemLogu", b =>
                 {
                     b.Property<long>("Id")
@@ -861,6 +913,12 @@ namespace DepoStokTakip.DataAccess.Migrations
 
                     b.Property<int>("SiparisTuru")
                         .HasColumnType("integer");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<DateTime>("Tarih")
                         .HasColumnType("timestamp with time zone");
@@ -1197,6 +1255,12 @@ namespace DepoStokTakip.DataAccess.Migrations
 
                     b.Property<DateOnly?>("Skt")
                         .HasColumnType("date");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<int>("UrunId")
                         .HasColumnType("integer");

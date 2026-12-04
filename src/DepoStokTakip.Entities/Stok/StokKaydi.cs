@@ -9,7 +9,7 @@ namespace DepoStokTakip.Entities.Stok;
 /// Kapsülleme: Miktar dışarıdan doğrudan değiştirilemez; sadece Ekle/Dus ile, kurallara uyarak değişir.
 /// Bu metotları da yalnızca stok hareket servisi çağırır.
 /// </summary>
-public class StokKaydi : BaseEntity
+public class StokKaydi : BaseEntity, ISurumlu
 {
     public int UrunId { get; set; }
     public Urun? Urun { get; set; }
@@ -24,6 +24,9 @@ public class StokKaydi : BaseEntity
     public decimal Miktar { get; private set; }
     public decimal RezerveMiktar { get; private set; }
     public decimal KullanilabilirMiktar => Miktar - RezerveMiktar;
+
+    /// <summary>Eşzamanlılık sürümü (PostgreSQL xmin); elle değiştirilmez.</summary>
+    public uint Surum { get; set; }
 
     public void Ekle(decimal miktar)
     {

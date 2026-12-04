@@ -268,6 +268,8 @@ public class AnaForm : FluentDesignForm
     /// <summary>Anahtar bir menü başlığı ya da altındaki bir ekran olabilir; ekran verilirse o sekme açılır.</summary>
     private async Task SayfaGosterAsync(string anahtar)
     {
+        string? suzgec = null;
+        if (anahtar.IndexOf('?') is var soru and > 0) (anahtar, suzgec) = (anahtar[..soru], anahtar[(soru + 1)..]);
         var grupAnahtari = _gruplar.ContainsKey(anahtar) ? anahtar
             : _gruplar.FirstOrDefault(g => g.Value.Altlar.Any(a => a.Anahtar == anahtar)).Key;
         if (grupAnahtari is null || _gruplar[grupAnahtari].Altlar.Count == 0) return;
@@ -298,7 +300,7 @@ public class AnaForm : FluentDesignForm
         kap.SayfaZemininiUygula();
         _icerik.BackColor = Gorunum.SayfaZemin;
         // Menü başlığına basılınca o başlıkta en son açık sekme kalır
-        await kap.SecAsync(anahtar == grupAnahtari ? kap.AktifAnahtar : anahtar);
+        await kap.SecAsync(anahtar == grupAnahtari ? kap.AktifAnahtar : anahtar, suzgec);
     }
     // ------------------------------------------------------------------ Bildirimler (Observer)
     private async void BildirimGeldi(object? kaynak, string mesaj)
@@ -358,9 +360,9 @@ public class AnaForm : FluentDesignForm
         {
             var hedef = secilen.Tur switch
             {
-                AramaSonucTuru.Urun => "stok",
+                AramaSonucTuru.Urun => $"stok?urun:{secilen.Id}",
                 AramaSonucTuru.Goz => "depo3b",
-                AramaSonucTuru.Sevkiyat => "sevkiyat",
+                AramaSonucTuru.Sevkiyat => "sevkiyat?bul:" + secilen.Baslik,
                 _ => "pano"
             };
             await SayfaGosterAsync(hedef);

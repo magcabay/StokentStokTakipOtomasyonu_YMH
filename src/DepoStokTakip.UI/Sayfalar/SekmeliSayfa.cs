@@ -41,7 +41,7 @@ public class SekmeliSayfa : Sayfa
     /// <summary>Ana pencere başlığı için ekran değişince haber verir.</summary>
     public event EventHandler? EkranDegisti;
 
-    public async Task SecAsync(string anahtar)
+    public async Task SecAsync(string anahtar, string? suzgec = null)
     {
         var sayfa = _sekmeler.TabPages.FirstOrDefault(p => (string)p.Tag == anahtar);
         if (sayfa is null) return;
@@ -49,6 +49,7 @@ public class SekmeliSayfa : Sayfa
         _sekmeler.SelectedTabPage = sayfa;
         _seciliyor = false;
         await AktifiYenileAsync();
+        if (suzgec is { Length: > 0 } && _kurulan.TryGetValue(anahtar, out var hedef)) hedef.SuzgecUygula(suzgec);
     }
 
     public override Task YenileAsync() => AktifiYenileAsync();

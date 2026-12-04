@@ -43,6 +43,11 @@ public class SevkiyatSayfasi : Sayfa
 
         _gorunum = Arayuz.Izgara(_izgara, "Bu süzgece uyan sevkiyat yok");
         _gorunum.FocusedRowObjectChanged += (_, _) => Detay();
+        SatirEylemleri.Bagla(_gorunum, o => o is Satir s
+            ? s.Kaynak.IzinVerilenSonrakiDurumlar().Select(d => new SatirEylemi(d == SevkiyatDurumu.Iptal ? "Sevkiyatı iptal et" : "Durumu ilerlet → " + DurumAdi(d), () => DurumAsync(s.Kaynak, d)))
+                .Append(new SatirEylemi("e-İrsaliye XML", () => { EIrsaliye(); return Task.CompletedTask; }, Ayrac: true))
+                .Append(new SatirEylemi("Değişiklik geçmişi", () => GecmisGorunumu.GosterAsync(this, s.Kaynak)))
+            : []);
         Arayuz.Rozet(_gorunum, nameof(Satir.Durum), s => (s as Satir)?.Seviye);
 
         _kalemGorunum = Arayuz.Izgara(_kalemIzgara, "Kalem yok");

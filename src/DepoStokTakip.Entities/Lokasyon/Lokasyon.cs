@@ -13,7 +13,7 @@ public enum GozTipi
 }
 
 /// <summary>Şirketin bir tesisi. Türleri bundan türer (TPH).</summary>
-public abstract class DepoBinasi : BaseEntity
+public abstract class DepoBinasi : BaseEntity, IDenetlenir
 {
     public string Kod { get; set; } = "";
     public string Ad { get; set; } = "";

@@ -9,7 +9,7 @@ public enum Birim { Genel = 0, MalKabul = 1, Depolama = 2, ToplamaPaketleme = 3,
 
 public enum TemaTercihi { Acik = 0, Koyu = 1 }
 
-public class Kullanici : BaseEntity
+public class Kullanici : BaseEntity, IDenetlenir
 {
     public string KullaniciAdi { get; set; } = "";
     public string AdSoyad { get; set; } = "";

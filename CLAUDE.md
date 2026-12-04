@@ -20,6 +20,7 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - Ekranlarda stok değeri (₺) gösterilmez (kullanıcı istemedi); yalnız raporlarda.
 - Tahmin: ML.NET SSA (`Tahmin/MlNetSsaModeli`), Holt-Winters yedek. Asistan araçları `Asistan/AsistanAraclari.cs` (`IAsistanAraci`); Gemini function calling ile çağırır. Rastgele sipariş: `SimulasyonServisi.RastgeleSiparislerAsync`.
 - Dönem kapanışı `Stok/DonemKapanisServisi` (arşiv `DonemKapanisi`, kilit `StokHareketServisi` doğrulamasında). İlerleme: `ILERLEME.md`.
+- Lot seçimi `Stok/LotSecimStratejileri` (FEFO/FIFO/en yakın/az kalanı bitir; `LotSecimStratejisi.Secili`); boya partisi devamı `ToplamaPlanlayici.LotKurali`. Eşzamanlılık `ISurumlu` → xmin (`EszamanliDegisiklikException`). İşlem izi `IDenetlenir` → `DegisiklikKayitlari` (DbContext.Denetim.cs; kurulumda `DenetimAcik=false`). Sağ tık eylemleri `Ortak/SatirEylemleri`; süzgeçli geçiş `SayfayaGit("stok","kritik")`.
 
 ## Teknoloji
 - C# · .NET 8 · WinForms + DevExpress 26.1.6 (nuget.org paketleri, kurulum gerekmez)

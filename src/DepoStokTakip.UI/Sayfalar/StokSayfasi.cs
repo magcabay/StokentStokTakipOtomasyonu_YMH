@@ -45,6 +45,12 @@ public class StokSayfasi : Sayfa
         _gorunum = Arayuz.Izgara(_izgara, "Gösterilecek ürün yok");
         _ara.Client = _izgara;
         _gorunum.FocusedRowObjectChanged += async (_, _) => await DetayAsync();
+        SatirEylemleri.Bagla(_gorunum, o => o is Satir s ? [
+            new SatirEylemi("Stok tahminini aç", () => { SayfayaGit("tahmin", "bul:" + s.Ad); return Task.CompletedTask; }),
+            new SatirEylemi("İplik kartını aç", () => { SayfayaGit("iplikkart", "bul:" + s.Sku); return Task.CompletedTask; }),
+            new SatirEylemi("Depolar arası transfer", () => { SayfayaGit("transfer"); return Task.CompletedTask; }),
+            new SatirEylemi("Değişiklik geçmişi", () => GecmisGorunumu.GosterAsync(this, $"{s.Sku} · {s.Ad}", s.UrunId, "Urun", "IplikUrunu"), Ayrac: true)] : [],
+            o => { if (o is Satir s) SayfayaGit("tahmin", "bul:" + s.Ad); return Task.CompletedTask; });
         Arayuz.Rozet(_gorunum, nameof(Satir.Durum), s => (s as Satir)?.Seviye);
 
         _gozGorunum = Arayuz.Izgara(_gozIzgara, "Bu üründen gözlerde stok yok");
@@ -84,6 +90,23 @@ public class StokSayfasi : Sayfa
         }
         catch (Exception ex) { _ozet.Text = "Veriler yüklenemedi: " + ex.GetBaseException().Message; }
     }
+
+    /// <summary>"kritik" → yalnız kritik ve azalanlar; "urun:5" → o ürün seçili gelir (arama ve pano kartlarından).</summary>
+    public override void SuzgecUygula(string suzgec)
+    {
+        _gorunum.ApplyFindFilter("");
+        if (suzgec == "kritik") { _suzgec.EditValue = Kritikler; return; }
+        if (suzgec.StartsWith("urun:") && int.TryParse(suzgec[5..], out var id))
+        {
+            _suzgec.EditValue = Hepsi;
+            var satir = _satirlar.FindIndex(s => s.UrunId == id);
+            if (satir >= 0) _gorunum.FocusedRowHandle = _gorunum.GetRowHandle(satir);
+            return;
+        }
+        base.SuzgecUygula(suzgec);
+    }
+
+    protected override GridView AnaGorunum() => _gorunum;
 
     private void Suz()
     {

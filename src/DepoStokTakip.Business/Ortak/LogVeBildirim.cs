@@ -20,7 +20,7 @@ public class LogServisi(DepoDbContext db)
     }
 
     /// <summary>Arayüz giriş yapan kullanıcıyı buraya yazar; servisler ayrıca parametre taşımak zorunda kalmaz.</summary>
-    public static int? Oturumdaki { get; set; }
+    public static int? Oturumdaki { get => DepoDbContext.IslemYapanKullaniciId; set => DepoDbContext.IslemYapanKullaniciId = value; }
 
     public async Task<List<LogSatiri>> ListeAsync(int adet = 500, CancellationToken ct = default)
     {

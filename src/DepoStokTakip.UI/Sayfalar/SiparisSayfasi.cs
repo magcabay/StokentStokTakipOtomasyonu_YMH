@@ -39,6 +39,7 @@ public class SiparisSayfasi : Sayfa
         _gorunum.OptionsSelection.MultiSelect = true;
         _gorunum.OptionsSelection.MultiSelectMode = DevExpress.XtraGrid.Views.Grid.GridMultiSelectMode.CheckBoxRowSelect;
         _gorunum.FocusedRowObjectChanged += async (_, _) => await PlanAsync();
+        SatirEylemleri.Bagla(_gorunum, o => SatirMenusu((Satir)o));
         _gorunum.RowCellStyle += (_, e) =>
         {
             if (e.Column.FieldName != nameof(Satir.Oncelik) || _gorunum.GetRow(e.RowHandle) is not Satir s) return;
@@ -65,6 +66,7 @@ public class SiparisSayfasi : Sayfa
         bolme.Panel1.Controls.Add(Arayuz.Bolum("Açık siparişler", _izgara));
         bolme.Panel2.Controls.Add(Arayuz.Bolum("Toplama listesi (göz sırasıyla)", _planIzgara));
         bolme.Panel2.Controls.Add(ust);
+        bolme.Panel2.Controls.Add(StratejiCubugu());
         bolme.Panel2.Controls.Add(_onayla);
 
         Controls.Add(bolme);
@@ -120,8 +122,14 @@ public class SiparisSayfasi : Sayfa
                 Goz = a.GozKodu, Urun = a.UrunAdi, Lot = a.LotNo, a.Miktar, Ayrim = a.Ayrilmis ? "Ayrıldı" : ""
             }).ToList();
             Arayuz.Sutunlar(_planGorunum, ("Goz", "Göz", 80), ("Urun", "Ürün", 0), ("Lot", "Lot", 70), ("Miktar", "Kg", 55), ("Ayrim", "Rezerv", 60));
-            _uyari.Text = string.Join(Environment.NewLine, plan.Veri.Eksikler.Concat(plan.Veri.Uyarilar));
-            _uyari.Appearance.ForeColor = Gorunum.Kritik;
+            // Boya partisi devamı bilgi notudur: tek satırda özetlenir, gerçek uyarılar (eksik, lot karışımı) tam yazılır
+            var devam = plan.Veri.Uyarilar.Count(u => u.Contains("Boya partisi devam"));
+            var sorunlar = plan.Veri.Eksikler.Concat(plan.Veri.Uyarilar.Where(u => !u.Contains("Boya partisi devam"))).ToList();
+            if (devam > 0) sorunlar.Add($"Boya partisi korunuyor: {devam} üründe müşterinin önceki lotundan toplanıyor.");
+            _uyari.Text = string.Join(Environment.NewLine, sorunlar);
+            _uyari.Appearance.ForeColor = sorunlar.Count == (devam > 0 ? 1 : 0) ? Gorunum.Normal : Gorunum.Kritik;
+            _uyari.ToolTip = string.Join(Environment.NewLine, plan.Veri.Eksikler.Concat(plan.Veri.Uyarilar));
+            if (_uyari.Parent is { } ust) ust.Height = Math.Max(Gorunum.O(76), _secili.Height + _uyari.Height + Gorunum.O(10));
             _onayla.Enabled = plan.Veri.Adimlar.Count > 0;
         }
         catch (Exception ex) { _uyari.Text = ex.GetBaseException().Message; }
@@ -215,6 +223,94 @@ public class SiparisSayfasi : Sayfa
             if (!onaylandi && Arayuz.Onay(this, "Dalga onaylanmadı. Siparişler için ayrılan stok serbest bırakılsın mı?"))
                 foreach (var id in secili) await new RezervasyonServisi(db).BirakAsync(id);
             await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    /// <summary>Sipariş satırına sağ tık: tek siparişe ve işaretli siparişlere (toplu) hızlı eylemler.</summary>
+    private IEnumerable<SatirEylemi> SatirMenusu(Satir s)
+    {
+        var isaretli = _gorunum.GetSelectedRows().Select(h => _gorunum.GetRow(h)).OfType<Satir>().ToList();
+        yield return new("Toplamayı onayla ve stoktan düş", OnaylaAsync, Etkin: _onayla.Enabled);
+        yield return new("Stok ayır", () => RezervasyonAsync(true));
+        yield return new("Ayırmayı kaldır", () => RezervasyonAsync(false));
+        yield return new("Lot stratejilerini karşılaştır", KarsilastirAsync);
+        if (isaretli.Count > 1)
+        {
+            yield return new($"İşaretli {isaretli.Count} siparişe stok ayır", () => TopluAyirAsync(isaretli), Ayrac: true);
+            yield return new($"İşaretli {isaretli.Count} siparişle dalga toplama", DalgaAsync);
+        }
+        yield return new("Değişiklik geçmişi", () => GecmisGorunumu.GosterAsync(this, s.No, s.Id, nameof(SatisSiparisi)), Ayrac: true);
+        yield return new("Siparişi iptal et", IptalAsync);
+    }
+
+    private async Task TopluAyirAsync(List<Satir> siparisler)
+    {
+        var sonuclar = new List<string>();
+        await using var db = DbBaglanti.Olustur();
+        foreach (var s in siparisler)
+        {
+            var sonuc = await new RezervasyonServisi(db).AyirAsync(s.Id);
+            sonuclar.Add($"{s.No}: {sonuc.Mesaj}");
+        }
+        XtraMessageBox.Show(FindForm(), string.Join(Environment.NewLine, sonuclar), "Toplu stok ayırma");
+        await PlanAsync();
+    }
+
+    /// <summary>Lot seçim stratejisi (FEFO, FIFO...) seçici ve aynı siparişte stratejileri karşılaştırma düğmesi.</summary>
+    private Control StratejiCubugu()
+    {
+        var secici = Giris.Liste(LotSecimStratejisi.Tumu.Select(s => new Secenek(s, $"Lot seçimi: {s.Ad}")));
+        secici.Width = Gorunum.O(210);
+        Giris.Sec(secici, LotSecimStratejisi.Secili);
+        secici.ToolTip = LotSecimStratejisi.Secili.Aciklama;
+        secici.EditValueChanged += async (_, _) =>
+        {
+            if (Giris.Deger<LotSecimStratejisi>(secici) is not { } s || ReferenceEquals(s, LotSecimStratejisi.Secili)) return;
+            LotSecimStratejisi.Secili = s;
+            secici.ToolTip = s.Aciklama;
+            await PlanAsync();
+        };
+        var cubuk = Arayuz.Cubuk(46, secici, Arayuz.Dugme("Stratejileri karşılaştır", 180, async (_, _) =>
+        {
+            await KarsilastirAsync();
+            Giris.Sec(secici, LotSecimStratejisi.Secili);
+        }));
+        cubuk.Dock = DockStyle.Top;
+        return cubuk;
+    }
+
+    private async Task KarsilastirAsync()
+    {
+        if (_gorunum.GetFocusedRow() is not Satir s) { Arayuz.Hata(this, "Önce bir sipariş seçin."); return; }
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var liste = await Servis(db).StratejileriKarsilastirAsync(s.Id);
+            var izgara = new GridControl();
+            var v = Arayuz.Izgara(izgara);
+            izgara.DataSource = liste;
+            izgara.Load += (_, _) =>
+            {
+                Arayuz.Sutunlar(v, (nameof(StratejiKarsilastirmasi.Strateji), "Strateji", 120), (nameof(StratejiKarsilastirmasi.GozSayisi), "Göz", 50),
+                    (nameof(StratejiKarsilastirmasi.LotSayisi), "Lot", 45), (nameof(StratejiKarsilastirmasi.UzaklikM), "Uzaklık (m)", 85),
+                    (nameof(StratejiKarsilastirmasi.Lotlar), "Seçilen lotlar", 150), (nameof(StratejiKarsilastirmasi.Aciklama), "Ne yapar", 0));
+                v.OptionsView.RowAutoHeight = true;
+                v.FocusedRowHandle = liste.FindIndex(x => x.Strateji == LotSecimStratejisi.Secili.Ad);
+            };
+            var bilgi = new LabelControl { Dock = DockStyle.Bottom, AutoSizeMode = LabelAutoSizeMode.Vertical, Padding = new Padding(0, Gorunum.O(8), 0, 0) };
+            bilgi.Appearance.ForeColor = Gorunum.Ikincil;
+            v.FocusedRowObjectChanged += (_, _) => bilgi.Text = (v.GetFocusedRow() as StratejiKarsilastirmasi)?.Not is { Length: > 0 } n ? n : "Uyarı yok: tek lottan toplanır.";
+            var icerik = Arayuz.Panel(DockStyle.Fill);
+            icerik.Controls.Add(izgara);
+            icerik.Controls.Add(bilgi);
+            izgara.Dock = DockStyle.Fill;
+            Pencere.Goster(this, $"Lot seçim stratejileri · {s.No}", 900, 380, icerik, "Seçili stratejiyi kullan", () =>
+            {
+                if (v.GetFocusedRow() is StratejiKarsilastirmasi k) LotSecimStratejisi.Secili = LotSecimStratejisi.Bul(k.Strateji);
+                return Task.FromResult(Business.Ortak.Sonuc.Tamam());
+            });
+            await PlanAsync();
         }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }

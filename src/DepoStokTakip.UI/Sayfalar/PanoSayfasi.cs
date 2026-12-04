@@ -91,7 +91,7 @@ public class PanoSayfasi : Sayfa
         kartlar.Controls.Add(_siparisKart, 3, 0);
         _siparisKart.Margin = new Padding(0);
         _siparisKart.Click += (_, _) => SayfayaGit("cikis");
-        _kritikKart.Click += (_, _) => SayfayaGit("stok");
+        _kritikKart.Click += (_, _) => SayfayaGit("stok", "kritik");
         _yoldaKart.Click += (_, _) => SayfayaGit("sevkiyat");
         _dolulukKart.Click += (_, _) => SayfayaGit("depo3b");
 
@@ -107,7 +107,7 @@ public class PanoSayfasi : Sayfa
         Arayuz.Rozet(_rampaGorunum, nameof(RampaGorunumSatiri.Durum), s => (s as ISeviyeli)?.Seviye);
         Arayuz.Rozet(_tukenmeGorunum, nameof(TukenmeGorunumSatiri.Kalan), s => (s as ISeviyeli)?.Seviye);
         _rampaGorunum.DoubleClick += (_, _) => SayfayaGit("sevkiyat");
-        _tukenmeGorunum.DoubleClick += (_, _) => SayfayaGit("tahmin");
+        _tukenmeGorunum.DoubleClick += (_, _) => { if (_tukenmeGorunum.GetFocusedRow() is TukenmeGorunumSatiri t) SayfayaGit("tahmin", "bul:" + t.Urun); else SayfayaGit("tahmin"); };
 
         var grafikler = new TableLayoutPanel { Dock = DockStyle.Top, Height = Gorunum.O(230), ColumnCount = 2, RowCount = 1, Padding = new Padding(0, 0, 0, Gorunum.O(12)), BackColor = Color.Transparent };
         grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65));

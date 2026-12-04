@@ -11,21 +11,35 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DepoStokTakip.DataAccess;
 
-public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(options)
+public partial class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(options)
 {
     /// <summary>Seçili depo. Boşsa süzme yapılmaz (genel merkez özetleri, kurulum aracı, testler).</summary>
     public int? AktifDepoId { get; set; }
 
-    public override Task<int> SaveChangesAsync(bool basaridaOnayla, CancellationToken ct = default)
+    public override async Task<int> SaveChangesAsync(bool basaridaOnayla, CancellationToken ct = default)
     {
         DepoDamgala();
-        return base.SaveChangesAsync(basaridaOnayla, ct);
+        var iz = DenetimTopla();
+        try
+        {
+            var sayi = await base.SaveChangesAsync(basaridaOnayla, ct);
+            if (DenetimYaz(iz)) await base.SaveChangesAsync(basaridaOnayla, ct);
+            return sayi;
+        }
+        catch (DbUpdateConcurrencyException ex) when (ex is not EszamanliDegisiklikException) { throw new EszamanliDegisiklikException(ex); }
     }
 
     public override int SaveChanges(bool basaridaOnayla)
     {
         DepoDamgala();
-        return base.SaveChanges(basaridaOnayla);
+        var iz = DenetimTopla();
+        try
+        {
+            var sayi = base.SaveChanges(basaridaOnayla);
+            if (DenetimYaz(iz)) base.SaveChanges(basaridaOnayla);
+            return sayi;
+        }
+        catch (DbUpdateConcurrencyException ex) when (ex is not EszamanliDegisiklikException) { throw new EszamanliDegisiklikException(ex); }
     }
 
     /// <summary>Yeni hareket, sipariş, sevkiyat ve sayımlar seçili depoya yazılır.</summary>
@@ -38,6 +52,7 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
 
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
     public DbSet<IslemLogu> IslemLoglari => Set<IslemLogu>();
+    public DbSet<DegisiklikKaydi> DegisiklikKayitlari => Set<DegisiklikKaydi>();
 
     public DbSet<Kategori> Kategoriler => Set<Kategori>();
     public DbSet<Urun> Urunler => Set<Urun>();
@@ -92,6 +107,17 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         {
             e.HasIndex(x => x.Tarih);
             e.Property(x => x.Islem).HasMaxLength(100);
+        });
+        b.Entity<DegisiklikKaydi>(e =>
+        {
+            e.ToTable("DegisiklikKayitlari");
+            e.HasIndex(x => new { x.Varlik, x.KayitId });
+            e.HasIndex(x => x.Tarih);
+            e.Property(x => x.Varlik).HasMaxLength(60);
+            e.Property(x => x.Alan).HasMaxLength(60);
+            e.Property(x => x.KayitAdi).HasMaxLength(200);
+            e.Property(x => x.EskiDeger).HasMaxLength(500);
+            e.Property(x => x.YeniDeger).HasMaxLength(500);
         });
 
         // ---------- Ürünler ----------
@@ -287,6 +313,7 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
             b.Entity(tip.ClrType).Property(nameof(BaseEntity.AktifMi));
 
         DepoSuzgecleri(b);
+        SurumBelirtecleri(b);
     }
 
     /// <summary>Aktif depo seçiliyken her ekran yalnız o deponun verisini görür; servislerin bunu bilmesi gerekmez.</summary>
@@ -309,5 +336,17 @@ public class DepoDbContext(DbContextOptions<DepoDbContext> options) : DbContext(
         b.Entity<DonemKapanisSatiri>().Property(x => x.UrunAdi).HasMaxLength(200);
         b.Entity<Kamera>().HasQueryFilter(x => AktifDepoId == null || x.DepoId == AktifDepoId);
         b.Entity<StokHareket>().HasIndex(x => new { x.DepoId, x.Tarih });
+    }
+
+    /// <summary>ISurumlu varlıklarda PostgreSQL xmin sistem sütunu eşzamanlılık belirteci olur; bellek içi testlerde yok sayılır.</summary>
+    private void SurumBelirtecleri(ModelBuilder b)
+    {
+        foreach (var tur in b.Model.GetEntityTypes().Where(t => t.BaseType is null && typeof(ISurumlu).IsAssignableFrom(t.ClrType)).ToList())
+        {
+            if (Database.IsNpgsql())
+                b.Entity(tur.ClrType).Property(nameof(ISurumlu.Surum)).HasColumnName("xmin").HasColumnType("xid")
+                    .ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            else b.Entity(tur.ClrType).Ignore(nameof(ISurumlu.Surum));
+        }
     }
 }
