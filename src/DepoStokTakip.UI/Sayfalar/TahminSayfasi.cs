@@ -11,7 +11,7 @@ namespace DepoStokTakip.UI.Sayfalar;
 /// <summary>Hangi ürün ne zaman biter, ne zaman ve ne kadar sipariş verilmeli.</summary>
 public class TahminSayfasi : Sayfa
 {
-    private readonly ITahminModeli[] _modeller = [new HareketliOrtalamaModeli(), new UstelDuzeltmeModeli(), new HoltWintersModeli()];
+    private readonly ITahminModeli[] _modeller = [new HareketliOrtalamaModeli(), new UstelDuzeltmeModeli(), new HoltWintersModeli(), new MlNetSsaModeli()];
     private readonly ComboBoxEdit _model = new() { Width = Gorunum.O(220) };
     private readonly LabelControl _ozet;
     private readonly GridControl _izgara = new();

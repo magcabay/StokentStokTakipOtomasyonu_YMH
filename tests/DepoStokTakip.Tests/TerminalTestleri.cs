@@ -26,4 +26,13 @@ public class TerminalTestleri
         var seri = Enumerable.Range(0, 364).Select(i => i % 7 < 5 ? 100m : 0m).ToArray();
         Assert.InRange(new HoltWintersModeli().GunlukTuketim(seri), 60m, 85m);
     }
+
+    [Fact]
+    public void Ml_net_ssa_haftalik_deseni_ogrenir_ve_guven_araligi_verir()
+    {
+        var seri = Enumerable.Range(0, 182).Select(i => i % 7 < 5 ? 100m : 0m).ToArray();
+        var model = new MlNetSsaModeli();
+        Assert.InRange(model.GunlukTuketim(seri), 55m, 90m);
+        Assert.True(model.SonGuvenAraligi.Alt <= model.SonGuvenAraligi.Ust);
+    }
 }
