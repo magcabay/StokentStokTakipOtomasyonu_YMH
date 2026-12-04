@@ -26,7 +26,7 @@ public class AsistanSayfasi : Sayfa
     {
         _mod = Etiket(string.IsNullOrWhiteSpace(Anahtar)
             ? "Yerel mod: cevaplar depo verisinden üretilir. Gemini için GEMINI_API_KEY tanımlayın."
-            : "Gemini bağlı: sorunuz ve ilgili depo verisi Google'a gönderilir.", Gorunum.AltBaslikFont, Gorunum.Ikincil);
+            : "Gemini bağlı: model yalnızca salt okunur araç fonksiyonlarını çağırır; sorunuz ve araç sonuçları Google'a gider.", Gorunum.AltBaslikFont, Gorunum.Ikincil);
         var baslik = Arayuz.Panel(DockStyle.Top, 58);
         baslik.Controls.Add(_mod);
         baslik.Controls.Add(Etiket("Depo asistanı", Gorunum.BaslikFont));
@@ -34,11 +34,12 @@ public class AsistanSayfasi : Sayfa
         var senaryolar = Arayuz.Cubuk(52);
         foreach (var (ad, soru, en) in new[]
                  {
-                     ("Hangi iplik bitiyor?", "Hangi iplikler bitmek üzere?", 170),
-                     ("Ne 30/1 penye biterse?", "Ne 30/1 pamuk ring penye biterse ne olur?", 195),
-                     ("İplik bozuk çıkarsa?", "Ne 30/1 pamuk penye iplik bozuk çıkarsa ne yapmalıyım?", 170),
-                     ("Geciken sevkiyat", "Sevkiyat durumu nedir, geciken var mı?", 150),
-                     ("Siparişler karşılanır mı?", "Açık siparişleri karşılayabiliyor muyuz?", 195)
+                     ("Hangi iplik bitiyor?", "Hangi iplikler bitmek üzere?", 160),
+                     ("En çok çıkan 5", "Geçen ay en çok çıkan 5 iplik hangisi?", 130),
+                     ("Koridor doluluğu", "Koridorların doluluğu ne?", 140),
+                     ("Yerleşim önerisi", "Yerleşimi nasıl iyileştiririz, çok çıkanları kapıya yakın alalım mı?", 140),
+                     ("İplik bozuk çıkarsa?", "Ne 30/1 pamuk penye iplik bozuk çıkarsa ne yapmalıyım?", 160),
+                     ("Siparişler karşılanır mı?", "Açık siparişleri karşılayabiliyor muyuz?", 185)
                  })
         {
             var metin = soru;
@@ -77,7 +78,7 @@ public class AsistanSayfasi : Sayfa
         _yazisma.BackColor = _yazisma.Parent!.BackColor = Gorunum.KartZemin;
         _yazisma.ForeColor = Gorunum.Metin;
         if (_yazisma.TextLength == 0)
-            Ekle("Asistan", "Merhaba! Stok tükenmesi, bozuk iplik, lot takibi, sevkiyat ve siparişler hakkında sorabilirsiniz.", Gorunum.Mor);
+            Ekle("Asistan", "Merhaba! Stok tükenmesi, en çok çıkanlar, koridor doluluğu, yerleşim önerisi, bozuk iplik, lot takibi, sevkiyat ve siparişler hakkında sorabilirsiniz. \"Ne 30/1 penye nerede?\" diye sorarsanız 3D'de de gösteririm.", Gorunum.Mor);
         return Task.CompletedTask;
     }
 
