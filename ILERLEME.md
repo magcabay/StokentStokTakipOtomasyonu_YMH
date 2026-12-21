@@ -24,7 +24,7 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 ## Aylık / yıllık sayım (3 Ara)
 - [x] Aylık döngüsel (A 30 gün, B 90, C 365) ve yıllık tam sayım; kör sayım; büyük farkta ikinci sayım ve sorumlu onayı
 - [x] Dönem envanter raporları (açılış → kapanış, kg ve ₺), sayım doğruluğu raporu
-- [ ] Dönem kapatma / arşiv
+- [x] Dönem kapatma / arşiv (4 Ara)
 
 ## Çoklu depo (kullanıcı istedi)
 - [x] 25 depo, depo türleri, depo seçici, yeni depo ekle, birim şefleri/personel, role göre menü ve görevler (3 Ara)
