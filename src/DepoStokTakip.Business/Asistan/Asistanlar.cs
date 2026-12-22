@@ -2,41 +2,123 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DepoStokTakip.DataAccess;
+using DepoStokTakip.Entities.Urunler;
 
 namespace DepoStokTakip.Business.Asistan;
 
-/// <summary>Asistan stratejisi: cevabı kimin ürettiği (yerel kurallar veya Gemini) ekrandan bağımsızdır.</summary>
+/// <summary>Asistanın cevabı: metin, devamı için açılabilecek ekran ve sorulabilecek sonraki sorular.</summary>
+public record AsistanCevabi(string Metin, string? Ekran = null, IReadOnlyList<string>? Oneriler = null);
+
+/// <summary>Asistan stratejisi: cevabı kimin ürettiği (yerel model veya Gemini) ekrandan bağımsızdır.</summary>
 public interface IAsistan
 {
     string Ad { get; }
     Task<string> CevaplaAsync(string soru, CancellationToken ct = default);
+    /// <summary>Ekran önerisiyle birlikte cevap; bunu üretemeyen asistan yalnız metin verir.</summary>
+    async Task<AsistanCevabi> YanitlaAsync(string soru, CancellationToken ct = default) => new(await CevaplaAsync(soru, ct));
+}
+
+/// <summary>Bir sohbet boyunca hatırlananlar: "peki o nerede?" sorusu son konuşulan iplik veya lotla tamamlanır.</summary>
+public class SohbetHafizasi
+{
+    public IplikUrunu? SonUrun { get; private set; }
+    public string? SonLot { get; private set; }
+    /// <summary>"Peki ya X?" gibi yalnız ipliği değişen soruda önceki soru türü sürer.</summary>
+    public string? SonArac { get; private set; }
+
+    internal void Kaydet(AracBaglami b, string arac)
+    {
+        if (b.Lot is not null) { SonLot = b.Lot; SonUrun = b.Urun; }
+        else if (b.Urun is not null) { SonUrun = b.Urun; SonLot = null; }
+        SonArac = arac;
+    }
 }
 
 /// <summary>
-/// İnternet gerektirmez: soruya uyan ilk aracı seçip çalıştırır (kural tabanlı yedek mod).
-/// Araçların sırası önceliktir: lot numarası her şeyden önce gelir, iplik adı en son.
+/// İnternet gerektirmez: soruyu yerel niyet modeliyle (<see cref="NiyetModeli"/>) bir araca eşler, aracı depo verisi üzerinde çalıştırır.
+/// Lot numarası her şeyden önce gelir; model emin değilse tahmin yürütmek yerine yakın soruları önerir.
 /// </summary>
-public class YerelAsistan(DepoDbContext db) : IAsistan
+public class YerelAsistan(DepoDbContext db, SohbetHafizasi? hafiza = null) : IAsistan
 {
+    /// <summary>Bu benzerliğin altında soru anlaşılmamış sayılır.</summary>
+    private const double Esik = 0.34;
+    private const double SozcukKatkisi = 0.2;
+    private const string IplikKonumu = "iplik_stok_ve_konum";
+
     public static IReadOnlyList<IAsistanAraci> Araclar { get; } =
     [
-        new LotTakibiAraci(), new BozukIplikAraci(), new EnCokCikanlarAraci(), new KoridorDolulukAraci(),
-        new YerlesimOnerisiAraci(), new StokRiskiAraci(), new SevkiyatAraci(), new SiparisDurumuAraci(), new UrunKonumuAraci()
+        new LotTakibiAraci(), new RehberAraci(), new BozukIplikAraci(), new EnCokCikanlarAraci(), new KoridorDolulukAraci(),
+        new YerlesimOnerisiAraci(), new SatinAlmaAraci(), new StokRiskiAraci(), new SevkiyatAraci(), new SiparisDurumuAraci(), new UrunKonumuAraci(),
+        new GenelDurumAraci(), new ToplamStokAraci(), new DonemHareketAraci(), new UyariAraci(), new StokYasiAraci(), new RampaAraci(),
+        new SayimAraci(), new SelamAraci()
     ];
+
+    private static readonly NiyetModeli Model = new(Araclar.SelectMany(a => a.Ornekler.Select(o => (a.Kod, o))).ToList());
+
+    private static readonly string[] Devam = ["Bugün durum ne?", "Hangi iplikler bitmek üzere?", "Açık siparişleri karşılayabiliyor muyuz?"];
 
     public DepoDbContext Db => db;
     public string Ad => "Yerel asistan";
 
-    public async Task<string> CevaplaAsync(string soru, CancellationToken ct = default)
-    {
-        var baglam = await AracBaglami.OlusturAsync(db, soru, ct);
-        var arac = Araclar.FirstOrDefault(a => a.Uyar(baglam));
-        if (arac is not null) return await arac.CalistirAsync(baglam, ct);
+    public async Task<string> CevaplaAsync(string soru, CancellationToken ct = default) => (await YanitlaAsync(soru, ct)).Metin;
 
-        return "Şunları sorabilirsiniz:\n• \"Hangi iplikler bitmek üzere?\"\n• \"Ne 30/1 penye nerede?\"\n" +
-               "• \"Geçen ay en çok çıkan 5 iplik?\"\n• \"A koridorunun doluluğu ne?\"\n• \"Yerleşimi nasıl iyileştiririz?\"\n" +
-               "• \"P26-0101 lotu hatalı\"\n• \"Geciken sevkiyat var mı?\"\n• \"Açık siparişleri karşılayabiliyor muyuz?\"";
+    public async Task<AsistanCevabi> YanitlaAsync(string soru, CancellationToken ct = default)
+    {
+        var baglam = Tamamla(await AracBaglami.OlusturAsync(db, soru, ct));
+        var (arac, yakinlar) = AracSec(baglam);
+        if (arac is null)
+            return new AsistanCevabi("Bunu tam anlayamadım. Depo verisi ve programın kullanımı hakkında sorabilirsiniz; aşağıdakilerden birini mi demek istediniz?",
+                Oneriler: yakinlar.Select(k => Araclar.First(a => a.Kod == k).Ornekler[0]).Select(Cumle).ToList());
+
+        var cevap = await arac.CalistirAsync(baglam, ct);
+        hafiza?.Kaydet(baglam, arac.Kod);
+        return new AsistanCevabi(cevap, arac.EkranBul(baglam), SonrakiSorular(arac.Kod, baglam));
     }
+
+    /// <summary>Soruda iplik/lot yoksa ve "peki, o, bunun" gibi bir gönderme varsa hafızadaki konu kullanılır.</summary>
+    private AracBaglami Tamamla(AracBaglami b)
+    {
+        if (hafiza is null || b.Urun is not null || b.Lot is not null) return b;
+        var gonderme = NiyetModeli.Sadelestir(b.Soru).Split(' ').Any(k => k is "peki" or "o" or "onu" or "onun" or "ondan" or "bu" or "bunu" or "bunun" or "bundan" or "ayni");
+        // "bu ay", "bu hafta" konuya değil zamana gönderir
+        var zaman = System.Text.RegularExpressions.Regex.IsMatch(NiyetModeli.Sadelestir(b.Soru), @"\bbu (ay|hafta|gun|yil)");
+        return gonderme && !zaman ? b with { Urun = hafiza.SonUrun, Lot = hafiza.SonLot } : b;
+    }
+
+    private (IAsistanAraci? Arac, List<string> Yakinlar) AracSec(AracBaglami b)
+    {
+        if (b.Lot is not null) return (Araclar[0], []);
+        // İpliğin adı soru türünü gölgelemesin diye benzerlik, ad çıkarılmış cümleyle ölçülür
+        var metin = b.Soru;
+        if (b.Urun is { } u)
+        {
+            var ad = NiyetModeli.Sadelestir($"{u.Ad} {u.Sku}").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            metin = string.Join(' ', NiyetModeli.Sadelestir(b.Soru).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(k => !ad.Any(k.StartsWith)));
+            if (metin.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(k => k is "peki" or "ya" or "iplik" or "ipligi"))
+                return (Araclar.First(a => a.Kod == (hafiza?.SonArac is "stok_riski" or "donem_hareketleri" ? hafiza.SonArac : IplikKonumu)), []);
+        }
+        var puanlar = Model.Tahmin(metin).Select(t => (Arac: Araclar.First(a => a.Kod == t.Kod), t.Benzerlik))
+            .Select(x => (x.Arac, x.Benzerlik, Puan: x.Benzerlik + (x.Arac.Kod != IplikKonumu && x.Arac.Uyar(b) ? SozcukKatkisi : 0)))
+            // İplik sorulmadan konum aracı cevap veremez
+            .Where(x => x.Arac.Kod != IplikKonumu || b.Urun is not null)
+            .OrderByDescending(x => x.Puan).ToList();
+        if (puanlar[0].Puan >= Esik && (b.Urun is not null || Model.Tanidik(metin))) return (puanlar[0].Arac, []);
+        return b.Urun is not null ? (Araclar.First(a => a.Kod == IplikKonumu), [])
+            : (null, puanlar.Where(p => p.Arac.Kod != "selam" && p.Arac.Ornekler.Count > 0).Take(3).Select(p => p.Arac.Kod).ToList());
+    }
+
+    private static List<string> SonrakiSorular(string kod, AracBaglami b) => (b.Urun, kod) switch
+    {
+        ({ } u, IplikKonumu) => [$"{u.Ad} ne zaman biter?", $"{u.Ad} bu ay ne kadar çıktı?"],
+        ({ } u, _) => [$"{u.Ad} nerede?", "Ne sipariş vermeliyim?"],
+        (_, "stok_riski") => ["Ne sipariş vermeliyim?", "Yolda ne var?"],
+        (_, "genel_durum") => ["Uyarılar neler?", "Bugün hangi tırlar geliyor?", "Hangi iplikler bitmek üzere?"],
+        (_, "acik_siparisler") => ["Sipariş nasıl hazırlanır?", "Bu hafta ne kadar sevk ettik?"],
+        (_, "toplam_stok") => ["Boş göz var mı?", "En eski lotlar hangisi?"],
+        _ => Devam.ToList()
+    };
+
+    private static string Cumle(string s) => char.ToUpper(s[0], AracBaglami.Tr) + s[1..] + "?";
 
     /// <summary>Gemini'nin çağırdığı araç: ad ile bulunur, parametre metni bağlama çevrilir.</summary>
     public async Task<string> AracCalistirAsync(string kod, string? parametre, string soru, CancellationToken ct = default)

@@ -45,7 +45,8 @@ public class AyarlarSayfasi : Sayfa
                 ("", Arayuz.Dugme("Seçili kullanıcıyı aç / kapat", 200, async (_, _) =>
                 {
                     if (_gorunum!.GetFocusedRow() is Satir s) await IslemAsync(db => new KullaniciServisi(db).AktiflikDegistirAsync(s.Id, Oturum.Kullanici!.Id));
-                }))
+                })),
+                ("", Arayuz.Dugme("Veritabanını yedekle", 200, async (d, _) => await YedekleAsync((SimpleButton)d!)))
             ]);
 
         _gorunum = Arayuz.Izgara(_izgara);
@@ -71,6 +72,20 @@ public class AyarlarSayfasi : Sayfa
                 (nameof(Satir.Rol), "Rol", 130), (nameof(Satir.Durum), "Durum", 70), (nameof(Satir.SonGiris), "Son giriş", 130));
         }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    private async Task YedekleAsync(SimpleButton dugme)
+    {
+        using var pencere = new SaveFileDialog { Filter = "PostgreSQL yedeği|*.dump", FileName = $"depo-yedek-{DateTime.Now:yyyyMMdd-HHmm}.dump" };
+        if (pencere.ShowDialog(FindForm()) != DialogResult.OK) return;
+        dugme.Enabled = false;
+        try
+        {
+            var bayt = await VeritabaniYedegi.AlAsync(pencere.FileName);
+            XtraMessageBox.Show(FindForm(), $"Yedek alındı ({bayt / 1048576.0:0.#} MB):\n{pencere.FileName}", "Tamam");
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+        finally { dugme.Enabled = true; }
     }
 
     private async Task IslemAsync(Func<DepoDbContext, Task<Sonuc>> islem)

@@ -60,6 +60,7 @@ public class PaketlemeSayfasi : Sayfa
                     Baski.Etiketler(this, _kontrol.Satirlar.SelectMany(s => Enumerable.Range(1, s.Koli).Select(i =>
                         new EtiketBilgisi(s.Iplik, $"{_kontrol.SiparisNo} · {_kontrol.Musteri}", $"LOT {s.Lot} · koli {i}/{s.Koli}", s.Barkod))).ToList());
             }));
+        cubuk.Controls.Add(Arayuz.Dugme("Palet etiketi (SSCC)", 170, async (_, _) => await PaletEtiketleriAsync()));
         cubuk.Controls.Add(Arayuz.Birincil(Arayuz.Dugme("Araca yükle", 120, async (_, _) => await YukleAsync())));
         Sekme(sekmeler, "Paketleme kontrolü", Arayuz.Bolum("Her koliyi bir kez okutun", _paketIzgara), cubuk);
 
@@ -112,6 +113,20 @@ public class PaketlemeSayfasi : Sayfa
             if (_kontrol is not null) Mesaj(_kontrol.Ozet, Gorunum.Metin);
         }
         catch (Exception ex) { Mesaj(ex.GetBaseException().Message, Gorunum.Kritik); }
+    }
+
+    /// <summary>Siparişin her paletine GS1 standardında tekil kimlik (SSCC) etiketi basar.</summary>
+    private async Task PaletEtiketleriAsync()
+    {
+        if (_kontrol is not { } k) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var id = await db.Siparisler.Where(s => s.SiparisNo == k.SiparisNo).Select(s => s.Id).FirstAsync();
+            Baski.Etiketler(this, Enumerable.Range(1, k.Palet).Select(p => new EtiketBilgisi($"PALET {p}/{k.Palet}", $"{k.SiparisNo} · {k.Musteri}",
+                "SSCC " + Sscc.Uret(id, p), "(00)" + Sscc.Uret(id, p), Gs1: true)).ToList());
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 
     private async Task YukleAsync()

@@ -11,7 +11,8 @@ namespace DepoStokTakip.UI.Sayfalar;
 /// <summary>Rapor seç, gör, Excel veya PDF olarak kaydet.</summary>
 public class RaporSayfasi : Sayfa
 {
-    private readonly List<Rapor> _raporlar = [new StokDurumRaporu(), new LotRaporu(), new HareketRaporu(), new AbcRaporu(), new EnCokCikanRaporu(), new OperatorRaporu(), new TeslimatRaporu(), new SayimDogrulukRaporu(), .. DonemRaporu.Hazir(DateTime.Now)];
+    private readonly List<Rapor> _raporlar = [new StokDurumRaporu(), new LotRaporu(), new HareketRaporu(), new AbcRaporu(), new EnCokCikanRaporu(), new OperatorRaporu(), new TeslimatRaporu(), new SayimDogrulukRaporu(),
+        new StokYaslandirmaRaporu(), new StokDevirRaporu(), new TedarikciPerformansRaporu(), new SiparisKarsilamaRaporu(), .. DonemRaporu.Hazir(DateTime.Now)];
     private readonly ComboBoxEdit _secim = new() { Width = Gorunum.O(240) };
     private readonly LabelControl _ozet;
     private readonly GridControl _izgara = new();

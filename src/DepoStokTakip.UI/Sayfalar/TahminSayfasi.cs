@@ -33,6 +33,8 @@ public class TahminSayfasi : Sayfa
         _model.Margin = new Padding(0, 4, 8, 0);
         _model.SelectedIndexChanged += async (_, _) => await YenileAsync();
         var cubuk = Arayuz.Cubuk(52, _model, Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()));
+        if (Oturum.Profil.Gorur("satinalma"))
+            cubuk.Controls.Add(Arayuz.Birincil(Arayuz.Dugme("Satın alma önerileri", 180, (_, _) => SayfayaGit("satinalma", "oneri"))));
 
         _gorunum = Arayuz.Izgara(_izgara, "Tahmin için ürün yok");
         Arayuz.Rozet(_gorunum, nameof(Satir.Kalan), s => (s as Satir)?.Seviye);

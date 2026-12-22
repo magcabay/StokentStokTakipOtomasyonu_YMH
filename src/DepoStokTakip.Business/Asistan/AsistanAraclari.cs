@@ -28,12 +28,24 @@ public sealed record AracBaglami(DepoDbContext Db, string Soru, IplikUrunu? Urun
     }
 
     /// <summary>Soruda geçen kod, numara (30/1), harman ve eğirme sözcüklerine en çok uyan iplik.</summary>
-    private static IplikUrunu? UrunBul(List<IplikUrunu> iplikler, string s) =>
-        iplikler.Select(u => (u, puan:
+    private static IplikUrunu? UrunBul(List<IplikUrunu> iplikler, string s)
+    {
+        var soru = NiyetModeli.Sadelestir(s);
+        var sorudakiler = soru.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        var adlar = iplikler.ToDictionary(u => u.Id, u => NiyetModeli.Sadelestir(u.Ad).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(k => k.Length > 3).ToHashSet());
+        // Yalnız bir iki iplikte geçen sözcük ("siyah", "elastan") tek başına ayırt edicidir
+        var yaygin = adlar.Values.SelectMany(k => k).GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
+        bool Geciyor(string kelime) => sorudakiler.Any(x => x.StartsWith(kelime));
+        return iplikler.Select(u => (u, puan:
                 (s.Contains(u.Sku.ToLower(Tr)) || s.Contains(u.Barkod) ? 100 : 0)
-                + (Regex.IsMatch(s, $@"(?<!\d){Regex.Escape(u.Numara)}(?!\d)") ? 10 : 0)
-                + u.Ad.ToLower(Tr).Split(' ').Count(k => k.Length > 3 && s.Contains(k))))
-            .Where(x => x.puan >= 10).OrderByDescending(x => x.puan).Select(x => x.u).FirstOrDefault();
+                // "40" numaralı denye iplik, "40/1" veya "40 kg" ile karışmasın
+                + (u.Numara.Contains('/') ? Regex.IsMatch(s, $@"(?<![\d/]){Regex.Escape(u.Numara)}(?![\d/])") ? 10 : 0
+                    : Regex.IsMatch(s, $@"(?<![\d/]){Regex.Escape(u.Numara)}\s*(denye|den|dtex)") ? 10 : 0)
+                + adlar[u.Id].Where(Geciyor).Sum(k => yaygin[k] <= 2 ? 10 : 1)))
+            .Where(x => x.puan >= 10).OrderByDescending(x => x.puan)
+            // Eşitlikte adında sorulmayan sözcük az olan: "30/1 penye" deyince "penye siyah" değil sade penye
+            .ThenBy(x => adlar[x.u.Id].Count(k => !Geciyor(k))).Select(x => x.u).FirstOrDefault();
+    }
 }
 
 /// <summary>
@@ -46,6 +58,10 @@ public interface IAsistanAraci
     string Kod { get; }
     string Aciklama { get; }
     bool Uyar(AracBaglami b);
+    /// <summary>Yerel dil modelinin öğrendiği örnek sorular.</summary>
+    IReadOnlyList<string> Ornekler { get; }
+    /// <summary>Cevabın devamının görülebileceği ekranın anahtarı (yoksa null).</summary>
+    string? EkranBul(AracBaglami b);
     Task<string> CalistirAsync(AracBaglami b, CancellationToken ct = default);
 }
 
@@ -54,7 +70,11 @@ public abstract class AsistanAraci : IAsistanAraci
 {
     public abstract string Kod { get; }
     public abstract string Aciklama { get; }
-    protected abstract string[] Sozcukler { get; }
+    /// <summary>Soruda geçerse aracı öne çıkaran sözcükler (isteğe bağlı).</summary>
+    protected virtual string[] Sozcukler => [];
+    public virtual IReadOnlyList<string> Ornekler => [];
+    public virtual string? Ekran => null;
+    public virtual string? EkranBul(AracBaglami b) => Ekran;
 
     public virtual bool Uyar(AracBaglami b) => Sozcukler.Any(b.Kucuk.Contains);
     public abstract Task<string> CalistirAsync(AracBaglami b, CancellationToken ct = default);
@@ -66,6 +86,8 @@ public abstract class AsistanAraci : IAsistanAraci
 public class LotTakibiAraci : AsistanAraci
 {
     public override string Kod => "lot_takibi";
+    public override string? Ekran => "lot";
+    public override IReadOnlyList<string> Ornekler => ["lot nerede", "bu lot kime gitti", "lot takibi", "lotu izle", "lotun geçmişi", "parti nerede"];
     public override string Aciklama => "Bir lotun (ör. P26-0101) depodaki yerini, karantina miktarını, sevk edildiği müşterileri ve ikame lotları verir.";
     protected override string[] Sozcukler => [];
     public override bool Uyar(AracBaglami b) => b.Lot is not null;
@@ -92,6 +114,8 @@ public class LotTakibiAraci : AsistanAraci
 public class BozukIplikAraci : AsistanAraci
 {
     public override string Kod => "bozuk_iplik_yonergesi";
+    public override string? Ekran => "depo";
+    public override IReadOnlyList<string> Ornekler => ["iplik bozuk çıkarsa ne yapmalıyım", "hatalı iplik geldi", "abraj çıktı", "ton farkı var", "kalite sorunu", "iplik lekeli", "iplik kopuyor", "iplik nemli geldi", "müşteri kaliteden şikayet etti"];
     public override string Aciklama => "Hatalı/bozuk iplik (abraj, ton farkı, nem, kopuş) çıktığında izlenecek adımlar ve ipliğin lotları.";
     protected override string[] Sozcukler => ["bozuk", "hatalı", "abraj", "ton fark", "kalite", "leke", "kopuş", "nemli", "ıslak"];
 
@@ -118,15 +142,19 @@ public class BozukIplikAraci : AsistanAraci
 public class EnCokCikanlarAraci : AsistanAraci
 {
     public override string Kod => "en_cok_cikanlar";
+    public override string? Ekran => "rapor";
+    public override IReadOnlyList<string> Ornekler => ["en çok çıkan iplikler", "en çok satan ürün", "geçen ay en çok ne çıktı", "en fazla sevk edilen iplik", "en hareketli iplikler", "en popüler iplik"];
     public override string Aciklama => "Son 30 günde depodan en çok çıkan 5 ipliği kg ve çıkış sayısıyla listeler.";
     protected override string[] Sozcukler => ["en çok", "çok çıkan", "çok satan", "en fazla", "hareket özeti", "geçen ay"];
 
     public override async Task<string> CalistirAsync(AracBaglami b, CancellationToken ct = default)
     {
         var baslangic = DateTime.UtcNow.AddDays(-30);
+        var adet = Regex.Match(b.Kucuk, @"(?<![\d/])(\d{1,2})\s*(iplik|ürün|çeşit)|(ilk|çıkan|satan)\s+(\d{1,2})(?![\d/])") is { Success: true } m
+            ? Math.Clamp(int.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[4].Value), 1, 20) : 5;
         var ozet = await b.Db.StokHareketleri.AsNoTracking().OfType<CikisHareketi>().Where(h => h.Tarih >= baslangic)
             .GroupBy(h => h.UrunId).Select(g => new { UrunId = g.Key, Kg = g.Sum(h => h.Miktar), Adet = g.Count() })
-            .OrderByDescending(x => x.Kg).Take(5).ToListAsync(ct);
+            .OrderByDescending(x => x.Kg).Take(adet).ToListAsync(ct);
         if (ozet.Count == 0) return "Son 30 günde çıkış hareketi yok.";
         var idler = ozet.Select(x => x.UrunId).ToList();
         var adlar = await b.Db.Urunler.AsNoTracking().Where(u => idler.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Ad, ct);
@@ -139,6 +167,8 @@ public class EnCokCikanlarAraci : AsistanAraci
 public class KoridorDolulukAraci : AsistanAraci
 {
     public override string Kod => "koridor_dolulugu";
+    public override string? Ekran => "depo3b";
+    public override IReadOnlyList<string> Ornekler => ["koridor doluluğu", "depo ne kadar dolu", "boş göz var mı", "boş yer var mı", "kaç göz boş", "A koridoru dolu mu", "depo kapasitesi", "yer kaldı mı"];
     public override string Aciklama => "Aktif depodaki koridorların doluluk yüzdesini ve boş göz sayısını verir; soruda koridor harfi varsa yalnız onu.";
     protected override string[] Sozcukler => ["koridor", "doluluk", "ne kadar dolu", "boş göz", "boş yer", "kapasite"];
 
@@ -170,6 +200,8 @@ public class KoridorDolulukAraci : AsistanAraci
 public class YerlesimOnerisiAraci : AsistanAraci
 {
     public override string Kod => "yerlesim_onerisi";
+    public override string? Ekran => "depo";
+    public override IReadOnlyList<string> Ornekler => ["yerleşim önerisi", "yerleşimi nasıl iyileştiririz", "çok çıkanları kapıya yakın alalım", "depoyu daha verimli yapalım", "hangi iplikleri taşıyalım"];
     public override string Aciklama => "Çok çıkan iplikleri sevkiyata yakın, alt kattaki boş gözlere taşıma önerileri üretir.";
     protected override string[] Sozcukler => ["yerleşim", "yerleştirme", "kapıya", "yakın göz", "iyileştir", "verimli", "taşıyalım"];
 
@@ -215,6 +247,8 @@ public class YerlesimOnerisiAraci : AsistanAraci
 public class StokRiskiAraci : AsistanAraci
 {
     public override string Kod => "stok_riski";
+    public override string? Ekran => "tahmin";
+    public override IReadOnlyList<string> Ornekler => ["hangi iplikler bitmek üzere", "ne zaman biter", "kritik stok", "stok tükeniyor mu", "azalan iplikler", "kaç gün yeter", "stok ne zaman tükenir", "minimumun altındaki ürünler", "ne kadar süre idare eder"];
     public override string Aciklama => "Kritik/bitmek üzere olan iplikleri ve satın alma önerisini verir; iplik belirtilirse o ipliğin tükenme senaryosunu, etkilenen siparişleri ve muadilleri.";
     protected override string[] Sozcukler => ["bit", "tüken", "kritik", "azal", "kalmad", "sipariş ver", "satın al"];
 
@@ -261,6 +295,8 @@ public class StokRiskiAraci : AsistanAraci
 public class SevkiyatAraci : AsistanAraci
 {
     public override string Kod => "acik_sevkiyatlar";
+    public override string? Ekran => "sevkiyat";
+    public override IReadOnlyList<string> Ornekler => ["geciken sevkiyat var mı", "yoldaki araçlar", "gemi nerede", "tır ne zaman gelir", "gümrükteki mal", "açık sevkiyatlar", "mal ne zaman varır", "yolda ne var"];
     public override string Aciklama => "Yoldaki/açık sevkiyatları durum ve tahmini varış zamanıyla listeler.";
     protected override string[] Sozcukler => ["gecik", "sevkiyat", "yolda", "gemi", "tır", "uçak", "gümrük"];
 
@@ -278,6 +314,8 @@ public class SevkiyatAraci : AsistanAraci
 public class SiparisDurumuAraci : AsistanAraci
 {
     public override string Kod => "acik_siparisler";
+    public override string? Ekran => "cikis";
+    public override IReadOnlyList<string> Ornekler => ["açık siparişler", "siparişleri karşılayabiliyor muyuz", "bekleyen müşteri siparişleri", "toplanacak siparişler", "hangi siparişler bekliyor", "müşteri siparişi durumu"];
     public override string Aciklama => "Açık satış siparişlerini ve stoktan (tek lottan) karşılanıp karşılanamayacağını verir.";
     protected override string[] Sozcukler => ["sipariş", "toplama", "müşteri"];
 
@@ -304,6 +342,8 @@ public class SiparisDurumuAraci : AsistanAraci
 public class UrunKonumuAraci : AsistanAraci
 {
     public override string Kod => "iplik_stok_ve_konum";
+    public override string? Ekran => "stok";
+    public override IReadOnlyList<string> Ornekler => ["iplik nerede", "bu iplik hangi gözde", "iplikten ne kadar var", "iplikten kaç kilo var", "iplik stokta var mı", "kaç bobin var", "ürün nerede duruyor", "hangi rafta"];
     public override string Aciklama => "Bir ipliğin özelliklerini, toplam stoğunu (kg/bobin) ve bulunduğu gözleri lotlarıyla verir.";
     protected override string[] Sozcukler => [];
     public override bool Uyar(AracBaglami b) => b.Urun is not null;

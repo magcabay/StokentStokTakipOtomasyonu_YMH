@@ -37,6 +37,14 @@ public class Depo3BSayfasi : Sayfa
         Controls.Add(baslik);
     }
 
+    /// <summary>"bul:A-01-2-1" ile gelindiğinde göz sahnede aranır; sahne henüz yükleniyorsa arama açılışa bırakılır.</summary>
+    public override async void SuzgecUygula(string suzgec)
+    {
+        if (!suzgec.StartsWith("bul:")) return;
+        AramaIstegi = suzgec[4..];
+        await YenileAsync();
+    }
+
     private void GozDegisti(IReadOnlyList<int> gozler)
     {
         if (IsDisposed || !IsHandleCreated) return;

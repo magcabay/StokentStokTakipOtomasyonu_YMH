@@ -78,6 +78,8 @@ public class AsnKabulServisi(DepoDbContext db, StokHareketServisi stok)
             kalem.GelenMiktar += yerlesen + hasarliGiren;
             kalem.HasarliMiktar += hasarliGiren;
             if (i.LotNo.Length > 0) kalem.LotNo = i.LotNo;
+            var asnNo = await db.Sevkiyatlar.Where(s => s.Id == sevkiyatId).Select(s => s.AsnNo).FirstAsync(ct);
+            if (await new Siparisler.SatinAlmaServisi(db).KabulIsleAsync(asnNo, i.UrunId, yerlesen, ct) is { } satinAlma) mesaj.Add(satinAlma);
             await db.SaveChangesAsync(ct);
         }
 

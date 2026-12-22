@@ -86,6 +86,7 @@ public class AnaForm : FluentDesignForm
         Ekle("uyari", "Uyarılar ve kayıtlar", () => new UyariSayfasi());
         Grup("g-stok", "Stok", Gorunum.Ikonlar.Stok);
         Ekle("stok", "Stok", () => new StokSayfasi());
+        Ekle("lot", "Lot izleme", () => new LotIzlemeSayfasi());
         Ekle("sayim", "Sayım, iade, fire", () => new SayimSayfasi());
         Grup("g-depo", "Depo", Gorunum.Ikonlar.Depo);
         Ekle("depo", "Depo işlemleri", () => new DepoIslemSayfasi());
@@ -93,6 +94,7 @@ public class AnaForm : FluentDesignForm
         Ekle("transfer", "Depolar arası transfer", () => new TransferSayfasi());
         Grup("g-kabul", "Mal kabul", Gorunum.Ikonlar.Giris);
         Ekle("giris", "Mal kabul", () => new MalKabulSayfasi());
+        Ekle("satinalma", "Satın alma", () => new SatinAlmaSayfasi());
         Ekle("rampa", "Rampa takvimi", () => new RampaSayfasi());
         Grup("g-siparis", "Sipariş ve sevkiyat", Gorunum.Ikonlar.Cikis);
         Ekle("cikis", "Sipariş ve toplama", () => new SiparisSayfasi());
@@ -361,8 +363,9 @@ public class AnaForm : FluentDesignForm
             var hedef = secilen.Tur switch
             {
                 AramaSonucTuru.Urun => $"stok?urun:{secilen.Id}",
-                AramaSonucTuru.Goz => "depo3b",
+                AramaSonucTuru.Goz => "depo3b?bul:" + secilen.Baslik,
                 AramaSonucTuru.Sevkiyat => "sevkiyat?bul:" + secilen.Baslik,
+                AramaSonucTuru.Cari => "carikart?bul:" + secilen.Baslik,
                 _ => "pano"
             };
             await SayfaGosterAsync(hedef);

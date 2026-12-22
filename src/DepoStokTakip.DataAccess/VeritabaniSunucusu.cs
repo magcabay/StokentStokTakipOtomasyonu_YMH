@@ -31,6 +31,9 @@ public static class VeritabaniSunucusu
         _bizBaslattik = null;
     }
 
+    /// <summary>PostgreSQL araçlarının (pg_dump...) klasörü; ayar dosyası yoksa null.</summary>
+    public static string? AracKlasoru => Ayar() is var (pgCtl, _) ? Path.GetDirectoryName(pgCtl) : null;
+
     private static (string, string)? Ayar()
     {
         var yol = Path.Combine(AppContext.BaseDirectory, AyarDosyasi);

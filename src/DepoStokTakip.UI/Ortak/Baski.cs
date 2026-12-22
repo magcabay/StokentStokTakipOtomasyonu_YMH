@@ -5,7 +5,7 @@ using DevExpress.XtraPrinting.BarCode;
 
 namespace DepoStokTakip.UI.Ortak;
 
-public record EtiketBilgisi(string Baslik, string Satir1, string Satir2, string Barkod);
+public record EtiketBilgisi(string Baslik, string Satir1, string Satir2, string Barkod, bool Gs1 = false);
 
 /// <summary>Tüm baskılar: firma antetli rapor / fiş (önizleme ve PDF) ve barkodlu koli etiketleri.</summary>
 public static class Baski
@@ -93,7 +93,8 @@ public static class Baski
                 Yaz(e.Graph, et.Satir2, 11, true, Color.Black, x + 10, y + 85, en - 20, 26);
                 e.Graph.DrawBrick(new BarCodeBrick
                 {
-                    Generator = new Code128Generator { CharacterSet = Code128Charset.CharsetB },
+                    // Palet kimliği GS1-128 ile basılır: okuyucu "(00)" alanından bunun SSCC olduğunu anlar
+                    Generator = et.Gs1 ? new EAN128Generator { CharacterSet = Code128Charset.CharsetC } : new Code128Generator { CharacterSet = Code128Charset.CharsetB },
                     Text = et.Barkod, AutoModule = true, ShowText = true, Sides = BorderSide.None, BackColor = Color.White
                 }, new RectangleF(x + 12, y + 116, en - 24, 74));
             }
