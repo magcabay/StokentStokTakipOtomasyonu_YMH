@@ -80,7 +80,7 @@ public class DepoIslemSayfasi : Sayfa
 
         sekmeler.SelectedTabPageIndex = SonSekme;
         sekmeler.SelectedPageChanged += (_, _) => SonSekme = sekmeler.SelectedTabPageIndex;
-        Controls.Add(sekmeler);
+        Controls.Add(SekmeSeridi.Kapla(sekmeler));
         Controls.Add(baslik);
     }
 

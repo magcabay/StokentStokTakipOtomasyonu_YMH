@@ -22,6 +22,21 @@ public static class WebSayfa
 
         """;
 
+    /// <summary>Her tarayıcının gösterdiği sayfa; tarayıcı kapanınca kendiliğinden bırakılır.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebView2, string> _acikSayfa = new();
+
+    /// <summary>Sanal adresin isteklerini diske yazmadan, bellekten ve gömülü kaynaktan karşılar.</summary>
+    private static void Cevapla(WebView2 web, CoreWebView2WebResourceRequestedEventArgs e)
+    {
+        var ad = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
+        var html = ad.EndsWith(".html");
+        Stream? govde = html
+            ? _acikSayfa.TryGetValue(web, out var sayfa) ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(sayfa)) : null
+            : typeof(WebSayfa).Assembly.GetManifestResourceStream(ad);
+        e.Response = web.CoreWebView2.Environment.CreateWebResourceResponse(govde, govde is null ? 404 : 200, govde is null ? "Yok" : "OK",
+            $"Content-Type: {(html ? "text/html" : "text/javascript")}; charset=utf-8");
+    }
+
     public static string JsonYaz<T>(T veri) => JsonSerializer.Serialize(veri, Json);
 
     public static async Task GosterAsync<T>(WebView2 web, string kaynak, T veri, string arama = "", object? depolar = null)
@@ -33,15 +48,15 @@ public static class WebSayfa
             .Replace("/*ARA*/\"\"", JsonSerializer.Serialize(arama))
             .Replace("/*DEPOLAR*/[]", JsonSerializer.Serialize(depolar ?? Array.Empty<object>(), Json));
         if (Gorunum.KoyuMu) html = html.Replace("</style>", KoyuStil + "</style>").Replace("0xe9eef6", "0x202024");
-        var klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
-        var sayfalar = Path.Combine(klasor, "sayfalar");
-        Directory.CreateDirectory(sayfalar);
-        await File.WriteAllTextAsync(Path.Combine(sayfalar, kaynak), html);
         if (web.CoreWebView2 is null)
         {
+            var klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
             await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, klasor));
-            web.CoreWebView2!.SetVirtualHostNameToFolderMapping(Sunucu, sayfalar, CoreWebView2HostResourceAccessKind.Allow);
+            web.CoreWebView2!.AddWebResourceRequestedFilter($"https://{Sunucu}/*", CoreWebView2WebResourceContext.All);
+            web.CoreWebView2.WebResourceRequested += (_, e) => Cevapla(web, e);
         }
+        _acikSayfa.Remove(web);
+        _acikSayfa.Add(web, html);
         // Sayfa sanal bir adresten açılır: harita sunucusu (OpenStreetMap) kaynak adresi olmayan istekleri reddeder
         web.CoreWebView2!.Navigate($"https://{Sunucu}/{kaynak}?t={Environment.TickCount64}");
     }

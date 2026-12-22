@@ -23,6 +23,12 @@ public static class Arayuz
         v.OptionsView.ShowVerticalLines = DefaultBoolean.False;
         v.OptionsSelection.EnableAppearanceFocusedCell = false;
         v.FocusRectStyle = DrawFocusRectStyle.None;
+        foreach (var secili in new[] { v.Appearance.FocusedRow, v.Appearance.SelectedRow, v.Appearance.HideSelectionRow })
+        {
+            secili.BackColor = Gorunum.SeciliSatir;
+            secili.ForeColor = Gorunum.Metin;
+            secili.Options.UseBackColor = secili.Options.UseForeColor = true;
+        }
         v.RowHeight = Gorunum.O(36);
         v.BorderStyle = BorderStyles.NoBorder;
         v.Appearance.Row.Font = new Font("Segoe UI", 9.75f);
@@ -45,13 +51,12 @@ public static class Arayuz
     {
         v.PopulateColumns();
         foreach (GridColumn c in v.Columns) c.Visible = false;
-        var sira = 0;
         foreach (var (alan, baslik, genislik) in sutunlar)
         {
             var c = v.Columns[alan];
             if (c is null) continue;
             c.Caption = baslik;
-            c.VisibleIndex = sira++;
+            c.VisibleIndex = v.VisibleColumns.Count;   // işaret kutusu sütunu varsa onun sağına eklenir
             if (genislik > 0) { c.Width = Gorunum.O(genislik); c.OptionsColumn.FixedWidth = true; }
             else c.MinWidth = Gorunum.O(110);
             if (c.ColumnType == typeof(decimal))

@@ -23,13 +23,9 @@ public class SekmeliSayfa : Sayfa
         _baslik = baslik;
         _altlar = altlar;
         Padding = new Padding(Gorunum.O(18), Gorunum.O(10), Gorunum.O(18), Gorunum.O(12));
-        _sekmeler.ShowTabHeader = altlar.Count > 1 ? DevExpress.Utils.DefaultBoolean.True : DevExpress.Utils.DefaultBoolean.False;
-        _sekmeler.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        _sekmeler.BorderStylePage = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        _sekmeler.AppearancePage.Header.Font = Gorunum.KartEtiketFont;
         foreach (var a in altlar) _sekmeler.TabPages.Add(a.Baslik).Tag = a.Anahtar;
         _sekmeler.SelectedPageChanged += async (_, _) => { if (!_seciliyor) await AktifiYenileAsync(); };
-        Controls.Add(_sekmeler);
+        Controls.Add(SekmeSeridi.Kapla(_sekmeler));
     }
 
     public override string Baslik => Aktif?.Baslik ?? _baslik;

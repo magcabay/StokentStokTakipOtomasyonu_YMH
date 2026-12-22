@@ -67,7 +67,7 @@ public class SatinAlmaSayfasi : Sayfa
         Sekme("Siparişler", bolme, Arayuz.Cubuk(52, Arayuz.Birincil(Arayuz.Dugme("Yeni sipariş", 130, async (_, _) => await YeniAsync())),
             _adim, _iptal, Arayuz.Dugme("Yazdır", 90, (_, _) => Yazdir())));
 
-        Controls.Add(_sekmeler);
+        Controls.Add(SekmeSeridi.Kapla(_sekmeler));
         Controls.Add(baslik);
     }
 

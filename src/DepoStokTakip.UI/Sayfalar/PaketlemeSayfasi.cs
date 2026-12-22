@@ -34,7 +34,7 @@ public class PaketlemeSayfasi : Sayfa
 
         _paket = Arayuz.Izgara(_paketIzgara, "Toplanmış sipariş yok");
         Arayuz.Rozet(_paket, nameof(PaketSatiri.Durum), s => s is PaketSatiri p ? (p.Okunan >= p.Koli ? Seviye.Normal : p.Okunan > 0 ? Seviye.Yolda : Seviye.Pasif) : null);
-        _siparis.Width = Gorunum.O(230); _barkod.Width = Gorunum.O(200);
+        _siparis.Width = Gorunum.O(210); _barkod.Width = Gorunum.O(190);
         _siparis.Margin = _barkod.Margin = new Padding(0, 4, 8, 0);
         _siparis.SelectedIndexChanged += async (_, _) => await SiparisSecAsync();
         _barkod.KeyDown += (_, e) =>
@@ -48,19 +48,19 @@ public class PaketlemeSayfasi : Sayfa
             _paketIzgara.RefreshDataSource();
         };
         var cubuk = Arayuz.Cubuk(52, _siparis, _barkod,
-            Arayuz.Dugme("Çeki listesi yazdır", 170, (_, _) =>
+            Arayuz.Dugme("Çeki listesi yazdır", 145, (_, _) =>
             {
                 if (_kontrol is not null)
                     Baski.Onizle(this, _paketIzgara, $"Çeki listesi · {_kontrol.SiparisNo}",
                         $"{_kontrol.Musteri} · {_kontrol.Ozet}", imza: true);
             }),
-            Arayuz.Dugme("Koli etiketleri", 140, (_, _) =>
+            Arayuz.Dugme("Koli etiketleri", 115, (_, _) =>
             {
                 if (_kontrol is not null)
                     Baski.Etiketler(this, _kontrol.Satirlar.SelectMany(s => Enumerable.Range(1, s.Koli).Select(i =>
                         new EtiketBilgisi(s.Iplik, $"{_kontrol.SiparisNo} · {_kontrol.Musteri}", $"LOT {s.Lot} · koli {i}/{s.Koli}", s.Barkod))).ToList());
             }));
-        cubuk.Controls.Add(Arayuz.Dugme("Palet etiketi (SSCC)", 170, async (_, _) => await PaletEtiketleriAsync()));
+        cubuk.Controls.Add(Arayuz.Dugme("Palet etiketi (SSCC)", 155, async (_, _) => await PaletEtiketleriAsync()));
         cubuk.Controls.Add(Arayuz.Birincil(Arayuz.Dugme("Araca yükle", 120, async (_, _) => await YukleAsync())));
         Sekme(sekmeler, "Paketleme kontrolü", Arayuz.Bolum("Her koliyi bir kez okutun", _paketIzgara), cubuk);
 
@@ -69,7 +69,7 @@ public class PaketlemeSayfasi : Sayfa
             Arayuz.Dugme("Görev listesi yazdır", 170, (_, _) => Baski.Onizle(this, _ikmalIzgara, "İkmal görevleri", "", imza: true)));
         Sekme(sekmeler, "İkmal görevleri", Arayuz.Bolum("Toplama gözünde azalan iplikler", _ikmalIzgara), ikmalCubuk);
 
-        Controls.Add(sekmeler);
+        Controls.Add(SekmeSeridi.Kapla(sekmeler));
         Controls.Add(baslik);
     }
 

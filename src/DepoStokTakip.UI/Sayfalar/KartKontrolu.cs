@@ -43,6 +43,7 @@ public class KartKontrolu : YuzeyKontrolu
     private string _deger = "–", _alt = "";
     private Color? _degerRengi;
     private bool _uzerinde;
+    private double? _oran;
 
     public KartKontrolu(string etiket, string ikon, Func<Color> vurgu)
     {
@@ -53,8 +54,10 @@ public class KartKontrolu : YuzeyKontrolu
         Margin = new Padding(0, 0, Gorunum.O(14), 0);
     }
 
-    public void Ayarla(string deger, string altMetin, Color? degerRengi = null)
+    /// <param name="oran">0–1 arası verilirse kartın altında doluluk çubuğu çizilir.</param>
+    public void Ayarla(string deger, string altMetin, Color? degerRengi = null, double? oran = null)
     {
+        _oran = oran;
         _deger = deger;
         _alt = altMetin;
         _degerRengi = degerRengi;
@@ -86,8 +89,16 @@ public class KartKontrolu : YuzeyKontrolu
         y += Gorunum.KartDegerFont.Height + Gorunum.O(4);
         Yaz(g, _alt, Gorunum.KartEtiketFont, Gorunum.Ikincil, new Rectangle(bosluk, y, genislik, Gorunum.KartEtiketFont.Height + 2));
 
-        using var serit = new SolidBrush(vurgu);
-        var kalinlik = Gorunum.O(_uzerinde ? 5 : 3);
-        g.FillRectangle(serit, bosluk, alan.Bottom - kalinlik, genislik, kalinlik);
+        if (_oran is { } oran)
+        {
+            var cubuk = new Rectangle(bosluk, alan.Bottom - Gorunum.O(14), genislik, Gorunum.O(6));
+            using (var iz = new SolidBrush(Gorunum.Cizgi)) using (var yol = Gorunum.Yuvarlak(cubuk, cubuk.Height / 2)) g.FillPath(iz, yol);
+            cubuk.Width = Math.Max(cubuk.Height, (int)(genislik * Math.Clamp(oran, 0, 1)));
+            using (var dolu = new SolidBrush(_degerRengi ?? vurgu)) using (var yol = Gorunum.Yuvarlak(cubuk, cubuk.Height / 2)) g.FillPath(dolu, yol);
+        }
+        if (!_uzerinde) return;
+        using var cerceve = new Pen(vurgu, Gorunum.O(2));
+        using var kenar = Gorunum.Yuvarlak(Rectangle.Inflate(alan, -1, -1), Gorunum.O(10));
+        g.DrawPath(cerceve, kenar);
     }
 }

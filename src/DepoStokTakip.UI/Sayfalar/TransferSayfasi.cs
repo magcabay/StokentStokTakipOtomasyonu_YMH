@@ -77,7 +77,7 @@ public class TransferSayfasi : Sayfa
         Sekme(sekmeler, "Eksik stok önerileri", Arayuz.Bolum("Asgarinin altındaki depoya, fazlası olan en yakın depodan", _oneriIzgara),
             Arayuz.Cubuk(52, Arayuz.Birincil(Arayuz.Dugme(Merkez ? "Seçili öneriyi hemen aktar" : "Seçili öneri için istek aç", 250, async (_, _) => await OneridenAsync()))));
 
-        Controls.Add(sekmeler);
+        Controls.Add(SekmeSeridi.Kapla(sekmeler));
         Controls.Add(sol);
         Controls.Add(baslik);
     }

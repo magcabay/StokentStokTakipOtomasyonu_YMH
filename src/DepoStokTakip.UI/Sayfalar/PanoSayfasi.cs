@@ -163,7 +163,7 @@ public class PanoSayfasi : Sayfa
             _kritikKart.Ayarla(ozet.KritikUrunSayisi.ToString(), "minimumun altında ürün",
                 ozet.KritikUrunSayisi > 0 ? Gorunum.Kritik : Gorunum.Normal);
             _dolulukKart.Ayarla($"%{ozet.DolulukYuzdesi:0.#}", "dolu göz oranı",
-                ozet.DolulukYuzdesi >= 90 ? Gorunum.Kritik : ozet.DolulukYuzdesi >= 75 ? Gorunum.Dikkat : null);
+                ozet.DolulukYuzdesi >= 90 ? Gorunum.Kritik : ozet.DolulukYuzdesi >= 75 ? Gorunum.Dikkat : null, (double)ozet.DolulukYuzdesi / 100);
             _yoldaKart.Ayarla(ozet.YoldakiAracSayisi.ToString(), "tır, gemi ve uçak", Gorunum.Yolda);
             var acik = await new Business.Siparisler.SatisSiparisServisi(db, new Business.Stok.StokHareketServisi(db)).AcikSiparislerAsync();
             _siparisKart.Ayarla(acik.Count.ToString(), "toplanacak satış siparişi");

@@ -56,7 +56,7 @@ public class KameraSayfasi : Sayfa
         sekmeler.TabPages.Add("3D saha").Controls.Add(_saha);
         sekmeler.TabPages.Add("Kamera duvarı").Controls.Add(_duvar);
         sekmeler.Padding = new Padding(0, 0, Gorunum.O(10), 0);
-        Controls.Add(sekmeler);
+        Controls.Add(SekmeSeridi.Kapla(sekmeler));
         Controls.Add(sag);
         Controls.Add(baslik);
     }

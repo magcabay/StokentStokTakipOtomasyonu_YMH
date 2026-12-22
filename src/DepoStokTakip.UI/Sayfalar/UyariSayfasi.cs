@@ -42,7 +42,7 @@ public class UyariSayfasi : Sayfa
         Sekme(sekmeler, "Değişiklik geçmişi", Arayuz.Bolum("Kart, sipariş ve sevkiyatlarda hangi alan neyden neye değişti", _izIzgara),
             Arayuz.Cubuk(52, Arayuz.Dugme("Yazdır / PDF", 130, (_, _) => Baski.Onizle(this, _izIzgara, "Değişiklik geçmişi", "", imza: false))));
 
-        Controls.Add(sekmeler);
+        Controls.Add(SekmeSeridi.Kapla(sekmeler));
         Controls.Add(baslik);
     }
 

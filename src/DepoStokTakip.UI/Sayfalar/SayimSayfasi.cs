@@ -87,7 +87,7 @@ public class SayimSayfasi : Sayfa
             ("", Arayuz.Birincil(Arayuz.Dugme("Fire olarak düş", 200, async (_, _) => await FireAsync()))));
         Sekme(sekmeler, "Fire / hurda", Arayuz.Bolum("Stok satırı seçin", _fireIzgara), fireForm);
 
-        Controls.Add(sekmeler);
+        Controls.Add(SekmeSeridi.Kapla(sekmeler));
         Controls.Add(baslik);
     }
 

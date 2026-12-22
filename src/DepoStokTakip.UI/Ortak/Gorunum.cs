@@ -35,6 +35,9 @@ public static class Gorunum
     public static Color KartZemin => KoyuMu ? Color.FromArgb(44, 44, 48) : Color.White;
     public static Color SayfaZemin => KoyuMu ? Color.FromArgb(32, 32, 36) : Color.FromArgb(241, 244, 249);
     public static Color Cizgi => KoyuMu ? Color.FromArgb(66, 66, 72) : Color.FromArgb(228, 231, 236);
+    public static Color SekmeVurgu => KoyuMu ? Color.FromArgb(96, 165, 250) : Color.FromArgb(37, 99, 235);
+    /// <summary>Tabloda seçili satırın zemini.</summary>
+    public static Color SeciliSatir => KoyuMu ? Color.FromArgb(48, 58, 82) : Color.FromArgb(232, 240, 254);
     public static Color GirisRengi => Color.FromArgb(37, 120, 230);
     public static Color CikisRengi => Color.FromArgb(245, 142, 40);
     public static Color Mor => Color.FromArgb(124, 90, 220);

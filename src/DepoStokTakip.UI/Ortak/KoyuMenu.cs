@@ -18,7 +18,7 @@ public class KoyuMenu : Panel
     private readonly Dictionary<string, List<(string Anahtar, MenuOgesi Oge)>> _altlar = new();
     private readonly MenuOgesi _daralt;
     private readonly Marka _marka = new() { Dock = DockStyle.Top, Height = Gorunum.O(50) };
-    private readonly OzetKarti _ozet = new() { Height = Gorunum.O(172), Margin = new Padding(0, Gorunum.O(10), 0, 0), Cursor = Cursors.Hand };
+    private readonly OzetKarti _ozet = new() { Height = Gorunum.O(160), Dock = DockStyle.Bottom, Visible = false, Cursor = Cursors.Hand };
     private string? _seciliGrup, _seciliAlt;
     private bool _dar;
 
@@ -29,13 +29,14 @@ public class KoyuMenu : Panel
         Dock = DockStyle.Left;
         Width = Gorunum.O(Genis);
         BackColor = Zemin;
-        _daralt = new MenuOgesi("Menüyü daralt", "cikis") { Dock = DockStyle.Bottom, Height = Gorunum.O(36) };
+        _daralt = new MenuOgesi("Menüyü daralt", "daralt") { Dock = DockStyle.Bottom, Height = Gorunum.O(36) };
         _daralt.Click += (_, _) => Daralt();
         // Liste kırpma panelinden biraz geniş tutulur: çirkin kaydırma çubuğu görünmez, tekerlek yine kaydırır
         _kirpma.Controls.Add(_liste);
         _kirpma.Resize += (_, _) => _liste.SetBounds(0, 0, _kirpma.Width + SystemInformation.VerticalScrollBarWidth, _kirpma.Height);
         _ozet.Click += (_, _) => Secildi?.Invoke(this, "pano");
         Controls.Add(_kirpma);
+        Controls.Add(_ozet);
         Controls.Add(_daralt);
         Controls.Add(_marka);
     }
@@ -47,14 +48,20 @@ public class KoyuMenu : Panel
     /// <summary>Menünün altındaki "Bugün" kartı: aktif depo ve birkaç günlük gösterge.</summary>
     public void OzetYaz(string depo, IReadOnlyList<(string Ad, string Deger, Color Renk)> satirlar)
     {
-        // Kart listenin sonunda durur; küçük ekranda menüyle birlikte kayar, hiçbir satırın üstüne binmez
-        if (_ozet.Parent != _liste) _liste.Controls.Add(_ozet);
-        _liste.Controls.SetChildIndex(_ozet, _liste.Controls.Count - 1);
-        _ozet.Width = Width;
         _ozet.Depo = depo;
         _ozet.Satirlar = satirlar;
         _ozet.Invalidate();
+        OzetiYerlestir();
     }
+
+    /// <summary>Kart yalnız menüden sonra tam sığıyorsa görünür; yarım kalıp menüyü sıkıştırmaz.</summary>
+    private void OzetiYerlestir()
+    {
+        var menu = _liste.Controls.Cast<Control>().Where(c => c is MenuOgesi { Acik: true } or GrupBasligi).Sum(c => c.Height + c.Margin.Vertical);
+        _ozet.Visible = !_dar && _ozet.Satirlar.Count > 0 && Height - _marka.Height - _daralt.Height - menu >= _ozet.Height;
+    }
+
+    protected override void OnResize(EventArgs e) { base.OnResize(e); if (_ozet is not null) OzetiYerlestir(); }
 
     public void Ekle(string anahtar, string baslik, string ikon, IEnumerable<(string Anahtar, string Baslik)>? altlar = null)
     {
@@ -66,7 +73,7 @@ public class KoyuMenu : Panel
         if (liste.Count < 2) return;   // tek ekranlı başlık açılmaz
         _altlar[anahtar] = liste.Select(a =>
         {
-            var alt = new MenuOgesi(a.Baslik, null) { Width = Width, Height = Gorunum.O(32), Margin = Padding.Empty, Visible = false };
+            var alt = new MenuOgesi(a.Baslik, null) { Width = Width, Height = Gorunum.O(32), Margin = Padding.Empty, Visible = false, Acik = false };
             alt.Click += (_, _) => Secildi?.Invoke(this, a.Anahtar);
             _liste.Controls.Add(alt);
             return (a.Anahtar, alt);
@@ -83,11 +90,12 @@ public class KoyuMenu : Panel
         foreach (var (g, liste) in _altlar)
             foreach (var (a, oge) in liste)
             {
-                oge.Visible = g == grup && !_dar;
+                oge.Visible = oge.Acik = g == grup && !_dar;
                 oge.Secili = a == alt;
                 oge.Invalidate();
             }
         _liste.ResumeLayout();
+        OzetiYerlestir();
     }
 
     private void Daralt()
@@ -96,7 +104,8 @@ public class KoyuMenu : Panel
         Width = Gorunum.O(_dar ? 64 : Genis);
         foreach (Control c in _liste.Controls) { c.Width = Width; c.Invalidate(); }
         if (_seciliGrup is not null) Sec(_seciliGrup, _seciliAlt);
-        _ozet.Visible = !_dar;
+        _daralt.IkonAdi = _dar ? "genislet" : "daralt";
+        OzetiYerlestir();
         foreach (Control c in _liste.Controls) c.Invalidate();
         _daralt.Invalidate();
         _marka.Invalidate();
@@ -187,7 +196,10 @@ public class KoyuMenu : Panel
         private static readonly Font AltNormal = new("Segoe UI", 10f);
         private static readonly Font AltKalin = new("Segoe UI Semibold", 10f);
         private readonly string _metin;
-        private readonly string? _ikon;   // ikonsuz öğe = başlığın altındaki ekran
+        /// <summary>Kapalı başlığın alt ekranı değil (pencere henüz görünmezken de doğru değer verir).</summary>
+        public bool Acik { get; set; } = true;
+        public string IkonAdi { set => _ikon = value; }
+        private string? _ikon;   // ikonsuz öğe = başlığın altındaki ekran
         private bool _uzerinde;
         public bool Secili { get; set; }
 

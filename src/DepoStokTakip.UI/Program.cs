@@ -34,6 +34,9 @@ internal static class Program
 
     private static void Calistir()
     {
+        // Sayılar ve tarihler her bilgisayarda Türkçe biçimde: Windows'taki kişisel ayraç ayarları ekranları karıştırmasın
+        var turkce = new System.Globalization.CultureInfo("tr-TR", useUserOverride: false);
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.CurrentCulture = turkce;
         ApplicationConfiguration.Initialize();
         DevExpress.XtraEditors.Controls.Localizer.Active = new TurkceDugmeler();
         WindowsFormsSettings.SetPerMonitorDpiAware();

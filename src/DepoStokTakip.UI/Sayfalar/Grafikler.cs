@@ -8,7 +8,19 @@ public class HareketGrafigi : YuzeyKontrolu
 {
     private List<GunlukHareket> _veri = new();
 
+    private int _gun = -1;   // farenin üzerinde durduğu gün
+
     public void Ayarla(List<GunlukHareket> veri) { _veri = veri; Invalidate(); }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        var b = Gorunum.O(16);
+        var gun = _veri.Count == 0 || e.X < b || e.X >= Width - b ? -1 : Math.Min(_veri.Count - 1, (int)((e.X - b) / ((Width - 2f * b) / _veri.Count)));
+        if (gun != _gun) { _gun = gun; Invalidate(); }
+        base.OnMouseMove(e);
+    }
+
+    protected override void OnMouseLeave(EventArgs e) { _gun = -1; Invalidate(); base.OnMouseLeave(e); }
 
     protected override void Ciz(Graphics g, Rectangle alan)
     {
@@ -42,12 +54,27 @@ public class HareketGrafigi : YuzeyKontrolu
         for (var i = 0; i < _veri.Count; i++)
         {
             var orta = b + dilim * i + dilim / 2;
+            if (i == _gun)
+                using (var vurgu = new SolidBrush(Color.FromArgb(24, Gorunum.GirisRengi))) g.FillRectangle(vurgu, b + dilim * i, ust, dilim, alt - ust);
             Sutun(g, orta - sutun - 1, sutun, _veri[i].Giris, enBuyuk, ust, alt, Gorunum.GirisRengi);
             Sutun(g, orta + 1, sutun, _veri[i].Cikis, enBuyuk, ust, alt, Gorunum.CikisRengi);
             if (i % 2 == (_veri.Count - 1) % 2)
                 Yaz(g, _veri[i].Gun.ToString("dd.MM"), Gorunum.KartEtiketFont, Gorunum.Ikincil,
                     new Rectangle((int)(orta - dilim), alt + 2, (int)(dilim * 2), yaziH), TextFormatFlags.HorizontalCenter);
         }
+        if (_veri.All(v => v.Giris == 0 && v.Cikis == 0))
+            Yaz(g, "Bu günlerde stok hareketi olmadı", Gorunum.AltBaslikFont, Gorunum.Pasif, new Rectangle(b, ust, alan.Width - 2 * b, alt - ust), TextFormatFlags.HorizontalCenter);
+        else if (_gun >= 0 && _gun < _veri.Count) Balon(g, alan, b + dilim * _gun + dilim / 2, ust, _veri[_gun]);
+    }
+
+    /// <summary>Üzerine gelinen günün tam değerleri.</summary>
+    private static void Balon(Graphics g, Rectangle alan, float orta, int ust, GunlukHareket v)
+    {
+        var metin = $"{v.Gun:dd MMMM}   giriş {v.Giris:N0} kg · çıkış {v.Cikis:N0} kg";
+        var en = TextRenderer.MeasureText(g, metin, Gorunum.KartEtiketFont).Width + Gorunum.O(16);
+        var kutu = new Rectangle((int)Math.Clamp(orta - en / 2f, Gorunum.O(8), Math.Max(Gorunum.O(8), alan.Right - en - Gorunum.O(8))), ust, en, Gorunum.O(28));
+        using (var yol = Gorunum.Yuvarlak(kutu, Gorunum.O(6))) using (var zemin = new SolidBrush(Color.FromArgb(17, 24, 39))) g.FillPath(zemin, yol);
+        Yaz(g, metin, Gorunum.KartEtiketFont, Color.White, kutu, TextFormatFlags.HorizontalCenter);
     }
 
     private static void Sutun(Graphics g, float x, float genislik, decimal deger, decimal enBuyuk, int ust, int alt, Color renk)
@@ -89,8 +116,9 @@ public class KategoriGrafigi : YuzeyKontrolu
             var kalin = Math.Max(3, Math.Min(Gorunum.O(7), satir - yaziH - 3));
             using var iz = new SolidBrush(Gorunum.Cizgi);
             using var dolu = new SolidBrush(Gorunum.GirisRengi);
-            g.FillRectangle(iz, b, cubukY, genislik, kalin);
-            g.FillRectangle(dolu, b, cubukY, (int)(genislik * (double)(_veri[i].Deger / enBuyuk)), kalin);
+            using (var yol = Gorunum.Yuvarlak(new Rectangle(b, cubukY, genislik, kalin), kalin / 2)) g.FillPath(iz, yol);
+            var uzunluk = Math.Max(kalin, (int)(genislik * (double)(_veri[i].Deger / enBuyuk)));
+            using (var yol = Gorunum.Yuvarlak(new Rectangle(b, cubukY, uzunluk, kalin), kalin / 2)) g.FillPath(dolu, yol);
         }
     }
 }

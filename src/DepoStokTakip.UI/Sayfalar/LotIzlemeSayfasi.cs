@@ -59,7 +59,7 @@ public class LotIzlemeSayfasi : Sayfa
 
         _kunyeBaslik = Etiket("", Gorunum.BolumBaslikFont);
         _kunyeAlt = Etiket("", Gorunum.AltBaslikFont, Gorunum.Ikincil);
-        var ust = Arayuz.Panel(DockStyle.Top, 54);
+        var ust = Arayuz.Panel(DockStyle.Top, 66);
         ust.Controls.Add(_kunyeAlt);
         ust.Controls.Add(_kunyeBaslik);
         var ikili = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = Gorunum.O(210), ColumnCount = 2, RowCount = 1, BackColor = Color.Transparent };
@@ -68,7 +68,7 @@ public class LotIzlemeSayfasi : Sayfa
         ikili.Controls.Add(Arayuz.Bolum("Şimdi nerede", _yerIzgara), 0, 0);
         ikili.Controls.Add(Arayuz.Bolum("Kime gitti", _musteriIzgara), 1, 0);
 
-        var bolme = new SplitContainerControl { Dock = DockStyle.Fill, FixedPanel = SplitFixedPanel.Panel1, SplitterPosition = Gorunum.O(520) };
+        var bolme = new SplitContainerControl { Dock = DockStyle.Fill, FixedPanel = SplitFixedPanel.Panel1, SplitterPosition = Gorunum.O(430) };
         bolme.Panel1.Controls.Add(Arayuz.Bolum("Depodaki lotlar", _lotIzgara));
         bolme.Panel2.Controls.Add(Arayuz.Bolum("Lotun geçmişi", _adimIzgara));
         bolme.Panel2.Controls.Add(ikili);
@@ -88,7 +88,7 @@ public class LotIzlemeSayfasi : Sayfa
             var secili = (_lot.GetFocusedRow() as LotSatiri)?.Kaynak;
             _lotIzgara.DataSource = lotlar;
             Arayuz.Sutunlar(_lot, (nameof(LotSatiri.Lot), "Lot", 90), (nameof(LotSatiri.Iplik), "İplik", 0), (nameof(LotSatiri.Kg), "Kg", 70),
-                (nameof(LotSatiri.Yas), "Yaş (gün)", 75), (nameof(LotSatiri.Durum), "Durum", 110));
+                (nameof(LotSatiri.Yas), "Gün", 50), (nameof(LotSatiri.Durum), "Durum", 100));
             if (secili is not null && lotlar.FindIndex(l => l.Kaynak.UrunId == secili.UrunId && l.Lot == secili.LotNo) is >= 0 and var i)
                 _lot.FocusedRowHandle = _lot.GetRowHandle(i);
             _durum.Text = $"{lotlar.Count} lot · {lotlar.Count(l => l.Kaynak.KarantinaKg > 0)} lotun karantinada malı var";
@@ -119,8 +119,8 @@ public class LotIzlemeSayfasi : Sayfa
             _kunyeAlt.Text = $"{(k.Tedarikci.Length > 0 ? k.Tedarikci : "tedarikçi kaydı yok")}{(k.IlkGiris is { } t ? $" · ilk giriş {Yerel(t):dd.MM.yyyy}" : "")} · serbest {k.Analiz.Serbest:#,##0.##} kg · karantina {k.Analiz.Karantinada:#,##0.##} kg · sevk {k.Analiz.SevkEdilen:#,##0.##} kg";
             _karantina.Enabled = k.Analiz.Serbest > 0;
             _adimIzgara.DataSource = k.Adimlar.Select(a => new AdimSatiri(a)).ToList();
-            Arayuz.Sutunlar(_adim, (nameof(AdimSatiri.Tarih), "Tarih", 110), (nameof(AdimSatiri.Islem), "İşlem", 120), (nameof(AdimSatiri.Yer), "Göz", 150),
-                (nameof(AdimSatiri.Kg), "Kg", 65), (nameof(AdimSatiri.Taraf), "Firma", 0), (nameof(AdimSatiri.Belge), "Belge", 120));
+            Arayuz.Sutunlar(_adim, (nameof(AdimSatiri.Tarih), "Tarih", 130), (nameof(AdimSatiri.Islem), "İşlem", 115), (nameof(AdimSatiri.Yer), "Göz", 120),
+                (nameof(AdimSatiri.Kg), "Kg", 65), (nameof(AdimSatiri.Taraf), "Firma", 0));
             _yerIzgara.DataSource = k.Analiz.Yerler.Select(y => new YerSatiri(y.GozKodu, y.Miktar, y.Karantinada ? "Karantina" : "Serbest")).ToList();
             Arayuz.Sutunlar(_yer, (nameof(YerSatiri.Goz), "Göz", 0), (nameof(YerSatiri.Kg), "Kg", 70), (nameof(YerSatiri.Durum), "Durum", 85));
             _musteriIzgara.DataSource = k.Analiz.Sevkler.Select(s => new MusteriSatiri(s.Musteri, s.Miktar, Yerel(s.SonTarih).ToString("dd.MM.yyyy"))).ToList();
