@@ -1,0 +1,14 @@
+/* Web ile çizilen ekranların (pano, asistan) ortak görünümü. Tema <html data-tema> ile gelir. */
+:root{--zemin:#f1f4f9;--kart:#fff;--kart2:#f7f9fc;--cizgi:#e4e8ef;--metin:#1b2230;--ikincil:#5d6879;--soluk:#8b95a5;--mavi:#2563eb;--maviZ:#e8f0fe;
+  --s1:#257de0;--s2:#f47230;--kritik:#c62828;--kritikZ:#fdecec;--dikkat:#a15c00;--dikkatZ:#fff3dc;--iyi:#237a2b;--iyiZ:#e6f5e8;--golge:0 1px 2px #1b22300d,0 6px 20px -8px #1b223018}
+[data-tema=koyu]{--zemin:#202024;--kart:#2c2c30;--kart2:#333338;--cizgi:#424248;--metin:#ebebee;--ikincil:#a9afba;--soluk:#868d99;--mavi:#4b86f5;--maviZ:#2d3b5a;
+  --s1:#338ced;--s2:#e76624;--kritik:#f58a8a;--kritikZ:#4a2a2d;--dikkat:#f0be50;--dikkatZ:#453a24;--iyi:#7fd08a;--iyiZ:#26402b;--golge:0 1px 2px #0004;color-scheme:dark}
+*{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--zemin);color:var(--metin);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;user-select:none;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit} button{cursor:pointer;border:0;background:none;text-align:left}
+:focus-visible{outline:2px solid var(--mavi);outline-offset:2px}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;box-shadow:var(--golge)}
+.ikon{display:inline-block;width:20px;height:20px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.rozet{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--kart2);color:var(--ikincil)}
+.rozet.kritik{background:var(--kritikZ);color:var(--kritik)} .rozet.dikkat{background:var(--dikkatZ);color:var(--dikkat)} .rozet.normal{background:var(--iyiZ);color:var(--iyi)} .rozet.yolda{background:var(--maviZ);color:var(--mavi)}
+::-webkit-scrollbar{width:9px;height:9px} ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--soluk) 55%,transparent);border-radius:9px;border:2px solid transparent;background-clip:padding-box} ::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

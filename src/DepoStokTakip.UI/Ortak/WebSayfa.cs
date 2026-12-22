@@ -33,8 +33,40 @@ public static class WebSayfa
         Stream? govde = html
             ? _acikSayfa.TryGetValue(web, out var sayfa) ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(sayfa)) : null
             : typeof(WebSayfa).Assembly.GetManifestResourceStream(ad);
+        if (govde is not null && ad.EndsWith(".svg"))   // ikonların renk yer tutucusu; sayfa rengi maske ile verir
+            using (var okuyucu = new StreamReader(govde)) govde = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(okuyucu.ReadToEnd().Replace("{r}", "#000")));
+        var tur = Path.GetExtension(ad) switch { ".html" => "text/html", ".css" => "text/css", ".svg" => "image/svg+xml", _ => "text/javascript" };
         e.Response = web.CoreWebView2.Environment.CreateWebResourceResponse(govde, govde is null ? 404 : 200, govde is null ? "Yok" : "OK",
-            $"Content-Type: {(html ? "text/html" : "text/javascript")}; charset=utf-8");
+            $"Content-Type: {tur}; charset=utf-8");
+    }
+
+    private const string TemaIsareti = "/*TEMA*/";
+    private static readonly string VeriKlasoru = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
+    private static Task<CoreWebView2Environment>? _ortam;
+    private static readonly object Kaynaklar = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebView2, object> _dinlenen = new();
+
+    /// <summary>Sayfadaki "ekranı aç" tıklamalarını dinler; yalnız kendi sanal adresimizden gelen iletiler işlenir.</summary>
+    public static void GitDinle(WebView2 web, Action<string> git) => MesajDinle(web, m =>
+    {
+        if (m.TryGetProperty("git", out var hedef) && hedef.GetString() is { Length: > 0 } h) git(h);
+    });
+
+    public static void MesajDinle(WebView2 web, Action<JsonElement> isle) => web.WebMessageReceived += (_, e) =>
+    {
+        if (!e.Source.StartsWith($"https://{Sunucu}/")) return;
+        using var belge = JsonDocument.Parse(e.WebMessageAsJson);
+        // Tarayıcının olay işleyicisi içinde sayfa değiştirmek kilitlenmeye yol açabilir; iş olay döngüsüne bırakılır
+        var mesaj = belge.RootElement.Clone();
+        web.BeginInvoke(() => isle(mesaj));
+    };
+
+    /// <summary>Sayfa açıksa yeniden yüklemeden verisini yeniler (window.guncelle), değilse açar.</summary>
+    public static async Task GosterVeyaGuncelleAsync<T>(WebView2 web, string kaynak, T veri)
+    {
+        if (web.CoreWebView2 is not null && _acikSayfa.TryGetValue(web, out _)
+            && await web.CoreWebView2.ExecuteScriptAsync($"typeof guncelle === 'function' && (guncelle({JsonYaz(veri)}), true)") == "true") return;
+        await GosterAsync(web, kaynak, veri);
     }
 
     public static string JsonYaz<T>(T veri) => JsonSerializer.Serialize(veri, Json);
@@ -47,11 +79,16 @@ public static class WebSayfa
             .Replace("/*VERI*/[]", JsonSerializer.Serialize(veri, Json))
             .Replace("/*ARA*/\"\"", JsonSerializer.Serialize(arama))
             .Replace("/*DEPOLAR*/[]", JsonSerializer.Serialize(depolar ?? Array.Empty<object>(), Json));
-        if (Gorunum.KoyuMu) html = html.Replace("</style>", KoyuStil + "</style>").Replace("0xe9eef6", "0x202024");
+        if (html.Contains(TemaIsareti)) html = html.Replace(TemaIsareti, Gorunum.KoyuMu ? "koyu" : "acik");   // sayfa kendi temasını bilir
+        else if (Gorunum.KoyuMu) html = html.Replace("</style>", KoyuStil + "</style>").Replace("0xe9eef6", "0x202024");
         if (web.CoreWebView2 is null)
         {
-            var klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
-            await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, klasor));
+            web.DefaultBackgroundColor = Gorunum.SayfaZemin;   // açılırken beyaz parlamasın
+            // Sayfa açılırken ikinci bir yenileme gelebilir: hepsi aynı ortamı bekler, dinleyici bir kez bağlanır
+            await web.EnsureCoreWebView2Async(await (_ortam ??= CoreWebView2Environment.CreateAsync(null, VeriKlasoru)));
+        }
+        if (_dinlenen.TryAdd(web, Kaynaklar))
+        {
             web.CoreWebView2!.AddWebResourceRequestedFilter($"https://{Sunucu}/*", CoreWebView2WebResourceContext.All);
             web.CoreWebView2.WebResourceRequested += (_, e) => Cevapla(web, e);
         }

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr" data-tema="/*TEMA*/">
+<head>
+<meta charset="utf-8"><title>Asistan</title>
+<link rel="stylesheet" href="Web.arayuz.css">
+<style>
+  body{display:flex;flex-direction:column;overflow:hidden;padding:2px 2px 4px 1px}
+  main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--cizgi)}
+  .yuz{width:38px;height:38px;border-radius:12px;background:#2563eb;color:#fff;display:grid;place-items:center;flex:none} header h1{font-size:16px;font-weight:600;margin:0} header p{margin:0;color:var(--ikincil);font-size:12.5px}
+  header .yesil{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ea043;margin-right:6px} #yeni{margin-left:auto;padding:6px 12px;border-radius:9px;border:1px solid var(--cizgi);font-weight:600;font-size:13px} #yeni:hover{background:var(--kart2)}
+  #akis{flex:1;overflow-y:auto;padding:20px 18px 8px} #ic{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .ileti{display:flex;gap:10px;max-width:86%;animation:gel .22s ease-out} @keyframes gel{from{opacity:0;transform:translateY(8px)}} .ileti .yuz{width:30px;height:30px;border-radius:10px;margin-top:2px} .ileti .yuz .ikon{width:17px;height:17px}
+  .balon{padding:10px 14px;border-radius:4px 15px 15px 15px;background:var(--kart2);border:1px solid var(--cizgi);white-space:pre-wrap;user-select:text;overflow-wrap:anywhere} .ben{align-self:flex-end} .ben .balon{background:#2563eb;border-color:#2563eb;color:#fff;border-radius:15px 15px 4px 15px} .hata .balon{background:var(--kritikZ);color:var(--kritik)}
+  .ek{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px} .ek button,.cip{padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--cizgi);background:var(--kart)} .ek button:hover,.cip:hover{border-color:var(--mavi);background:var(--maviZ)} .ek .ac{background:var(--maviZ);color:var(--mavi);border-color:transparent}
+  .yaziyor{display:flex;gap:5px;padding:14px} .yaziyor i{width:7px;height:7px;border-radius:50%;background:var(--soluk);animation:zip 1.1s infinite} .yaziyor i:nth-child(2){animation-delay:.15s}.yaziyor i:nth-child(3){animation-delay:.3s} @keyframes zip{30%{transform:translateY(-5px)}60%{transform:none}}
+  #bas{margin:3vh auto 8px;text-align:center;width:100%;max-width:760px} #bas h2{font:600 23px "Segoe UI Variable Display","Segoe UI",sans-serif;margin:12px 0 4px} #bas p{color:var(--ikincil);margin:0 0 20px} #bas .yuz{width:54px;height:54px;border-radius:17px;margin:0 auto} #bas .yuz .ikon{width:29px;height:29px}
+  .kartlar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:left} .kartlar button{padding:13px 14px;border-radius:12px;border:1px solid var(--cizgi);background:var(--kart2)} .kartlar button:hover{border-color:var(--mavi);background:var(--maviZ)} .kartlar .ikon{color:var(--mavi)} .kartlar b{display:block;font-weight:600;margin:5px 0 1px} .kartlar small{color:var(--ikincil)}
+  form{padding:10px 18px 15px} form div{max-width:860px;margin:0 auto;display:flex;gap:8px;border:1px solid var(--cizgi);border-radius:14px;background:var(--kart2);padding:6px 6px 6px 16px} form div:focus-within{border-color:var(--mavi)} #soru{flex:1;border:0;background:none;outline:0;font-size:15px;user-select:text;min-width:0} form button{background:#2563eb;color:#fff;border-radius:10px;padding:9px 20px;font-weight:600} form button:disabled{opacity:.45;cursor:default}
+  @media(max-width:700px){.kartlar{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main class="kart">
+  <header><div class="yuz"><span class="ikon" style="--i:url(Ikon.asistan.svg)"></span></div><div><h1>Depo asistanı</h1><p><span class="yesil"></span><span id="mod"></span></p></div><button id="yeni">Yeni sohbet</button></header>
+  <div id="akis"><div id="ic" aria-live="polite"></div></div>
+  <form id="form"><div><input id="soru" maxlength="400" autocomplete="off" placeholder="Sorunuzu yazın… (örnek: P26-0101 lotu nerede?)" aria-label="Soru"><button>Gönder</button></div></form>
+</main>
+<script>
+const v = /*VERI*/[], ic = document.getElementById('ic'), akis = document.getElementById('akis'), kutu = document.getElementById('soru'), gonder = document.querySelector('form button');
+const EKRAN = { pano: 'Panoyu aç', uyari: 'Uyarıları aç', stok: 'Stok ekranını aç', lot: 'Lot izlemeyi aç', sayim: 'Sayım ekranını aç', depo: 'Depo işlemlerini aç', depo3b: '3D depoyu aç', transfer: 'Transferleri aç', giris: 'Mal kabulü aç', satinalma: 'Satın almayı aç', rampa: 'Rampa takvimini aç', cikis: 'Siparişleri aç', rota: 'Toplama rotasını aç', paket: 'Paketlemeyi aç', sevkiyat: 'Sevkiyatları aç', kamera: 'Kameraları aç', harita: 'Haritayı aç', rapor: 'Raporları aç', tahmin: 'Stok tahminini aç', depolar: 'Depoları aç', personel: 'Personeli aç', ayarlar: 'Ayarları aç', terminal: 'El terminalini aç' };
+const KARTLAR = [['uyari', 'Hangi iplikler bitmek üzere?', 'Tükenme riski'], ['pano', 'Bugün durum ne?', 'Günün özeti'], ['cikis', 'Açık siparişleri karşılayabiliyor muyuz?', 'Sipariş ve stok'], ['depo3b', 'Ne 30/1 penye nerede?', '3D depoda göster'], ['giris', 'Ne sipariş vermeliyim?', 'Satın alma önerisi'], ['stok', 'Ne 30/1 pamuk penye iplik bozuk çıkarsa ne yapmalıyım?', 'Kalite adımları']];
+const yolla = m => window.chrome?.webview?.postMessage(m); let bekleyen = null;
+function o(et, sinif, metin) { const e = document.createElement(et); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; return e; }
+const ikon = ad => { const e = o('span', 'ikon'); e.style.setProperty('--i', `url(Ikon.${ad}.svg)`); return e; };
+const kaydir = () => akis.scrollTo({ top: akis.scrollHeight, behavior: 'smooth' });
+const dugme = (sinif, metin, tikla) => { const b = o('button', sinif, metin); b.type = 'button'; b.onclick = tikla; return b; };
+function ileti(c) {
+  document.getElementById('bas')?.remove(); const e = o('div', 'ileti' + (c.ben ? ' ben' : c.hata ? ' hata' : ''));
+  if (!c.ben) { const y = o('div', 'yuz'); y.append(ikon('asistan')); e.append(y); }
+  const g = o('div'); if (c.metin) g.append(o('div', 'balon', c.metin)); e.append(g);
+  const ac = o('div', 'ek'); if (c.konum) ac.append(dugme('ac', '3D depoda göster', () => yolla({ git: 'depo3b?bul:' + c.konum }))); if (c.ekran) ac.append(dugme('ac', EKRAN[c.ekran.split('?')[0]] || 'Ekranı aç', () => yolla({ git: c.ekran }))); for (const s of c.oneriler || []) ac.append(dugme('', s, () => sor(s))); if (ac.childElementCount) g.append(ac);
+  ic.append(e); return e;
+}
+function baslangic() {
+  ic.textContent = ''; const b = o('div'); b.id = 'bas'; const y = o('div', 'yuz'); y.append(ikon('asistan')); const k = o('div', 'kartlar');
+  for (const [i, s, a] of KARTLAR) { const d = dugme('', undefined, () => sor(s)); d.append(ikon(i), o('b', '', s), o('small', '', a)); k.append(d); }
+  b.append(y, o('h2', '', 'Depoda neyi merak ediyorsunuz?'), o('p', '', 'Stok, lot, sipariş, sevkiyat ve programın kullanımı hakkında sorabilirsiniz.'), k); ic.append(b);
+}
+function sor(s) {
+  s = s.trim(); if (!s || bekleyen) return; ileti({ ben: true, metin: s }); kutu.value = ''; gonder.disabled = true;
+  bekleyen = ileti({}); const y = o('div', 'balon yaziyor'); y.append(o('i'), o('i'), o('i')); bekleyen.lastChild.append(y); kaydir(); yolla({ soru: s });
+}
+window.cevap = c => { bekleyen?.remove(); bekleyen = null; gonder.disabled = false; ileti(c); kaydir(); kutu.focus(); };
+window.guncelle = () => {};   // ekrana dönünce sohbet olduğu gibi kalır
+document.getElementById('form').onsubmit = e => { e.preventDefault(); sor(kutu.value); };
+document.getElementById('yeni').onclick = () => { if (bekleyen) return; yolla({ yeni: true }); baslangic(); kutu.focus(); };
+document.getElementById('mod').textContent = v.mod; v.gecmis.length ? v.gecmis.forEach(ileti) : baslangic(); akis.scrollTop = akis.scrollHeight; kutu.focus();
+</script>
+</body>
+</html>

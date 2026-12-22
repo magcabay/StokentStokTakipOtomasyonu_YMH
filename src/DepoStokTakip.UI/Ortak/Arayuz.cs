@@ -29,7 +29,11 @@ public static class Arayuz
             secili.ForeColor = Gorunum.Metin;
             secili.Options.UseBackColor = secili.Options.UseForeColor = true;
         }
-        v.RowHeight = Gorunum.O(36);
+        v.OptionsSelection.EnableAppearanceHotTrackedRow = DefaultBoolean.True;
+        v.Appearance.HotTrackedRow.BackColor = Gorunum.UzerindekiSatir;
+        v.Appearance.HotTrackedRow.Options.UseBackColor = true;
+        v.CustomDrawColumnHeader += BaslikCiz;
+        v.RowHeight = Gorunum.O(38);
         v.BorderStyle = BorderStyles.NoBorder;
         v.Appearance.Row.Font = new Font("Segoe UI", 9.75f);
         v.Appearance.HeaderPanel.Font = new Font("Segoe UI Semibold", 9f);
@@ -45,6 +49,22 @@ public static class Arayuz
         };
         return v;
     }
+
+    /// <summary>Düz sütun başlığı: kutu ve dikey çizgi yok, yalnız yazı ve altta ince çizgi.</summary>
+    private static void BaslikCiz(object? kaynak, ColumnHeaderCustomDrawEventArgs e)
+    {
+        if (e.Column is null) { e.Cache.FillRectangle(e.Cache.GetSolidBrush(Gorunum.KartZemin), e.Bounds); e.Handled = true; return; }   // kaydırma çubuğunun üstü
+        if (e.Column.FieldName.StartsWith("DX$")) return;   // işaret kutusu sütununu tema çizer
+        e.Cache.FillRectangle(e.Cache.GetSolidBrush(Gorunum.KartZemin), e.Bounds);
+        e.Cache.FillRectangle(e.Cache.GetSolidBrush(Gorunum.Cizgi), new Rectangle(e.Bounds.X, e.Bounds.Bottom - 1, e.Bounds.Width, 1));
+        var yazi = Rectangle.Inflate(e.Bounds, -Gorunum.O(6), 0);
+        var ok = e.Column.SortOrder switch { DevExpress.Data.ColumnSortOrder.Ascending => "  ↑", DevExpress.Data.ColumnSortOrder.Descending => "  ↓", _ => "" };
+        var sayi = e.Column.ColumnType == typeof(decimal) || e.Column.ColumnType == typeof(int);
+        TextRenderer.DrawText(e.Cache.Graphics, e.Column.GetCaption() + ok, BaslikYazisi, yazi, Gorunum.Ikincil,
+            (sayi ? TextFormatFlags.Right : TextFormatFlags.Left) | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        e.Handled = true;
+    }
+    private static readonly Font BaslikYazisi = new("Segoe UI Semibold", 9f);
 
     /// <summary>Sadece verilen sütunları, verilen sırayla gösterir. Genişlik 0 ise sütun esner.</summary>
     public static void Sutunlar(GridView v, params (string Alan, string Baslik, int Genislik)[] sutunlar)

@@ -80,6 +80,7 @@ public class AnaForm : FluentDesignForm
     private void MenuyuKur()
     {
         _menu.Secildi += async (_, anahtar) => await SayfaGosterAsync(anahtar);
+        _menu.DarDegisti += (_, _) => { foreach (var s in _acikSayfalar.Values) s.SeritGorunur = _menu.Dar; };
 
         Grup("g-pano", "Pano", Gorunum.Ikonlar.Pano);
         Ekle("pano", "Genel durum", () => new PanoSayfasi());
@@ -278,7 +279,7 @@ public class AnaForm : FluentDesignForm
         if (!_acikSayfalar.TryGetValue(grupAnahtari, out var kap))
         {
             var g = _gruplar[grupAnahtari];
-            kap = new SekmeliSayfa(g.Baslik, g.Altlar);
+            kap = new SekmeliSayfa(g.Baslik, g.Altlar) { SeritGorunur = _menu.Dar };
             kap.SayfayaGitIstendi += async (_, hedef) => await SayfaGosterAsync(hedef);
             var k = kap;
             var ga = grupAnahtari;

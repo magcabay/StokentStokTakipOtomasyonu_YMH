@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="tr" data-tema="/*TEMA*/">
+<head>
+<meta charset="utf-8"><title>Pano</title>
+<link rel="stylesheet" href="Web.arayuz.css">
+<style>
+  body{overflow-y:auto;padding:2px 6px 14px 1px}
+  h1{font:600 24px/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;margin:0;letter-spacing:-.01em} h2{font-size:15px;font-weight:600;margin:0}
+  header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px} header p{margin:3px 0 0;color:var(--ikincil)}
+  #hizli{display:flex;gap:8px;flex-wrap:wrap}
+  #hizli button{display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:10px;background:var(--kart);border:1px solid var(--cizgi);font-weight:600;font-size:13px;transition:border-color .15s,background .15s}
+  #hizli button:hover{border-color:var(--mavi);background:var(--maviZ)} #hizli .ikon{width:17px;height:17px;color:var(--mavi)}
+  #hizli button.ana{background:#2563eb;border-color:#2563eb;color:#fff} #hizli button.ana:hover{background:#1d4fd0} #hizli .ana .ikon{color:#fff}
+  .izgara{display:grid;gap:14px;margin-bottom:14px}
+  #kpi{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .kpi{padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;transition:border-color .15s,transform .15s}
+  .kpi:hover{border-color:var(--mavi);transform:translateY(-1px)} .kpi .ad{color:var(--ikincil);font-weight:500;font-size:13px}
+  .kpi .deger{font:600 29px/1.15 "Segoe UI Variable Display","Segoe UI",sans-serif;grid-column:1} .kpi .alt{color:var(--soluk);font-size:12.5px;grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .simge{grid-row:1/3;grid-column:2;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--maviZ);color:var(--mavi)}
+  .kpi.kritik .simge{background:var(--kritikZ);color:var(--kritik)} .kpi.kritik .deger{color:var(--kritik)} .kpi .halka{grid-row:1/3;grid-column:2}
+  .iki{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)} .uc{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bolum{padding:15px 17px;min-width:0;display:flex;flex-direction:column} .bas{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;min-height:28px}
+  .bas .tumu{color:var(--mavi);font-weight:600;font-size:13px;padding:3px 6px;border-radius:6px} .bas .tumu:hover{background:var(--maviZ)}
+  .secim{display:flex;background:var(--kart2);border:1px solid var(--cizgi);border-radius:9px;padding:2px} .secim button{padding:3px 10px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--ikincil)} .secim .secili{background:var(--kart);color:var(--metin);box-shadow:0 1px 3px #0002}
+  .ozetler{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:4px;font-size:13px;color:var(--ikincil)} .ozetler b{color:var(--metin);font-size:16px;margin:0 3px 0 5px} .kare{display:inline-block;width:10px;height:10px;border-radius:3px}
+  #grafik{flex:1;min-height:210px;height:210px;position:relative} #grafik svg{display:block;width:100%;height:100%} #grafik text{fill:var(--soluk);font-size:11.5px} #grafik .cz{stroke:var(--cizgi)}
+  #grafik table{width:100%;border-collapse:collapse;font-size:13px} #grafik.tablo{overflow-y:auto} #grafik td,#grafik th{padding:4px 8px;border-bottom:1px solid var(--cizgi);text-align:right;font-variant-numeric:tabular-nums} #grafik td:first-child,#grafik th:first-child{text-align:left}
+  #balon{position:fixed;pointer-events:none;display:none;background:var(--metin);color:var(--zemin);padding:7px 11px;border-radius:9px;font-size:12.5px;line-height:1.5;z-index:9}
+  .kat{display:block;width:100%;padding:7px 6px;border-radius:8px} .kat:hover{background:var(--kart2)} .kat div{display:flex;justify-content:space-between;gap:10px;font-size:13px} .kat b{font-variant-numeric:tabular-nums}
+  .yol{display:block;height:7px;border-radius:9px;background:var(--cizgi);margin-top:5px;overflow:hidden} .yol i{display:block;height:100%;border-radius:0 9px 9px 0;background:var(--s1);transition:width .6s cubic-bezier(.2,.8,.2,1)} .yol i.kritik{background:var(--kritik)} .yol i.dikkat{background:#e0a020}
+  .liste{flex:1} .satir{display:grid;grid-template-columns:1fr auto;gap:1px 10px;align-items:center;width:100%;padding:8px;border-radius:9px} .satir:hover{background:var(--kart2)} .satir+.satir{border-top:1px solid var(--cizgi);border-radius:0} .satir+.satir:hover{border-radius:9px}
+  .satir .ad{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .satir small{color:var(--ikincil);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .satir .yol{grid-column:1/-1;height:5px;margin-top:4px}
+  .satir.saatli{grid-template-columns:46px 1fr auto} .saatli time{font-weight:600;font-variant-numeric:tabular-nums} .saatli .govde{min-width:0;display:grid}
+  .nokta{width:8px;height:8px;border-radius:50%;background:#e0a020;display:inline-block;margin-right:8px} .nokta.kritik{background:var(--kritik)}
+  .bos{flex:1;display:grid;place-items:center;text-align:center;color:var(--soluk);padding:22px 10px;font-size:13px;min-height:90px}
+  .eylem{margin-top:10px;padding:8px;border-radius:9px;text-align:center;font-weight:600;font-size:13px;color:var(--mavi);background:var(--maviZ)} .eylem:hover{filter:brightness(.97)}
+  @media(max-width:1000px){#kpi{grid-template-columns:repeat(3,minmax(0,1fr))}.uc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:760px){.iki,.uc{grid-template-columns:minmax(0,1fr)}#kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div><h1 id="selam"></h1><p id="alt"></p></div><nav id="hizli" aria-label="Hızlı işlemler"></nav></header>
+<main id="govde"></main><div id="balon"></div>
+<script>
+let v = /*VERI*/[], gun = 14, tablo = false;
+const kap = document.getElementById('govde'), balon = document.getElementById('balon');
+const say = (n, k = 0) => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: k });
+const git = hedef => window.chrome?.webview?.postMessage({ git: hedef });
+const gorur = s => v.ekranlar.includes(s.split('?')[0]);
+/** Öğe kurucu: metinler textContent ile yazılır, veri hiçbir yerde HTML olarak yorumlanmaz. */
+function o(etiket, ozellik = {}, ...icerik) {
+  const e = document.createElement(etiket);
+  for (const [k, d] of Object.entries(ozellik)) k === 'git' ? (e.onclick = () => git(d)) : k === 'tikla' ? (e.onclick = d) : k === 'stil' ? (e.style.cssText = d) : e.setAttribute(k, d);
+  e.append(...icerik.filter(i => i !== null && i !== undefined && i !== false)); return e;
+}
+const ikon = ad => o('span', { class: 'ikon', stil: `--i:url(Ikon.${ad}.svg)` });
+const NS = 'http://www.w3.org/2000/svg';
+function s(etiket, oz = {}, metin) { const e = document.createElementNS(NS, etiket); for (const k in oz) e.setAttribute(k, oz[k]); if (metin !== undefined) e.textContent = metin; return e; }
+
+function kpi(ad, deger, alt, simge, hedef, kritik) {
+  return o('button', { class: 'kart kpi' + (kritik ? ' kritik' : ''), git: hedef }, o('span', { class: 'ad' }, ad), o('span', { class: 'deger' }, deger),
+    typeof simge === 'string' ? o('span', { class: 'simge' }, ikon(simge)) : simge, o('span', { class: 'alt', title: alt }, alt));
+}
+function halka(oran) {
+  const g = s('svg', { width: 46, height: 46, viewBox: '0 0 46 46', class: 'halka', 'aria-hidden': 'true' }), c = 2 * Math.PI * 18;
+  const r = oran >= .9 ? 'var(--kritik)' : oran >= .75 ? '#e0a020' : 'var(--s1)';
+  g.append(s('circle', { cx: 23, cy: 23, r: 18, fill: 'none', stroke: 'var(--cizgi)', 'stroke-width': 6 }), s('circle', { cx: 23, cy: 23, r: 18, fill: 'none', stroke: r, 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-dasharray': `${c * Math.min(1, oran)} ${c}`, transform: 'rotate(-90 23 23)' }));
+  return g;
+}
+const bolum = (baslik, sag, ...ic) => o('section', { class: 'kart bolum' }, o('div', { class: 'bas' }, o('h2', {}, baslik), sag), ...ic);
+const tumu = (hedef, ad = 'Tümü') => gorur(hedef) ? o('button', { class: 'tumu', git: hedef }, ad) : null;
+const bos = m => o('div', { class: 'bos' }, m);
+
+// ---------------------------------------------------------------- Giriş–çıkış grafiği
+const tarih = g => new Date(g + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+function duzgun(m) { const u = 10 ** Math.floor(Math.log10(m || 1)); return [1, 2, 2.5, 5, 10].map(k => k * u).find(x => x >= m) || 10; }
+function grafikCiz() {
+  const yer = document.getElementById('grafik'); if (!yer) return; yer.textContent = ''; yer.className = tablo ? 'tablo' : '';
+  const d = v.hareketler.slice(-gun), T = k => d.reduce((t, x) => t + x[k], 0);
+  document.getElementById('ozet').replaceChildren(...[['giris', 'Giriş', 's1'], ['cikis', 'Çıkış', 's2']].map(([k, ad, r]) => { const e = o('span', {}, o('i', { class: 'kare', stil: `background:var(--${r})` }), ' ' + ad, o('b', {}, say(T(k))), 'kg'); return e; }), degisim());
+  if (!d.some(x => x.giris || x.cikis)) { yer.append(bos(`Son ${gun} günde stok hareketi yok.`)); yer.firstChild.style.height = '100%'; return; }
+  if (tablo) { yer.append(o('table', {}, o('tr', {}, ...['Gün', 'Giriş (kg)', 'Çıkış (kg)'].map(x => o('th', {}, x))), ...[...d].reverse().map(x => o('tr', {}, o('td', {}, tarih(x.gun)), o('td', {}, say(x.giris)), o('td', {}, say(x.cikis)))))); return; }
+  const W = yer.clientWidth, H = yer.clientHeight, sol = 46, alt = 22, ust = 8, tepe = duzgun(Math.max(...d.map(x => Math.max(x.giris, x.cikis)))), Y = n => H - alt - (H - alt - ust) * n / tepe, en = (W - sol) / d.length;
+  const g = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Son ${gun} günün giriş ve çıkış miktarları` });
+  for (let i = 0; i <= 4; i++) { const n = tepe * i / 4; g.append(s('line', { x1: sol, x2: W, y1: Y(n), y2: Y(n), class: 'cz' }), s('text', { x: sol - 8, y: Y(n) + 4, 'text-anchor': 'end' }, say(n))); }
+  const b = Math.min(18, (en - 6) / 2), her = Math.ceil(d.length / Math.max(4, Math.floor(W / 85)));
+  d.forEach((x, i) => {
+    const m = sol + en * (i + .5), grup = s('g');
+    for (const [k, r, x0] of [['giris', 's1', m - b - 1], ['cikis', 's2', m + 1]]) if (x[k] > 0) { const y = Y(x[k]), h = Y(0) - y, q = Math.min(4, h, b / 2); grup.append(s('path', { d: `M${x0} ${Y(0)}V${y + q}q0 ${-q} ${q} ${-q}h${b - 2 * q}q${q} 0 ${q} ${q}V${Y(0)}z`, fill: `var(--${r})` })); }
+    if ((d.length - 1 - i) % her === 0) g.append(s('text', { x: m, y: H - 5, 'text-anchor': 'middle' }, tarih(x.gun)));
+    const alan = s('rect', { x: sol + en * i, y: 0, width: en, height: H - alt, fill: 'transparent', rx: 6 });
+    alan.onmousemove = e => { alan.setAttribute('fill', 'color-mix(in srgb,var(--soluk) 12%,transparent)'); balon.replaceChildren(o('b', {}, tarih(x.gun)), o('br'), `Giriş ${say(x.giris)} kg`, o('br'), `Çıkış ${say(x.cikis)} kg`); balon.style.display = 'block'; balon.style.left = Math.min(e.clientX + 14, innerWidth - balon.offsetWidth - 8) + 'px'; balon.style.top = e.clientY - 20 + 'px'; };
+    alan.onmouseleave = () => { alan.setAttribute('fill', 'transparent'); balon.style.display = 'none'; };
+    g.append(alan, grup); grup.style.pointerEvents = 'none';
+  });
+  yer.append(g);
+}
+function degisim() { const c = v.hareketler.map(x => x.cikis), son = c.slice(-7).reduce((a, b) => a + b, 0), once = c.slice(-14, -7).reduce((a, b) => a + b, 0); if (!son || !once) return ''; const y = Math.round((son / once - 1) * 100); return o('span', {}, `Son 7 günün çıkışı önceki haftaya göre `, o('b', {}, (y > 0 ? '▲ %' : y < 0 ? '▼ %' : '%') + Math.abs(y))); }
+
+// ---------------------------------------------------------------- Ekran
+function ciz() {
+  document.getElementById('selam').textContent = v.selam; document.getElementById('alt').textContent = v.altBaslik;
+  const hizli = [['giris', 'giris', 'Mal kabul'], ['cikis', 'cikis', 'Sipariş topla'], ['sevkiyat', 'sevkiyat', 'Sevkiyat'], ['sayim', 'barkod', 'Sayım'], ['depo3b', 'depo3b', '3D depo'], ['asistan', 'asistan', 'Asistana sor']].filter(h => gorur(h[0])).slice(0, 6);
+  document.getElementById('hizli').replaceChildren(...hizli.map(([h, i, ad], n) => o('button', { git: h, class: n ? '' : 'ana' }, ikon(i), ad)));
+  const k = v.ozet, kartlar = o('div', { class: 'izgara', id: 'kpi' },
+    kpi('Kritik stok', say(k.kritik), k.kritik ? 'iplik asgarinin altında' : 'asgarinin altında iplik yok', 'uyari', 'stok?kritik', k.kritik > 0),
+    kpi('Depo doluluğu', '%' + say(k.doluluk), 'dolu göz oranı', halka(k.doluluk / 100), 'depo3b'),
+    kpi('Bekleyen sipariş', say(k.siparis), 'toplanacak satış siparişi', 'cikis', 'cikis'),
+    kpi('Yoldaki araç', say(k.yolda), 'tır, gemi ve uçak', 'sevkiyat', 'sevkiyat'),
+    kpi('Gelen / giden', `${say(k.gelen)} / ${say(k.giden)}`, 'bugün planlanan sevkiyat', 'giris', 'rampa'));
+  const enCok = Math.max(1, ...v.kategoriler.map(x => x.miktar));
+  const orta = v.saha
+    ? o('div', { class: 'izgara iki' }, gorevler(), uyarilar())
+    : o('div', { class: 'izgara iki' },
+      bolum('Giriş ve çıkış', o('div', { stil: 'display:flex;gap:8px' }, o('div', { class: 'secim' }, ...[7, 14, 30].map(n => o('button', { class: n === gun ? 'secili' : '', tikla: () => { gun = n; ciz(); } }, `${n} gün`))), o('div', { class: 'secim' }, o('button', { class: tablo ? 'secili' : '', tikla: () => { tablo = !tablo; ciz(); } }, 'Tablo'))),
+        o('div', { class: 'ozetler', id: 'ozet' }), o('div', { id: 'grafik' })),
+      bolum('Stok dağılımı', tumu('rapor', 'Raporlar'), v.kategoriler.length ? o('div', { class: 'liste' }, ...v.kategoriler.map(x => o('button', { class: 'kat', git: 'stok?bul:' + x.ad }, o('div', {}, o('span', {}, x.ad), o('b', {}, say(x.miktar) + ' kg')), o('span', { class: 'yol' }, o('i', { stil: `width:${100 * x.miktar / enCok}%` }))))) : bos('Stok yok')));
+  const alt = o('div', { class: 'izgara uc' }, tukenecek(), rampalar(), v.saha ? null : uyarilar());
+  if (v.saha) alt.className = 'izgara iki';
+  kap.replaceChildren(kartlar, orta, alt); grafikCiz();
+}
+function gorevler() { return bolum(`Görevlerim${v.gorevler.length ? ` (${v.gorevler.length})` : ''}`, null, v.gorevler.length ? o('div', { class: 'liste' }, ...v.gorevler.slice(0, 8).map(g => o('button', { class: 'satir', git: g.sayfa }, o('span', { class: 'ad' }, g.aciklama), o('span', { class: 'rozet yolda' }, g.tur)))) : bos('Bekleyen görev yok. Eline sağlık.')); }
+function uyarilar() { return bolum('Dikkat edilecekler', tumu('uyari'), v.uyarilar.length ? o('div', { class: 'liste' }, ...v.uyarilar.map(u => o('button', { class: 'satir', git: u.sayfa, title: u.mesaj }, o('span', { class: 'ad' }, o('i', { class: 'nokta ' + u.seviye }), u.tur), o('span', {}, ''), o('small', {}, u.mesaj)))) : bos('Her şey yolunda, uyarı yok.')); }
+function tukenecek() {
+  return bolum('Yakında tükenecek', tumu('tahmin', 'Tahmin'), v.tukenecek.length ? o('div', { class: 'liste' }, ...v.tukenecek.map(t => o('button', { class: 'satir', git: 'tahmin?bul:' + t.urun, title: `Stok ${say(t.stok)} kg, asgari ${say(t.asgari)} kg` },
+    o('span', { class: 'ad' }, t.urun), o('span', { class: 'rozet ' + t.seviye }, t.kalan), o('span', { class: 'yol' }, o('i', { class: t.seviye, stil: `width:${Math.min(100, 100 * t.stok / Math.max(1, t.asgari * 2))}%` }))))) : bos('Tükenmek üzere olan iplik yok.'),
+    v.tukenecek.length && gorur('satinalma') ? o('button', { class: 'eylem', git: 'satinalma' }, 'Satın alma önerilerini aç') : null);
+}
+function rampalar() { return bolum('Bugünün rampa takvimi', tumu('rampa', 'Takvim'), v.rampalar.length ? o('div', { class: 'liste' }, ...v.rampalar.map(r => o('button', { class: 'satir saatli', git: 'sevkiyat?bul:' + r.no }, o('time', {}, r.saat), o('span', { class: 'govde' }, o('span', { class: 'ad' }, r.arac), o('small', {}, `${r.rampa} · ${r.no}`)), o('span', { class: 'rozet ' + r.seviye }, r.durum)))) : bos('Bugün rampa randevusu yok.')); }
+window.guncelle = yeni => { v = yeni; ciz(); };
+let genislik = 0; new ResizeObserver(() => { if (genislik !== innerWidth) { genislik = innerWidth; grafikCiz(); } }).observe(document.body);
+ciz();
+</script>
+</body>
+</html>

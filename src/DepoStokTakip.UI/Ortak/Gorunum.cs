@@ -38,6 +38,7 @@ public static class Gorunum
     public static Color SekmeVurgu => KoyuMu ? Color.FromArgb(96, 165, 250) : Color.FromArgb(37, 99, 235);
     /// <summary>Tabloda seçili satırın zemini.</summary>
     public static Color SeciliSatir => KoyuMu ? Color.FromArgb(48, 58, 82) : Color.FromArgb(232, 240, 254);
+    public static Color UzerindekiSatir => KoyuMu ? Color.FromArgb(52, 52, 58) : Color.FromArgb(246, 248, 252);
     public static Color GirisRengi => Color.FromArgb(37, 120, 230);
     public static Color CikisRengi => Color.FromArgb(245, 142, 40);
     public static Color Mor => Color.FromArgb(124, 90, 220);
@@ -64,7 +65,7 @@ public static class Gorunum
     }
 
     // ---- Yazı tipleri ----
-    public static readonly Font BaslikFont = new("Segoe UI Semibold", 15f);
+    public static readonly Font BaslikFont = new("Segoe UI Semibold", 17f);
     public static readonly Font AltBaslikFont = new("Segoe UI", 10f);
     public static readonly Font KartDegerFont = new("Segoe UI Semibold", 22f);
     public static readonly Font KartEtiketFont = new("Segoe UI", 9.5f);

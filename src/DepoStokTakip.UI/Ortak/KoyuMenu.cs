@@ -23,6 +23,9 @@ public class KoyuMenu : Panel
     private bool _dar;
 
     public event EventHandler<string>? Secildi;
+    /// <summary>Menü darken alt ekranlar menüde görünmez; sayfalar o zaman kendi sekme şeridini gösterir.</summary>
+    public event EventHandler? DarDegisti;
+    public bool Dar => _dar;
 
     public KoyuMenu()
     {
@@ -101,6 +104,7 @@ public class KoyuMenu : Panel
     private void Daralt()
     {
         _dar = !_dar;
+        DarDegisti?.Invoke(this, EventArgs.Empty);
         Width = Gorunum.O(_dar ? 64 : Genis);
         foreach (Control c in _liste.Controls) { c.Width = Width; c.Invalidate(); }
         if (_seciliGrup is not null) Sec(_seciliGrup, _seciliAlt);

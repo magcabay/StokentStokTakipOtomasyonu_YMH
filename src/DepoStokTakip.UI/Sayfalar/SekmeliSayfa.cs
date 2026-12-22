@@ -25,8 +25,15 @@ public class SekmeliSayfa : Sayfa
         Padding = new Padding(Gorunum.O(18), Gorunum.O(10), Gorunum.O(18), Gorunum.O(12));
         foreach (var a in altlar) _sekmeler.TabPages.Add(a.Baslik).Tag = a.Anahtar;
         _sekmeler.SelectedPageChanged += async (_, _) => { if (!_seciliyor) await AktifiYenileAsync(); };
-        Controls.Add(SekmeSeridi.Kapla(_sekmeler));
+        var kap = SekmeSeridi.Kapla(_sekmeler);
+        _serit = kap.Controls.OfType<SekmeSeridi>().FirstOrDefault();
+        Controls.Add(kap);
+        SeritGorunur = false;
     }
+
+    private readonly SekmeSeridi? _serit;
+    /// <summary>Alt ekranlar sol menüde zaten listelenir; şerit yalnız menü daraltılınca gerekir.</summary>
+    public bool SeritGorunur { set { if (_serit is not null) _serit.Visible = value; } }
 
     public override string Baslik => Aktif?.Baslik ?? _baslik;
     public string AktifAnahtar => (string)_sekmeler.SelectedTabPage.Tag;
@@ -57,7 +64,7 @@ public class SekmeliSayfa : Sayfa
         if (!_kurulan.TryGetValue(anahtar, out var sayfa))
         {
             sayfa = _altlar.First(a => a.Anahtar == anahtar).Fabrika();
-            sayfa.Padding = new Padding(0, Gorunum.O(_altlar.Count > 1 ? 12 : 4), 0, 0);
+            sayfa.Padding = new Padding(0, Gorunum.O(4), 0, 0);
             sayfa.SayfayaGitIstendi += (_, hedef) => SayfayaGit(hedef);
             sekme.Controls.Add(sayfa);
             _kurulan[anahtar] = sayfa;

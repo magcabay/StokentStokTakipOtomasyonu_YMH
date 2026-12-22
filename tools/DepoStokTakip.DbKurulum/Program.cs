@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 // Kullanım:
 //   dotnet run --project tools/DepoStokTakip.DbKurulum            → tabloları oluştur/güncelle, boşsa örnek veri ekle
 //   dotnet run --project tools/DepoStokTakip.DbKurulum -- --sifirla → veritabanını silip baştan kur
+//   dotnet run --project tools/DepoStokTakip.DbKurulum -- --tarihleri-guncelle → örnek verinin tarihlerini bugüne taşı
 
 var sifirla = args.Contains("--sifirla");
 await using var db = DbBaglanti.Olustur();
@@ -52,6 +53,7 @@ if (await db.Kullanicilar.AnyAsync())
     await OrnekIkmalEkleAsync(db);
     await OrnekAsnEkleAsync(db);
     await SirketVerisi.EkleAsync(db);
+    if (args.Contains("--tarihleri-guncelle")) await TarihKaydirma.CalistirAsync(db);
     Console.WriteLine("Veri zaten var, örnek veri eklenmedi. Baştan kurmak için: -- --sifirla");
     return;
 }

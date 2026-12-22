@@ -93,15 +93,16 @@ public class PanoServisi(DepoDbContext db)
     {
         var an = simdi ?? DateTime.UtcNow;
         var ilkGun = GunAraligi(an).bas.AddDays(-(gunSayisi - 1));
-        var hareketler = await db.StokHareketleri.AsNoTracking().Where(h => h.Tarih >= ilkGun && h.Tarih <= an).ToListAsync(ct);
+        var girisler = await db.StokHareketleri.OfType<GirisHareketi>().Where(h => h.Tarih >= ilkGun && h.Tarih <= an).Select(h => new { h.Tarih, h.Miktar }).ToListAsync(ct);
+        var cikislar = await db.StokHareketleri.OfType<CikisHareketi>().Where(h => h.Tarih >= ilkGun && h.Tarih <= an).Select(h => new { h.Tarih, h.Miktar }).ToListAsync(ct);
         var tz = TurkiyeSaati();
 
         return Enumerable.Range(0, gunSayisi).Select(i =>
         {
             var bas = ilkGun.AddDays(i);
-            var gunluk = hareketler.Where(h => h.Tarih >= bas && h.Tarih < bas.AddDays(1)).ToList();
+            var son = bas.AddDays(1);
             return new GunlukHareket(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(bas, tz)),
-                gunluk.OfType<GirisHareketi>().Sum(h => h.Miktar), gunluk.OfType<CikisHareketi>().Sum(h => h.Miktar));
+                girisler.Where(h => h.Tarih >= bas && h.Tarih < son).Sum(h => h.Miktar), cikislar.Where(h => h.Tarih >= bas && h.Tarih < son).Sum(h => h.Miktar));
         }).ToList();
     }
 
