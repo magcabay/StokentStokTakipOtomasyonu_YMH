@@ -12,15 +12,16 @@ WebView2 + three.js (3D depo, saha) · ML.NET (stok tahmini) · yerel asistan / 
 - **İplik:** numara, harman, eğirme, bobin/koli; stok kg, lot zorunlu; toplamada tek lot (abraj) tercihi,
   boya partisi devamlılığı, lot seçim stratejileri (FEFO / FIFO / en yakın göz / az kalanı bitir)
 - **Çoklu depo:** 25 depo ve depo türleri, depo seçici, depolar arası transfer, siparişe depo önerisi, role göre menü ve görevler
+- **Satın alma ve izlenebilirlik:** tahminden sipariş önerisi, onay, kısmi teslim; lot künyesi, geri çağırma listesi, karantina, SSCC palet etiketi
 - **Lojistik:** tır / gemi / uçak ile gelen-giden sevkiyat, ETA ve gecikme, rampa randevu takvimi (gün/hafta), harita (benzetim konum), e-İrsaliye UBL-TR XML
 - **Sayım ve dönem:** aylık döngüsel (ABC) ve yıllık tam sayım, kör sayım, ikinci sayım ve onay; dönem raporu, dönem kapatma arşivi
 - **Tahmin:** ML.NET SSA (güven bandı, Holt-Winters yedek), tükenme tarihi, yoldaki sevkiyatlar, taşıma türü önerisi
 - **El terminali simülatörü:** telefon boyutunda ayrı pencereler, barkod okutma, hata sesi; işlemler 3D'ye anında yansır
-- **3D ve simülasyon:** raflar doluluğa göre renkli, gezinti modu, sanal personel/forklift, rota algoritmaları karşılaştırması, 1x/5x/20x hız
+- **3D ve simülasyon:** gölgeli gerçekçi sahne, tır yanaşması ve forkliftle yükleme-boşaltma, raflar doluluğa göre renkli, gezinti modu, sanal personel/forklift, rota algoritmaları karşılaştırması, 1x/5x/20x hız
 - **Kameralar:** rampa/forklift görünümleri, plaka okuyup tırı rampaya alma, 3D saha animasyonu (donanım yoksa benzetim)
-- **Asistan:** araç fonksiyonlarıyla (salt okur, SQL yazmaz) lot, stok riski, doluluk, sevkiyat soruları; anahtar yoksa yerel mod
+- **Asistan:** sohbet ekranı; araç fonksiyonlarıyla (salt okur, SQL yazmaz) lot, stok riski, doluluk, sevkiyat soruları; internet gerektirmeyen yerel dil modeli, isteğe bağlı Gemini
 - **Güvenlik ve iz:** rol/yetki profilleri, işlem logu, alan bazında değişiklik geçmişi, eşzamanlı değişiklik koruması (PostgreSQL `xmin`)
-- **Raporlar:** en çok çıkanlar, operatör performansı, sayım doğruluğu, dönem envanteri (₺ değeri yalnız raporlarda)
+- **Raporlar:** en çok çıkanlar, operatör performansı, stok yaşlandırma, devir hızı, tedarikçi performansı, sipariş karşılama, sayım doğruluğu, dönem envanteri (₺ değeri yalnız raporlarda)
 
 Ayrıntılı özellik planı: [OZELLIKLER.md](OZELLIKLER.md) · yapılanlar: [ILERLEME.md](ILERLEME.md)
 
@@ -43,7 +44,7 @@ src/DepoStokTakip.Business    İş kuralları: Stok, Siparisler, Lojistik, Lokas
                               Tahmin, Asistan, Kameralar, Kalite, Guvenlik, Raporlar, Pano, Ortak
 src/DepoStokTakip.UI          DevExpress WinForms arayüzü (Sayfalar, el terminali, gömülü 3D/harita sayfaları)
 tools/DepoStokTakip.DbKurulum Veritabanını kuran ve örnek veri (25 depo, 1 yıllık hareket) ekleyen araç
-tests/DepoStokTakip.Tests     Birim testleri (xUnit, EF InMemory) — 76 test
+tests/DepoStokTakip.Tests     Birim testleri (xUnit, EF InMemory) — 107 test
 ```
 
 ## Windows'ta kurulum ve çalıştırma
@@ -60,6 +61,7 @@ Yeni bir terminal açıp:
 dotnet tool restore
 dotnet run --project tools/DepoStokTakip.DbKurulum               # tablolar + örnek veri
 dotnet run --project tools/DepoStokTakip.DbKurulum -- --sifirla  # baştan kur
+dotnet run --project tools/DepoStokTakip.DbKurulum -- --tarihleri-guncelle  # örnek veriyi bugüne taşır
 dotnet test
 dotnet run --project src/DepoStokTakip.UI
 ```

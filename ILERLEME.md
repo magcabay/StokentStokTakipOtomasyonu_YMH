@@ -103,3 +103,16 @@ Genel WMS listeleri (barkod/el terminali, adres yönetimi, lot izleme, FIFO/FEFO
 - [x] Panodan süzülmüş ekrana gitme: Kritik stok kartı → stokta yalnız kritikler; tükenecek ürün → tahminde o ürün; Ctrl+K araması → ilgili ürün/sevkiyat seçili gelir (`Sayfa.SuzgecUygula`)
 - [x] Satır içi hızlı eylemler (`SatirEylemleri`, sağ tık): siparişte onayla/ayır/karşılaştır/geçmiş/iptal ve işaretlilere toplu stok ayırma; stokta tahmin/kart/transfer/geçmiş (Enter → tahmin); sevkiyatta durum ilerletme, e-İrsaliye, geçmiş; kartlarda geçmiş/pasife al
 - [x] 76 test geçiyor; tarama (admin) hatasız
+
+## 21–23 Aralık: eksik kapatma, yeni arayüz, gerçekçi 3D
+Güncel depo yönetim sistemlerinin özellik listeleriyle yeniden karşılaştırıldı.
+- [x] Satın alma: stok tahmininden öneri → tedarikçiye taslak sipariş → onay → sevkiyat → mal kabul (kısmi teslim işlenir)
+- [x] Lot izleme ve geri çağırma: lotun nereden geldiği, nerede olduğu, kime gittiği; tek düğmeyle karantina
+- [x] SSCC palet etiketi, stok yaşlandırma / devir hızı / tedarikçi performansı / sipariş karşılama raporları, veritabanı yedeği (Ayarlar)
+- [x] Asistan: yerel dil modeli (internet gerekmez), balonlu sohbet ekranı, konuşma hafızası, cevaptan ekrana ve 3D'ye geçiş
+- [x] Pano yeniden: hızlı işlemler, göstergeler, giriş/çıkış grafiği, tükenecekler, rampa takvimi; personelde "Görevlerim"
+- [x] Arayüz: düz tablo başlıkları, sekme şeridi yalnız menü daraltılınca, Türkçe sayı biçimi, koyu tema düzeltmeleri
+- [x] 3D depo ve Kameralar > 3D saha baştan yazıldı: gölge/ışık, tır yanaşması, forkliftle yükleme-boşaltma, bariyer ve plaka okuma, yürüyen personel (benzetim)
+- [x] Örnek veri tarih aracı: `dotnet run --project tools/DepoStokTakip.DbKurulum -- --tarihleri-guncelle`
+- [x] Kontrol (veritabanı kopyasında): yönetici, müdür, operatör ve 5 birim şefi ekranları hatasız; satın alma → karantina döngüsü, 12 rapor ve yedek alma denendi; 107 test geçiyor
+- Denenmedi: Gemini gerçek anahtarla, yazıcıdan çıktı, gerçek kamera

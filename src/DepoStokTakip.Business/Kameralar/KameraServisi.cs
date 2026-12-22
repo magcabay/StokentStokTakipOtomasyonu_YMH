@@ -69,7 +69,7 @@ public class KameraServisi(DepoDbContext db)
         return randevular.Where(r => r.Sevkiyat?.TasimaAraci is Tir
                 && r.Sevkiyat.Durum is not (SevkiyatDurumu.Bosaltildi or SevkiyatDurumu.Tamamlandi or SevkiyatDurumu.Iptal))
             .Select(r => new BeklenenArac(r.RampaId, r.Rampa!.Kod, r.SevkiyatId, r.Sevkiyat!.SevkiyatNo,
-                ((Tir)r.Sevkiyat.TasimaAraci!).Plaka, r.Baslangic.ToLocalTime(), r.Sevkiyat.Durum.ToString())).ToList();
+                ((Tir)r.Sevkiyat.TasimaAraci!).Plaka, r.Baslangic.ToLocalTime(), Lojistik.SevkiyatDurumAdi.Bul(r.Sevkiyat.Durum))).ToList();
     }
 
     /// <summary>Okunan plaka bu rampada bekleniyorsa sevkiyat "rampada" durumuna alınır; değilse uyarı kaydedilir.</summary>
@@ -92,7 +92,7 @@ public class KameraServisi(DepoDbContext db)
         if (!s.GecebilirMi(SevkiyatDurumu.Rampada) && s.GecebilirMi(SevkiyatDurumu.DepoKapisinda))
             s.DurumDegistir(SevkiyatDurumu.DepoKapisinda, DateTime.UtcNow, kullaniciId, "kamera");
         if (!s.GecebilirMi(SevkiyatDurumu.Rampada))
-            return Sonuc.Hata($"{plaka} beklenen araç ({s.SevkiyatNo}) ama sevkiyat '{s.Durum}' durumunda; rampaya alınamaz.");
+            return Sonuc.Hata($"{plaka} beklenen araç ({s.SevkiyatNo}) ama sevkiyat '{Lojistik.SevkiyatDurumAdi.Bul(s.Durum)}' durumunda; rampaya alınamaz.");
         s.DurumDegistir(SevkiyatDurumu.Rampada, DateTime.UtcNow, kullaniciId, "kamera plaka okuma");
         log.Ekle(kullaniciId, "Araç rampaya alındı", $"{plaka} · {s.SevkiyatNo} · {burada.Rampa}");
         await db.SaveChangesAsync(ct);

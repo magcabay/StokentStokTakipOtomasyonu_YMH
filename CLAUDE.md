@@ -19,6 +19,9 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - Kameralar `Business/Kameralar/KameraServisi` (`Kamera` TPH; `KameraGorunumu` alt sınıfları); donanım yoksa görüntü ve plaka okuma benzetimdir.
 - Ekranlarda stok değeri (₺) gösterilmez (kullanıcı istemedi); yalnız raporlarda.
 - Tahmin: ML.NET SSA (`Tahmin/MlNetSsaModeli`), Holt-Winters yedek. Asistan araçları `Asistan/AsistanAraclari.cs` (`IAsistanAraci`); Gemini function calling ile çağırır. Rastgele sipariş: `SimulasyonServisi.RastgeleSiparislerAsync`.
+- Satın alma `Siparisler/SatinAlmaServisi`; lot künyesi `Kalite/LotIzlemeServisi`; palet etiketi `Lojistik/Sscc`; yedek `DataAccess/VeritabaniYedegi` (pg_dump). Yerel asistanın dil modeli `NiyetModeli` (ML.NET).
+- Pano ve sohbet `wwwroot/pano.html`, `sohbet.html` (ortak `arayuz.css`); 3D sahneler `depo3b.html` ve `saha.html`, ortak modeller `modeller.js`. Sayfalar `WebSayfa` ile bellekten sunulur. Panodaki görevler `Pano/GorevServisi` (`GorevKaynagi` soyut sınıfı).
+- Örnek verinin tarihleri eskiyince: DbKurulum `--tarihleri-guncelle`.
 - Dönem kapanışı `Stok/DonemKapanisServisi` (arşiv `DonemKapanisi`, kilit `StokHareketServisi` doğrulamasında). İlerleme: `ILERLEME.md`.
 - Lot seçimi `Stok/LotSecimStratejileri` (FEFO/FIFO/en yakın/az kalanı bitir; `LotSecimStratejisi.Secili`); boya partisi devamı `ToplamaPlanlayici.LotKurali`. Eşzamanlılık `ISurumlu` → xmin (`EszamanliDegisiklikException`). İşlem izi `IDenetlenir` → `DegisiklikKayitlari` (DbContext.Denetim.cs; kurulumda `DenetimAcik=false`). Sağ tık eylemleri `Ortak/SatirEylemleri`; süzgeçli geçiş `SayfayaGit("stok","kritik")`.
 

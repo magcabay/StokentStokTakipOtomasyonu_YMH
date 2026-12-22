@@ -97,7 +97,7 @@ public class SevkiyatSayfasi : Sayfa
             Geciken => _satirlar.Where(s => s.Gecikmis).ToList(),
             _ => _satirlar
         };
-        Arayuz.Sutunlar(_gorunum, (nameof(Satir.No), "Sevkiyat", 85), (nameof(Satir.Yon), "Yön", 45),
+        Arayuz.Sutunlar(_gorunum, (nameof(Satir.No), "Sevkiyat", 85), (nameof(Satir.Yon), "Yön", 60),
             (nameof(Satir.Arac), "Araç", 90), (nameof(Satir.Firma), "Firma", 0),
             (nameof(Satir.Varis), "Varış", 80), (nameof(Satir.Durum), "Durum", 115));
         Detay();
@@ -229,14 +229,7 @@ public class SevkiyatSayfasi : Sayfa
     private static string Yerel(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), PanoServisi.TurkiyeSaati()).ToString("dd.MM HH:mm");
 
-    private static string DurumAdi(SevkiyatDurumu d) => d switch
-    {
-        SevkiyatDurumu.Planlandi => "Planlandı", SevkiyatDurumu.Hazirlaniyor => "Hazırlanıyor",
-        SevkiyatDurumu.Yuklendi => "Yüklendi", SevkiyatDurumu.Yolda => "Yolda",
-        SevkiyatDurumu.LimandaGumrukte => "Gümrükte", SevkiyatDurumu.DepoKapisinda => "Kapıda",
-        SevkiyatDurumu.Rampada => "Rampada", SevkiyatDurumu.Bosaltildi => "Boşaltıldı",
-        SevkiyatDurumu.Tamamlandi => "Tamamlandı", _ => "İptal"
-    };
+    private static string DurumAdi(SevkiyatDurumu d) => Business.Lojistik.SevkiyatDurumAdi.Bul(d);
 
     private sealed class Satir
     {

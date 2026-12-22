@@ -18,6 +18,7 @@ public static class Arayuz
         izgara.ViewCollection.Add(v);
         izgara.Dock = DockStyle.Fill;
         v.OptionsBehavior.Editable = false;
+        v.OptionsFilter.AllowAutoFilterConditionChange = DefaultBoolean.False;   // süzme satırında yalnız yazı alanı kalsın
         v.OptionsView.ShowGroupPanel = false;
         v.OptionsView.ShowIndicator = false;
         v.OptionsView.ShowVerticalLines = DefaultBoolean.False;

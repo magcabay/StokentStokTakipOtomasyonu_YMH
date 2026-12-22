@@ -1,158 +1,182 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><title>Depo sahası</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",sans-serif;background:#e9eef6}
-  #ust{position:absolute;left:10px;top:10px;display:flex;gap:6px;z-index:2}
-  #ust button{border:0;border-radius:8px;padding:7px 12px;background:#fff;box-shadow:0 1px 4px #0002;cursor:pointer;font:13px "Segoe UI"}
-  #ust button.secili{background:#2563eb;color:#fff}
-  #bilgi{position:absolute;right:10px;top:10px;background:#fffd;border-radius:10px;padding:8px 12px;font-size:13px;box-shadow:0 1px 4px #0002;z-index:2;min-width:190px}
-  #bilgi b{display:block;margin-bottom:4px}
-  #hata{display:none;position:absolute;left:50%;top:45%;transform:translate(-50%);background:#fff;padding:14px 18px;border-radius:10px}
+  html,body{margin:0;height:100%;overflow:hidden;font:13px/1.5 "Segoe UI Variable Text","Segoe UI",sans-serif;background:#e9eef6;color:#1b2230}
+  #ust{position:absolute;left:12px;top:12px;display:flex;gap:4px;z-index:2;background:#fffffff0;padding:6px;border-radius:12px;box-shadow:0 4px 16px #0002}
+  #ust button{border:1px solid #d5dbe5;border-radius:8px;padding:6px 12px;background:#fff;color:inherit;cursor:pointer;font:600 13px "Segoe UI"}
+  #ust button.secili{background:#2563eb;border-color:#2563eb;color:#fff}
+  #bilgi{position:absolute;right:12px;bottom:12px;background:#fffffff0;border-radius:12px;padding:11px 15px;box-shadow:0 4px 16px #0002;z-index:2;min-width:230px}
+  #bilgi>b{display:block;font-size:14px;margin-bottom:5px} #durum div{display:flex;justify-content:space-between;gap:18px} #durum span:last-child{font-weight:600} .benzetim{color:#b45309;margin-top:5px;font-weight:600}
+  #okuma{position:absolute;left:12px;top:64px;transform:translate(-120%,0);transition:transform .35s;background:#15803d;color:#fff;border-radius:12px;padding:9px 18px;font-weight:600;z-index:3;box-shadow:0 6px 20px #0003} #okuma.gorun{transform:none}
+  #hata{display:none;position:absolute;left:50%;top:45%;transform:translate(-50%);background:#fff;padding:14px 18px;border-radius:10px;z-index:4} canvas{display:block}
+  .yuzen{color:#1b2230}
 </style>
+<script>window.__hata=[]; addEventListener('error',e=>__hata.push(e.message+' '+e.lineno)); addEventListener('unhandledrejection',e=>__hata.push(String(e.reason)))</script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="ust"><button data-k="genel" class="secili">Genel</button><button data-k="rampa">Rampalar</button><button data-k="kapi">Giriş kapısı</button><button data-k="kus">Kuş bakışı</button></div>
-<div id="bilgi"><b id="depo"></b><div id="durum">Yükleniyor…</div></div>
+<div id="ust" class="yuzen"><button data-k="genel" class="secili">Genel</button><button data-k="rampa">Rampalar</button><button data-k="kapi">Giriş kapısı</button><button data-k="ic">Boşaltma</button><button data-k="kus">Kuş bakışı</button></div>
+<div id="bilgi" class="yuzen"><b id="depo"></b><div id="durum">Yükleniyor…</div><div class="benzetim">Benzetim</div></div>
+<div id="okuma"></div>
 <div id="hata">3D motoru yüklenemedi. İnternet bağlantısını kontrol edin.</div>
 <script>setTimeout(()=>{ if(!window.hazir) document.getElementById('hata').style.display='block' },9000)</script>
 <script type="module">
-// Depo sahası: bina, rampalar, giriş kapısı; bugünkü randevulardaki tırlar gelir, yanaşır, boşaltılır, gider.
+// Depo sahası: bugünkü randevudaki tırlar kapıda plaka okutur, rampaya geri geri yanaşır, forkliftle boşaltılır ve çıkar.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-const veri = /*VERI*/[];
-const V = Array.isArray(veri) ? {depo:'', rampalar:[], araclar:[]} : veri;
-const R = V.rampalar.length ? V.rampalar : ['R1','R2','R3','R4'];
-document.getElementById('depo').textContent = V.depo || 'Depo sahası';
+import * as M from './Web.modeller.js';
+const veri = /*VERI*/[]; window.hazir = true;
+const V = Array.isArray(veri) ? { depo: '', rampalar: [], araclar: [] } : veri, R = V.rampalar.length ? V.rampalar : ['R1', 'R2', 'R3', 'R4'];
+const $ = id => document.getElementById(id); $('depo').textContent = V.depo || 'Depo sahası'; $('hata').style.display = 'none';
+const { mat, kutu, silindir } = M, SAHA = -M.TIR.zemin;
 
 const sahne = new THREE.Scene(); sahne.background = new THREE.Color(0xe9eef6);
-const kamera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.5, 600);
-const cizer = new THREE.WebGLRenderer({antialias:true}); cizer.setSize(innerWidth, innerHeight); cizer.shadowMap.enabled = true;
-document.body.appendChild(cizer.domElement);
-const kontrol = new OrbitControls(kamera, cizer.domElement); kontrol.maxPolarAngle = 1.45;
-sahne.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.9));
-const gunes = new THREE.DirectionalLight(0xffffff, 1.1); gunes.position.set(40,60,30); gunes.castShadow = true;
-Object.assign(gunes.shadow.camera, {left:-80,right:80,top:80,bottom:-80}); gunes.shadow.mapSize.set(2048,2048); sahne.add(gunes);
+const kamera = new THREE.PerspectiveCamera(45, 1, .3, 700), cizer = M.cizerKur(document.body), cizim = M.kaliteliCizim(cizer, sahne, kamera);
+const kontrol = new OrbitControls(kamera, cizer.domElement); kontrol.enableDamping = true; kontrol.maxPolarAngle = 1.5; kontrol.minDistance = 4; kontrol.maxDistance = 130;
 
-const m = r => new THREE.MeshStandardMaterial({color:r, roughness:.8});
-const kutu = (w,h,d,renk,x,y,z) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m(renk)); k.position.set(x,y,z); k.castShadow = k.receiveShadow = true; sahne.add(k); return k; };
-function yazi(metin, renk='#111', zemin='#fff', en=3.2){
-  const c = document.createElement('canvas'); c.width=256; c.height=64; const g=c.getContext('2d');
-  g.fillStyle=zemin; g.fillRect(0,0,256,64); g.strokeStyle='#333'; g.lineWidth=4; g.strokeRect(2,2,252,60);
-  g.fillStyle=renk; g.font='bold 34px Segoe UI'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(metin,128,34);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)})); s.scale.set(en,en/4,1); return s;
-}
+// ---------------------------------------------------------------- Yerleşim: bina x>0, saha x<0; rampalar x=0 duvarında
+const ARA = 6.6, bz = R.length * ARA, z0 = 0, z1 = bz, DER = 16, TAVAN = 8, KE = 2.9, KB = 3.2;
+const SERIT = -.75 - M.TIR.arkaya - 15, GIRIS = z0 - 30, CIKIS = z1 + 46;
+M.isikKur(sahne, cizer, new THREE.Vector3(-14, 0, bz / 2), bz / 2 + 34);
+const duz = (w, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); o.receiveShadow = true; sahne.add(o); return o; };
+duz(DER, bz, mat(0xffffff, .42, 0, { map: M.betonDoku(DER / 8, bz / 8) }), DER / 2, 0, bz / 2);
+duz(-SERIT + 9, bz + 34, mat(0xffffff, .95, 0, { map: M.asfaltDoku(12, 22) }), (SERIT - 9) / 2, SAHA, bz / 2 + 4);
+duz(11, 460, mat(0xffffff, .95, 0, { map: M.asfaltDoku(3, 115) }), SERIT, SAHA - .015, bz / 2);
+M.cevreYap(sahne, { x1: SERIT - 12, x2: DER + 9, z1: GIRIS + 1, z2: CIKIS - 1, y: SAHA, bos: [SERIT - 7.5, SERIT + 7.5, -500, 500] });
+const beton = mat(0x8f959b, .9), siyah = mat(0x1c1f24, .8), sari = mat(0xf2c019, .5), beyaz = new THREE.MeshBasicMaterial({ color: 0xe6e8ea });
+kutu(sahne, .5, -SAHA, bz, beton, -.25, SAHA / 2 - .005, bz / 2); for (const z of [z0, z1]) kutu(sahne, DER, -SAHA, .25, beton, DER / 2, SAHA / 2 - .01, z);
+// Bina kesiti: çatı yok ki boşaltma görünsün; duvarların yalnız bakılan yüzü çizilir
+const duvar = (w, h, x, y, z, ry) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(0xffffff, .7, 0, { map: M.panelDoku(w / 2, 1), side: THREE.DoubleSide })); o.position.set(x, y, z); o.rotation.y = ry; o.receiveShadow = o.castShadow = true; sahne.add(o); };
+duvar(bz, TAVAN, DER, TAVAN / 2, bz / 2, -Math.PI / 2); duvar(DER, TAVAN, DER / 2, TAVAN / 2, z0, 0); duvar(DER, 1.1, DER / 2, .55, z1, Math.PI);
+const TB = 4.6; let zz = z0;   // rampa cephesi alçak kesilir
+R.forEach((_, i) => { const kz = ARA * (i + .5), u = kz - KE / 2 - zz; duvar(u, TB, 0, TB / 2, zz + u / 2, -Math.PI / 2); duvar(KE, TB - KB, 0, (TB + KB) / 2, kz, -Math.PI / 2); zz = kz + KE / 2; }); duvar(z1 - zz, TB, 0, TB / 2, (z1 + zz) / 2, -Math.PI / 2);
+kutu(sahne, .3, .22, bz, mat(0x1e3a8a, .4), 0, TB + .1, bz / 2);
+{ const t = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.7), new THREE.MeshStandardMaterial({ map: M.yaziDoku('YUMAK İPLİK', { zemin: '#1e3a8a', w: 1024, h: 160, punto: 116 }), roughness: .5 })); t.position.set(-.1, TB + 1.15, bz / 2); t.rotation.y = -Math.PI / 2; sahne.add(t); kutu(sahne, .12, 1.8, 11.1, mat(0x172c69, .5), 0, TB + 1.15, bz / 2); }
 
-// Zemin, yol, park çizgileri
-const genis = Math.max(60, R.length*9+20);
-kutu(genis+60, .2, 120, 0x9aa5b1, 0, -.1, 10);
-kutu(genis+60, .05, 10, 0x4b5563, 0, .02, 40);            // ana yol
-kutu(8, .05, 32, 0x4b5563, -genis/2-6, .02, 22);           // kapıdan sahaya
-// Bina
-const binaZ = -22, onYuz = binaZ+18;
-kutu(genis, 14, 36, 0xd1d5db, 0, 7, binaZ);
-kutu(genis+1, .8, 37, 0x64748b, 0, 14.4, binaZ);
-const tabela = yazi('YUMAK İPLİK', '#1e3a8a', '#ffffff', 16); tabela.position.set(0, 17.5, onYuz); sahne.add(tabela);
-// Rampalar
-const rampa = R.map((kod,i) => {
-  const x = -genis/2 + 10 + i*9;
-  kutu(5.4, 5, .4, 0x334155, x, 3.2, onYuz+.2);
-  const isik = kutu(.6,.6,.3, 0x22c55e, x+3.2, 6.2, onYuz+.4);
-  kutu(6, 1.2, 3, 0x9ca3af, x, .6, onYuz+1.5);
-  const e = yazi(kod, '#fff', '#2563eb', 2.4); e.position.set(x, 7.4, onYuz+.5); sahne.add(e);
-  return {kod, x, isik, dolu:false};
+// ---------------------------------------------------------------- Rampalar ve konveyörler
+const X = 5.6, r2 = 1.6, KX = 10, KY = .5, ruloM = mat(0xaab2bb, .3, .85), rulolar = [];
+const rampalar = R.map((kod, i) => {
+  const z = ARA * (i + .5), r = { kod, z, acik: 0, hedefAcik: 0, tir: null, iz: M.tirIzi({ x: -.75 - M.TIR.arkaya, z, h: Math.PI }, SERIT, CIKIS + 80 - z, 9.5), kayan: [] };
+  r.kanat = kutu(sahne, .07, KB, KE, mat(0xffffff, .5, .1, { map: M.panelDoku(.4, 8) }), .05, KB / 2, z);
+  for (const s of [-1, 1]) { kutu(sahne, .45, KB + .3, .42, siyah, -.25, KB / 2, z + s * (KE / 2 + .15)); kutu(sahne, .35, .5, .28, siyah, -.62, -.38, z + s * 1.02); const b = silindir(sahne, .08, .08, 1.05, sari, .7, .52, z + s * (KE / 2 + .3)); for (const y of [.3, .62]) silindir(b, .082, .082, .13, siyah, 0, y - .52, 0); }
+  kutu(sahne, .45, .42, KE + .7, siyah, -.25, KB + .2, z); kutu(sahne, 1.5, .03, 2.1, mat(0x7d868f, .4, .7), .5, .012, z).castShadow = false;
+  const t = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .55), new THREE.MeshStandardMaterial({ map: M.yaziDoku(kod, { punto: 84 }), roughness: .6 })); t.position.set(-.04, KB + .85, z - 1.9); t.rotation.y = -Math.PI / 2; sahne.add(t);
+  r.isik = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.8 }); kutu(sahne, .1, .4, .3, siyah, -.06, 2.2, z + KE / 2 + .75); const l = new THREE.Mesh(new THREE.SphereGeometry(.11, 14, 10), r.isik); l.position.set(-.16, 2.2, z + KE / 2 + .75); sahne.add(l);
+  for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(17, .13), beyaz); o.rotation.x = -Math.PI / 2; o.position.set(-9.2, SAHA + .01, z + s * 1.95); sahne.add(o); }
+  // Rulolu konveyör, paletleri depo içine götürür
+  const kz = r.kz = z + .4, L = DER - KX + 1; for (const s of [-1, 1]) kutu(sahne, L, .16, .06, mat(0x2563eb, .45, .2), KX - .9 + L / 2, KY - .1, kz + s * .62);
+  for (let x = KX - .8; x < DER; x += .22) { const q = silindir(sahne, .045, .045, 1.18, ruloM, x, KY - .05, kz, 'z', 8); q.castShadow = false; rulolar.push(q); } for (let x = KX - .7; x < DER; x += 1.8) for (const s of [-1, 1]) kutu(sahne, .07, KY - .16, .07, M.koyu, x, (KY - .16) / 2, kz + s * .62);
+  kutu(sahne, .08, 2.2, 1.7, siyah, DER - .05, 1.35, kz); return r;
 });
-// Giriş kapısı ve bariyer
-const kapiX = -genis/2-6, kapiZ = 40;
-kutu(1,3,1, 0xf59e0b, kapiX+5, 1.5, kapiZ-5);
-const bariyer = kutu(9,.35,.35, 0xef4444, kapiX+.5, 2.8, kapiZ-5); bariyer.geometry.translate(4.5,0,0); bariyer.position.x = kapiX-4;
 
-// Tır: çekici + dorse + plaka
-function tirYap(plaka, renk){
-  const t = new THREE.Group();
-  const kabin = new THREE.Mesh(new THREE.BoxGeometry(2.6,3,2.4), m(renk)); kabin.position.set(0,2,-5.6); t.add(kabin);
-  const cam = new THREE.Mesh(new THREE.BoxGeometry(2.2,1,.1), m(0x1e293b)); cam.position.set(0,2.6,-6.85); t.add(cam);
-  const dorse = new THREE.Mesh(new THREE.BoxGeometry(2.6,3.4,9), m(0xf8fafc)); dorse.position.set(0,2.5,.6); t.add(dorse);
-  [-5.4,-1.5,2.5,4].forEach(z => [-1.2,1.2].forEach(x => { const k = new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.4,14), m(0x111827)); k.rotation.z = Math.PI/2; k.position.set(x,.55,z); t.add(k); }));
-  t.traverse(o => o.castShadow = true);
-  const p = yazi(plaka); p.position.set(0, 1.4, 5.3); p.scale.set(2.4,.6,1); t.add(p);
-  const ust = yazi(plaka, '#111', '#fde68a', 4); ust.position.set(0, 5.4, 0); t.add(ust);
-  t.userData = {plaka};
-  sahne.add(t); return t;
+// ---------------------------------------------------------------- Kapılar: kulübe, bariyer, plaka kamerası
+function kapiYap(z, ad) {
+  const g = new THREE.Group(); g.position.set(SERIT, SAHA, z); sahne.add(g);
+  kutu(g, 1.2, .18, 5, beton, 4.2, .09, 0); kutu(g, 1.2, .18, 5, beton, -4.2, .09, 0); kutu(g, .4, 1.1, .4, sari, 3.9, .7, 0);
+  const kol = new THREE.Group(); kol.position.set(3.9, 1.12, 0); g.add(kol); for (let i = 0; i < 8; i++) kutu(kol, .95, .11, .07, i % 2 ? mat(0xf4f4f4, .5) : mat(0xd62828, .5), -.5 - i * .95, 0, 0);
+  if (ad) { kutu(g, 2.4, .2, 3, beton, 7, .1, 0); kutu(g, 2, 1, 2.5, mat(0xe7eaee, .6), 7, .7, 0); kutu(g, 1.96, 1.05, 2.46, M.camM, 7, 1.7, 0); kutu(g, 2.5, .16, 3, mat(0x334155, .6), 7, 2.32, 0);
+    silindir(g, .05, .05, 2.6, M.celik, -4.2, 1.4, 2); kutu(g, .2, .16, .4, siyah, -4.1, 2.65, 1.9); }
+  return { z, kol, aci: 0, hedef: 0 };
 }
+const giris = kapiYap(GIRIS, true), cikis = kapiYap(CIKIS, false);
+const lazer = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false })); lazer.visible = false; lazer.position.set(SERIT - 1.9, SAHA + 1.75, GIRIS + .1); lazer.lookAt(SERIT, SAHA + .7, GIRIS - 1.4); sahne.add(lazer);
+for (const z of [z0 - 6, z1 + 9]) M.direk(sahne, SERIT - 7, z, SAHA, 1); M.direk(sahne, -1.5, z1 + 5, SAHA, -1);
 
-// Forklift
-const fork = new THREE.Group();
-const parca = (w,h,d,renk,x,y,z) => { const p = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m(renk)); p.position.set(x,y,z); fork.add(p); };
-parca(1.6,1.4,2.4, 0xf59e0b, 0,.9,0);
-parca(.2,3,.2, 0x374151, -.5,1.6,-1.3);
-parca(.2,3,.2, 0x374151, .5,1.6,-1.3);
-const yuk = new THREE.Mesh(new THREE.BoxGeometry(1.4,1.1,1.4), m(0xd6c8aa)); yuk.position.set(0,.9,-2.2); fork.add(yuk);
-fork.traverse(o => o.castShadow = true); fork.position.set(0,0,onYuz+4); sahne.add(fork);
-
-// Araç kuyruğu: randevudaki tırlar, yoksa örnek tırlar
-const renkler = [0x2563eb,0xdc2626,0x16a34a,0x7c3aed,0x0891b2,0xea580c];
-let sira = V.araclar.length ? V.araclar.map(a => ({plaka:a.plaka, rampa:a.rampa})) : [{plaka:'34 YMK 101',rampa:R[0]},{plaka:'16 BRS 216',rampa:R[1%R.length]},{plaka:'35 IZM 350',rampa:R[2%R.length]}];
-const tirlar = [];
-let siradaki = 0, bekleme = 1;
-function yeniTir(){
-  const a = sira[siradaki++ % sira.length];
-  const r = rampa.find(x => x.kod === a.rampa) || rampa.find(x => !x.dolu);
-  if (!r || r.dolu) return;
-  const t = tirYap(a.plaka, renkler[siradaki % renkler.length]);
-  t.position.set(-genis/2-60, 0, 40); t.rotation.y = -Math.PI/2;
-  r.dolu = true; r.isik.material.color.set(0xef4444);
-  tirlar.push({t, r, asama:0, sure:0});
-}
-const hiz = 9;
-function ilerle(o, hx, hz, dt){ const dx=hx-o.position.x, dz=hz-o.position.z, u=Math.hypot(dx,dz); if(u<.2) return true; const a=Math.min(u,hiz*dt); o.position.x+=dx/u*a; o.position.z+=dz/u*a; return false; }
-function guncelleTir(k, dt){
-  const {t, r} = k; k.sure += dt;
-  switch(k.asama){
-    case 0: if (ilerle(t, kapiX-8, 40, dt)) { k.asama=1; k.sure=0; } break;                       // kapıya gelir
-    case 1: bariyer.rotation.z = Math.min(1.3, k.sure*1.2); if (k.sure>1.6) k.asama=2; break;      // plaka okunur, bariyer kalkar
-    case 2: if (ilerle(t, r.x, 40, dt)) { bariyer.rotation.z=0; t.rotation.y=0; k.asama=3; } break;
-    case 3: if (ilerle(t, r.x, onYuz+8, dt*.5)) { k.asama=4; k.sure=0; } break;                    // geri geri rampaya yanaşır
-    case 4: if (k.sure>9) { k.asama=5; } break;                                                     // boşaltma (forklift)
-    case 5: if (ilerle(t, r.x, 40, dt)) { t.rotation.y=Math.PI/2; k.asama=6; r.dolu=false; r.isik.material.color.set(0x22c55e); } break;
-    case 6: if (ilerle(t, genis/2+60, 40, dt)) { sahne.remove(t); k.bitti=true; } break;
+// ---------------------------------------------------------------- Tır döngüsü
+let meydan = null, kapida = null; const tirlar = [], renkler = [0x1d4ed8, 0xb91c1c, 0x0f766e, 0x7c2d12, 0x334155, 0x6d28d9], mallar = [0xf1e6cb, 0x25272d, 0x223a75, 0xf4dccb, 0x9aa0a8, 0xd3dfcb];
+const sira = V.araclar.length ? V.araclar.map(a => ({ plaka: a.plaka, rampa: a.rampa })) : ['34 YMK 101', '16 BRS 216', '35 IZM 350', '27 GTP 027', '42 KNY 442'].map((plaka, i) => ({ plaka, rampa: R[i % R.length] })); let no = 0;
+class Tir {
+  constructor(kayit, rampa, hazirda) {
+    const i = no; this.plaka = kayit.plaka; this.r = rampa; rampa.tir = this; this.model = M.tirYap({ plaka: kayit.plaka, renk: renkler[i % 6] }); this.model.grup.position.y = SAHA; sahne.add(this.model.grup); this.durum = 'geliyor'; this.s = 0;
+    this.paletler = []; for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { const x = -1.42 - k * 1.05, g = M.yukGrubu({ doluluk: .75 + .25 * Math.abs(Math.sin(k + s + i)), bobinli: (i + k) % 2 === 0, renk: mallar[i % 6], sapma: k * 9 + s }); g.position.set(-(x + .75 + M.TIR.arkaya), M.TIR.zemin, -s * .61); g.rotation.y = Math.PI / 2; this.model.dorse.add(g); this.paletler.push({ x, z: rampa.z + s * .61, g }); }
+    this.is = this.calis(hazirda); this.is.next();
+  }
+  yerlestir(p, v = 0, dt = .016, f = false) { this.model.poz(p); this.model.canlandir(dt, v, p.k || 0, f); }
+  *duzGit(a, b, hiz) { yield* M.ilerle(b - a, hiz, .8, (s, v, dt, f) => this.yerlestir({ x: SERIT, z: a + s, h: -Math.PI / 2, d: -Math.PI / 2 }, v, dt, f)); }
+  *izGit(a, b, hiz, olay) { const y = Math.sign(b - a); yield* M.ilerle(Math.abs(b - a), hiz, .8, (s, v, dt, f) => { this.yerlestir(M.izde(this.r.iz, a + y * s), v * y, dt, f); olay?.(s); }); }
+  *calis(hazirda) {
+    const r = this.r, P = 47, ust = M.izde(r.iz, P), dur = GIRIS - 6;
+    if (hazirda) this.yerlestir(M.izde(r.iz, 0));
+    else {
+      kapida = this; this.yerlestir({ x: SERIT, z: GIRIS - 95, h: -Math.PI / 2, d: -Math.PI / 2 }); yield; yield* this.duzGit(GIRIS - 95, dur, 9);
+      this.durum = 'plaka okunuyor'; lazer.visible = true; yield* M.bekle(1.8); lazer.visible = false; bildir(`${this.plaka} · randevu doğrulandı, rampa ${r.kod}`);
+      this.durum = 'sıra bekliyor'; yield* M.kosul(() => !meydan); meydan = this; giris.hedef = 1; yield* M.bekle(1.3); this.durum = `${r.kod} rampasına yanaşıyor`;
+      yield* M.ilerle(ust.z - dur, 5.5, .8, (s, v, dt, f) => { this.yerlestir({ x: SERIT, z: dur + s, h: -Math.PI / 2, d: -Math.PI / 2 }, v, dt, f); if (s > 27 && kapida === this) { giris.hedef = 0; kapida = null; } });
+      yield* M.bekle(.9); yield* this.izGit(P, 0, 1.9); meydan = null; yield* M.bekle(.8);
+    }
+    r.isik.color.set(0xdc2626); r.isik.emissive.set(0xdc2626); this.model.kapak.visible = this.model.tavan.visible = false; r.hedefAcik = 1; yield; yield* M.kosul(() => r.acik > .97);
+    this.durum = 'boşaltılıyor'; this.bosaltilabilir = true; yield* M.kosul(() => !this.paletler.length && !this.forklift); this.bosaltilabilir = false;
+    r.hedefAcik = 0; yield* M.kosul(() => r.acik < .03); this.model.kapak.visible = this.model.tavan.visible = true; r.isik.color.set(0x22c55e); r.isik.emissive.set(0x22c55e); this.durum = 'çıkış bekliyor'; yield* M.bekle(1.5);
+    yield* M.kosul(() => !meydan); meydan = this; this.durum = 'sahadan ayrılıyor'; const cik = CIKIS - r.z + 12;
+    yield* this.izGit(0, (r.iz.length - 1) * M.IZ_ADIM, 7, s => { if (s > cik - 14) cikis.hedef = 1; if (s > cik + 34) cikis.hedef = 0; if (s > 62 && meydan === this) { meydan = null; r.tir = null; } });
+    cikis.hedef = 0; this.model.grup.traverse(o => o.isInstancedMesh && o.dispose()); sahne.remove(this.model.grup); this.bitti = true;
   }
 }
-// Forklift: yanaşmış tırın arkasından binaya palet taşır
-let forkHedef = 0;
-function forkGuncelle(dt){
-  const bos = tirlar.find(k => k.asama===4);
-  if (!bos) { ilerle(fork, 0, onYuz+4, dt*.4); return; }
-  const noktalar = [[bos.r.x, onYuz+3.2],[bos.r.x, onYuz-2]];
-  const [hx,hz] = noktalar[forkHedef];
-  fork.rotation.y = forkHedef ? 0 : Math.PI;
-  if (ilerle(fork, hx, hz, dt*.45)) { forkHedef = 1-forkHedef; yuk.visible = forkHedef===1; }
+function tirEkle(hazirda) { for (let i = 0; i < sira.length; i++) { const k = sira[(no + i) % sira.length], r = rampalar.find(x => x.kod === k.rampa) || rampalar.find(x => !x.tir); if (!r || r.tir || tirlar.some(t => t.plaka === k.plaka)) continue; no += i; tirlar.push(new Tir(k, r, hazirda)); no++; return true; } return false; }
+
+// ---------------------------------------------------------------- Forklift: dorseden alır, 180° döner, konveyöre bırakır
+class Forklift {
+  constructor(n) { this.model = M.forkliftYap({ no: String(n), renk: n === 1 ? 0xf2a20c : 0xd9480f }); sahne.add(this.model.grup); this.r = rampalar[Math.min(rampalar.length - 1, n === 1 ? 0 : rampalar.length - 1)]; Object.assign(this, { x: X - r2, z: this.r.z, h: Math.PI, v: 0, k: 0 }); this.dur = () => yurur.some(y => { const dx = y.x - this.x, dz = y.z - this.z, y1 = this.v < 0 ? -1 : 1, on = (dx * Math.cos(this.h) - dz * Math.sin(this.h)) * y1; return Math.hypot(dx, dz) < 3.2 && on > 0; }); this.is = this.calis(); this.is.next(); }
+  *yol(l, a, o) { yield* M.sur(this, M.yolHazirla(l, a), o); }
+  *catal(y) { const d = this.model.durum; let v = 0; while (Math.abs(d.catal - y) > .002) { const dt = yield, u = Math.abs(y - d.catal); v = Math.min(.5, v + dt * .7, Math.sqrt(u) + .03); this.model.catalAyarla(d.catal + Math.sign(y - d.catal) * Math.min(u, v * dt)); } }
+  donus() { const z = this.r.z; return M.yayYolu({ x: X, z: z - r2, h: -Math.PI / 2 }, r2, -Math.PI / 2); }   // +z yönünden -x yönüne
+  konveyorYolu() { const kz = this.r.kz; return M.yuvarlakYol([[X, this.r.z - r2], [X, kz], [KX - M.FORK_YUK, kz]], 1.5); }
+  *rampaDegis(r) { // iç koridordan yeni rampaya
+    const bas = this.r.z - r2; this.v = 0; yield* this.yol(M.tersYol(this.donus()), { yon: -1, enHiz: 1.4 }); const son = r.z - r2; this.r = r;
+    if (son > bas) yield* this.yol(M.duzYol({ x: X, z: bas, h: -Math.PI / 2 }, son - bas), { enHiz: 2.6 }); else if (son < bas) yield* this.yol(M.tersYol(M.duzYol({ x: X, z: son, h: -Math.PI / 2 }, bas - son)), { yon: -1, enHiz: 2.2 });
+    yield* this.yol(this.donus(), { enHiz: 1.5 }); }
+  *calis() { yield; for (;;) {
+    const t = tirlar.find(t => t.bosaltilabilir && !t.forklift && t.paletler.length && uygun(this, t.r)); if (!t) { yield* M.bekle(.5); continue; }
+    t.forklift = this; if (t.r !== this.r) yield* this.rampaDegis(t.r);
+    while (t.paletler.length) { const p = t.paletler.shift(); yield* this.catal(.078);
+      const giden = M.duzYol({ x: this.x, z: this.z, h: Math.PI }, this.x - p.x - M.FORK_YUK), dz = p.z - this.z, n = giden.length - 1, u = 3.2 / (n * M.IZ_ADIM);
+      giden.forEach((q, i) => { const a = Math.min(1, i / n / u), e = a * a * (3 - 2 * a); q.z += dz * e; q.h = Math.PI + Math.atan2(dz * 6 * a * (1 - a), 3.2); });
+      yield* this.yol(giden, { enHiz: 1.7 }); yield* M.bekle(.3); this.model.yukYeri.add(p.g); p.g.position.set(0, 0, 0); p.g.rotation.set(0, 0, 0); yield* this.catal(.2);
+      yield* this.yol(M.tersYol(giden), { yon: -1, enHiz: 1.4 }); yield* this.yol(M.tersYol(this.donus()), { yon: -1, enHiz: 1.3 }); yield* this.catal(KY + .2);
+      yield* M.kosul(() => !this.r.kayan.some(k => k.position.x < KX + 1.4)); yield* this.yol(this.konveyorYolu(), { enHiz: 1.4 }); yield* this.catal(KY + .078); sahne.attach(p.g); this.r.kayan.push(p.g); yield* M.bekle(.4); const geri = this.konveyorYolu(); p.g.userData.bekle = 2.4;
+      yield* this.yol(M.tersYol(geri), { yon: -1, enHiz: 1.6 }); yield* this.catal(.12); yield* this.yol(this.donus(), { enHiz: 1.6 }); }
+    t.forklift = null; } }
+  guncelle(dt) { this.is.next(dt); this.model.grup.position.set(this.x, 0, this.z); this.model.grup.rotation.y = this.h; this.model.canlandir(dt, this.v, this.k); }
 }
+// İki forklift aynı koridoru paylaşır; birbirinin üstünden geçmesin diye sahayı ortadan bölüşürler
+const uygun = (f, r) => forkliftler.length < 2 || (rampalar.indexOf(r) < rampalar.length / 2) === (f === forkliftler[0]);
 
-const gorunumler = {genel:[0,45,95, 0,4,0], rampa:[0,14,onYuz+30, 0,3,onYuz], kapi:[kapiX+20,10,62, kapiX,2,40], kus:[0,120,20, 0,0,0]};
-function bak(ad){ const g=gorunumler[ad]; kamera.position.set(g[0],g[1],g[2]); kontrol.target.set(g[3],g[4],g[5]); kontrol.update();
-  document.querySelectorAll('#ust button').forEach(b => b.classList.toggle('secili', b.dataset.k===ad)); }
-document.querySelectorAll('#ust button').forEach(b => b.onclick = () => bak(b.dataset.k));
-bak('genel');
+// ---------------------------------------------------------------- Personel: iç mekânda kontrol, dışarıda takoz ve güvenlik
+class Yurur { constructor(ayar, noktalar, y, bekleme) { this.insan = M.insanYap(ayar); this.y = y; sahne.add(this.insan); [this.x, this.z] = noktalar[0]; Object.assign(this, { h: 0, v: 0 }); this.is = this.calis(noktalar, bekleme); this.is.next(); }
+  *calis(n, b) { yield; for (let i = 1; ; i++) { const [hx, hz] = n[i % n.length]; for (;;) { const dt = yield, dx = hx - this.x, dz = hz - this.z, u = Math.hypot(dx, dz); if (u < .05) break; let f = Math.atan2(-dz, dx) - this.h; f = Math.atan2(Math.sin(f), Math.cos(f)); this.h += Math.sign(f) * Math.min(Math.abs(f), dt * 3.4); this.v = Math.min(1.25 * Math.max(.1, Math.cos(Math.min(1.5, Math.abs(f)))), Math.sqrt(2.6 * u), this.v + dt * 2); const a = Math.min(u, this.v * dt); this.x += dx / u * a; this.z += dz / u * a; } this.v = 0; yield* M.bekle(b); } }
+  guncelle(dt) { this.is.next(dt); this.insan.position.set(this.x, this.y, this.z); this.insan.rotation.y = this.h; M.insanCanlandir(this.insan, dt, this.v); } }
+const yurur = [new Yurur({ baret: 0x2563eb }, [[8.6, 1.2], [8.6, z1 - 1.2]], 0, 4)];
+const disarida = [new Yurur({ baret: 0xffffff }, [[SERIT + 5.6, GIRIS + 2.4], [SERIT + 5.6, GIRIS - 3.2]], SAHA, 5), new Yurur({ baret: 0xf6c915 }, [[-3, z1 + 3], [-8, z1 + 3], [-8, z1 + 6]], SAHA, 6)];
+const forkliftler = []; forkliftler.push(new Forklift(1)); if (rampalar.length >= 4) forkliftler.push(new Forklift(2));
+tirEkle(true); if (sira.length > 1) tirEkle(true);
 
-// Sağdaki panelden plaka okununca o tır vurgulanır
-window.plakaOkundu = p => { const k = tirlar.find(x => x.t.userData.plaka.replace(/\W/g,'')===p.replace(/\W/g,'')); if(k) { bak('rampa'); k.t.children[0].material.emissive?.set(0x22c55e); } };
+// ---------------------------------------------------------------- Görünümler
+const m = bz / 2, gorunumler = { genel: [-46, 25, m + 44, -11, 0, m - 1], rampa: [-19, 6.5, m + 17, -1, 1, m - 2], kapi: [SERIT + 13, 5, GIRIS + 13, SERIT, 1, GIRIS - 5], ic: [13.5, 7.5, m + 13, 0, .5, m - 3], kus: [-14, 74, m + .1, -14, 0, m] };
+let ucus = null; function bak(ad, hemen) { const akt = tirlar.find(t => t.forklift)?.r ?? rampalar[0], g = ad === 'ic' ? [13.6, 5.2, akt.z + 6.5, 0, .4, akt.z - .6] : gorunumler[ad]; ucus = { p: new THREE.Vector3(...g.slice(0, 3)), h: new THREE.Vector3(...g.slice(3)) }; if (hemen) { kamera.position.copy(ucus.p); kontrol.target.copy(ucus.h); ucus = null; } document.querySelectorAll('#ust button').forEach(b => b.classList.toggle('secili', b.dataset.k === ad)); }
+document.querySelectorAll('#ust button').forEach(b => b.onclick = () => bak(b.dataset.k)); cizer.domElement.addEventListener('pointerdown', () => ucus = null); cizer.domElement.addEventListener('wheel', () => ucus = null); bak('genel', true);
+let zaman; function bildir(metin) { $('okuma').textContent = metin; $('okuma').classList.add('gorun'); clearTimeout(zaman); zaman = setTimeout(() => $('okuma').classList.remove('gorun'), 3500); }
+// Sağdaki panelden plaka okutulunca tır yeşil çerçeveyle gösterilir
+let vurgu = null; window.plakaOkundu = p => { const t = tirlar.find(t => t.plaka.replace(/\W/g, '') === p.replace(/\W/g, '')); bildir(`${p} · plaka okundu`); if (!t) return; if (vurgu) sahne.remove(vurgu.c); vurgu = { c: new THREE.BoxHelper(t.model.grup, 0x22c55e), sure: 7 }; sahne.add(vurgu.c); const o = t.model.dorse.position; ucus = { p: new THREE.Vector3(o.x - 12, 8, o.z + 17), h: new THREE.Vector3(o.x + 4, 0, o.z) }; };
 
+let sonraki = 4, yazSure = 0;
+function adimAt(dt) {
+  sonraki -= dt; if (sonraki <= 0) { sonraki = 6; if (!kapida) tirEkle(false); }
+  for (const t of tirlar) t.is.next(dt); for (let i = tirlar.length - 1; i >= 0; i--) if (tirlar[i].bitti) tirlar.splice(i, 1);
+  for (const f of forkliftler) f.guncelle(dt); for (const y of [...yurur, ...disarida]) y.guncelle(dt);
+  for (const k of [giris, cikis]) { k.aci += (k.hedef - k.aci) * Math.min(1, dt * 2.4); k.kol.rotation.z = -k.aci * 1.4; }
+  for (const r of rampalar) { r.acik += Math.sign(r.hedefAcik - r.acik) * Math.min(Math.abs(r.hedefAcik - r.acik), dt * .45); r.kanat.position.y = KB / 2 + r.acik * (KB - .12); r.kanat.scale.y = Math.max(.06, 1 - r.acik * .93); r.kanat.position.y = KB - KB * r.kanat.scale.y / 2;
+    for (const g of [...r.kayan]) if ((g.userData.bekle = (g.userData.bekle ?? 9) - dt) < 0) { g.position.x += dt * .55; if (g.position.x > DER + .8) { M.yukAt(g); r.kayan.splice(r.kayan.indexOf(g), 1); } } }
+  if (rampalar.some(r => r.kayan.length)) for (const q of rulolar) q.rotation.y += dt * 9;
+}
+function yaz() { const s = $('durum'); s.textContent = ''; const ekle = (a, b) => { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('span'); x.textContent = a; y.textContent = b; d.append(x, y); s.append(d); }; if (!tirlar.length) ekle('Saha boş', ''); for (const t of tirlar) ekle(t.plaka, t.durum === 'boşaltılıyor' ? `${t.r.kod} · ${t.paletler.length} palet kaldı` : t.durum); }
+function boyutla() { const w = innerWidth, h = innerHeight; if (!w || !h) return; cizer.setSize(w, h); cizim.boyut(w, h); kamera.aspect = w / h; kamera.updateProjectionMatrix(); } boyutla(); addEventListener('resize', boyutla);
+window.benzetim = { tirlar, forkliftler, rampalar, bak, cizim, hizlandir(sn) { for (let t = 0; t < sn; t += 1 / 30) adimAt(1 / 30); } };
 const saat = new THREE.Clock();
-function dongu(){
-  const dt = Math.min(saat.getDelta(), .05);
-  bekleme -= dt; if (bekleme<=0) { yeniTir(); bekleme = 7; }
-  tirlar.forEach(k => guncelleTir(k, dt));
-  for (let i=tirlar.length-1;i>=0;i--) if (tirlar[i].bitti) tirlar.splice(i,1);
-  forkGuncelle(dt);
-  const rampada = tirlar.filter(k=>k.asama===4).map(k=>`${k.r.kod}: ${k.t.userData.plaka}`);
-  document.getElementById('durum').innerHTML = `Sahada ${tirlar.length} tır<br>${rampada.length ? 'Boşaltılıyor: '+rampada.join(', ') : 'Rampalar boş'}<br><span style="color:#b45309">Benzetim · ${new Date().toLocaleTimeString('tr-TR')}</span>`;
-  cizer.render(sahne, kamera); requestAnimationFrame(dongu);
-}
-addEventListener('resize', () => { kamera.aspect = innerWidth/innerHeight; kamera.updateProjectionMatrix(); cizer.setSize(innerWidth, innerHeight); });
-window.hazir = true; dongu();
+cizer.setAnimationLoop(() => { const ham = saat.getDelta(), dt = Math.min(ham, .05); adimAt(dt); if ((yazSure -= dt) < 0) { yazSure = .5; yaz(); }
+  if (ucus) { const a = 1 - Math.pow(.03, dt); kamera.position.lerp(ucus.p, a); kontrol.target.lerp(ucus.h, a); if (kamera.position.distanceTo(ucus.p) < .05) ucus = null; }
+  if (vurgu) { vurgu.c.update(); vurgu.c.visible = vurgu.sure % .8 > .25; if ((vurgu.sure -= dt) < 0) { sahne.remove(vurgu.c); vurgu = null; } } kontrol.update(); cizim.ciz(ham); });
 </script>
 </body>
 </html>
