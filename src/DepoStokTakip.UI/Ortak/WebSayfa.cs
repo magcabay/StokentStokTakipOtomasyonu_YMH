@@ -40,6 +40,28 @@ public static class WebSayfa
             $"Content-Type: {tur}; charset=utf-8");
     }
 
+    /// <summary>Her tarayıcıya son bildirilen uyku düzeyi (0 tam, 1 yavaş, 2 durur).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebView2, object> _uyku = new();
+    private static System.Windows.Forms.Timer? _nobetci;
+
+    /// <summary>
+    /// Açılan sayfalar geri dönülünce hazır olsun diye bellekte kalır; ama görünmeyen 3D sahne çizilmez,
+    /// başka programa geçilince de yavaşlar. Böylece ekran kartı boşa çalışmaz.
+    /// </summary>
+    private static void UykuDuzenle()
+    {
+        var baskaProgramda = Form.ActiveForm is null;
+        foreach (var (web, _) in _acikSayfa.ToList())
+        {
+            if (web.IsDisposed || web.CoreWebView2 is null) continue;
+            var form = web.FindForm();
+            var duzey = form is null || !web.Visible || form.WindowState == FormWindowState.Minimized ? 2 : baskaProgramda ? 1 : 0;
+            if (_uyku.TryGetValue(web, out var son) && (int)son == duzey) continue;
+            _uyku.AddOrUpdate(web, duzey);
+            _ = web.CoreWebView2.ExecuteScriptAsync($"window.uyku && uyku({duzey})");
+        }
+    }
+
     private const string TemaIsareti = "/*TEMA*/";
     private static readonly string VeriKlasoru = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "depoStokTakip", "web");
     private static Task<CoreWebView2Environment>? _ortam;
@@ -91,9 +113,15 @@ public static class WebSayfa
         {
             web.CoreWebView2!.AddWebResourceRequestedFilter($"https://{Sunucu}/*", CoreWebView2WebResourceContext.All);
             web.CoreWebView2.WebResourceRequested += (_, e) => Cevapla(web, e);
+            web.CoreWebView2.NavigationCompleted += (_, _) => { _uyku.Remove(web); UykuDuzenle(); };
         }
         _acikSayfa.Remove(web);
         _acikSayfa.Add(web, html);
+        if (_nobetci is null)
+        {
+            _nobetci = new System.Windows.Forms.Timer { Interval = 400, Enabled = true };
+            _nobetci.Tick += (_, _) => UykuDuzenle();
+        }
         // Sayfa sanal bir adresten açılır: harita sunucusu (OpenStreetMap) kaynak adresi olmayan istekleri reddeder
         web.CoreWebView2!.Navigate($"https://{Sunucu}/{kaynak}?t={Environment.TickCount64}");
     }

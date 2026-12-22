@@ -116,3 +116,4 @@ Güncel depo yönetim sistemlerinin özellik listeleriyle yeniden karşılaştı
 - [x] Örnek veri tarih aracı: `dotnet run --project tools/DepoStokTakip.DbKurulum -- --tarihleri-guncelle`
 - [x] Kontrol (veritabanı kopyasında): yönetici, müdür, operatör ve 5 birim şefi ekranları hatasız; satın alma → karantina döngüsü, 12 rapor ve yedek alma denendi; 107 test geçiyor
 - Denenmedi: Gemini gerçek anahtarla, yazıcıdan çıktı, gerçek kamera
+- [x] Kasma düzeltildi: görünmeyen 3D sayfa artık çizilmiyor (önceden arkada çalışmaya devam ediyordu), 30 kare sınırı, tümleşik ekran kartında temas gölgesi kapalı; ekran kartı yükü 3D açıkken ~%30, diğer ekranlarda ~%0

@@ -173,10 +173,9 @@ function adimAt(dt) {
 function yaz() { const s = $('durum'); s.textContent = ''; const ekle = (a, b) => { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('span'); x.textContent = a; y.textContent = b; d.append(x, y); s.append(d); }; if (!tirlar.length) ekle('Saha boş', ''); for (const t of tirlar) ekle(t.plaka, t.durum === 'boşaltılıyor' ? `${t.r.kod} · ${t.paletler.length} palet kaldı` : t.durum); }
 function boyutla() { const w = innerWidth, h = innerHeight; if (!w || !h) return; cizer.setSize(w, h); cizim.boyut(w, h); kamera.aspect = w / h; kamera.updateProjectionMatrix(); } boyutla(); addEventListener('resize', boyutla);
 window.benzetim = { tirlar, forkliftler, rampalar, bak, cizim, hizlandir(sn) { for (let t = 0; t < sn; t += 1 / 30) adimAt(1 / 30); } };
-const saat = new THREE.Clock();
-cizer.setAnimationLoop(() => { const ham = saat.getDelta(), dt = Math.min(ham, .05); adimAt(dt); if ((yazSure -= dt) < 0) { yazSure = .5; yaz(); }
+M.donguKur(cizer, cizim, ham => { const dt = Math.min(ham, .05); adimAt(dt); if ((yazSure -= dt) < 0) { yazSure = .5; yaz(); }
   if (ucus) { const a = 1 - Math.pow(.03, dt); kamera.position.lerp(ucus.p, a); kontrol.target.lerp(ucus.h, a); if (kamera.position.distanceTo(ucus.p) < .05) ucus = null; }
-  if (vurgu) { vurgu.c.update(); vurgu.c.visible = vurgu.sure % .8 > .25; if ((vurgu.sure -= dt) < 0) { sahne.remove(vurgu.c); vurgu = null; } } kontrol.update(); cizim.ciz(ham); });
+  if (vurgu) { vurgu.c.update(); vurgu.c.visible = vurgu.sure % .8 > .25; if ((vurgu.sure -= dt) < 0) { sahne.remove(vurgu.c); vurgu = null; } } kontrol.update(); });
 </script>
 </body>
 </html>

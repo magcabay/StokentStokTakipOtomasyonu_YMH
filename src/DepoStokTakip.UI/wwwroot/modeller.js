@@ -12,7 +12,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 // ------------------------------------------------------------------ Sahne
 export function cizerKur(kap) {
   const c = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  c.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  c.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   c.shadowMap.enabled = true; c.shadowMap.type = THREE.PCFSoftShadowMap;
   c.toneMapping = THREE.ACESFilmicToneMapping; c.toneMappingExposure = 1.05;
   kap.prepend(c.domElement);
@@ -25,7 +25,7 @@ export function isikKur(sahne, cizer, merkez, yaricap) {
   sahne.add(new THREE.HemisphereLight(0xffffff, 0xa7adb5, 1.25));
   const g = new THREE.DirectionalLight(0xfff4e2, 1.7);
   g.position.set(merkez.x + yaricap * .55, 42, merkez.z + yaricap * .75); g.target.position.copy(merkez);
-  g.castShadow = true; g.shadow.mapSize.set(4096, 4096); g.shadow.bias = -.0004; g.shadow.normalBias = .03; g.shadow.radius = 5; g.shadow.intensity = .72;
+  g.castShadow = true; g.shadow.mapSize.set(2048, 2048); g.shadow.bias = -.0004; g.shadow.normalBias = .03; g.shadow.radius = 5; g.shadow.intensity = .72;
   Object.assign(g.shadow.camera, { left: -yaricap, right: yaricap, top: yaricap, bottom: -yaricap, near: 1, far: 160 });
   sahne.add(g, g.target);
   return g;
@@ -340,21 +340,37 @@ export function* ilerle(boy, enHiz, ivme, is_) {
  * böylece ekran kartı zayıf bilgisayarda hareket akıcı kalır.
  */
 export function kaliteliCizim(cizer, sahne, kamera) {
-  const hedef = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+  const hedef = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 });
   const b = new EffectComposer(cizer, hedef), ao = new GTAOPass(sahne, kamera, 4, 4);
-  ao.updateGtaoMaterial({ radius: .5, distanceExponent: 1.4, thickness: 1, scale: 1.05, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
-  ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 8, radiusExponent: 1.5, rings: 2, samples: 12 });
+  ao.updateGtaoMaterial({ radius: .5, distanceExponent: 1.4, thickness: 1, scale: 1.05, samples: 8, distanceFallOff: 1, screenSpaceRadius: false });
+  ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 8, radiusExponent: 1.5, rings: 2, samples: 8 });
   // Saydam ve ışıklı yüzeyler temas gölgesine katılmaz
   const gizle = ao.overrideVisibility.bind(ao);
   ao.overrideVisibility = () => { gizle(); sahne.traverse(o => { if (o.isSprite || (o.isMesh && o.material.transparent)) { if (!ao._visibilityCache.has(o)) ao._visibilityCache.set(o, o.visible); o.visible = false; } }); };
   b.addPass(new RenderPass(sahne, kamera)); b.addPass(ao); b.addPass(new OutputPass());
-  let acik = true, sure = 0, kare = 0, isinma = 2;
-  return { get acik() { return acik; },
+  cizer.shadowMap.autoUpdate = false;
+  // Tümleşik ekran kartında (dizüstüler) temas gölgesi kapalı başlar: yükün yarısından çoğu ondan gelir
+  const gl = cizer.getContext(), bilgi = gl.getExtension("WEBGL_debug_renderer_info"), kart = String(gl.getParameter(bilgi ? bilgi.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  let duzey = /Radeon\(TM\) (RX )?(Vega \d+ )?Graphics|Intel|Iris|Basic Render|SwiftShader/i.test(kart) ? 1 : 0, sure = 0, vuru = 0, isinma = 2, golge = 0;   // düzey: 0 tam, 1 temas gölgesiz, 2 ayrıca düşük çözünürlük
+  return { get acik() { return duzey === 0; }, get duzey() { return duzey; }, set duzey(v) { duzey = v; },
     boyut(w, h) { b.setPixelRatio(cizer.getPixelRatio()); b.setSize(w, h); },
-    ciz(dt) {
-      if (acik && (isinma -= dt) < 0 && !document.hidden && dt < .5) { sure += dt; kare++; if (sure > 3) { if (kare / sure < 28) acik = false; sure = kare = 0; } }
-      acik ? b.render() : cizer.render(sahne, kamera);
-    } };
+    /** Ekranın yenileme temposunu izler; bilgisayar yetişemiyorsa kaliteyi bir basamak düşürür. */
+    olc(dt) { if (duzey > 1 || dt > .5 || (isinma -= dt) > 0) return; sure += dt; vuru++; if (sure < 2.5) return; if (vuru / sure < 40) { duzey++; isinma = 1.5; if (duzey === 2) cizer.setPixelRatio(.8); } sure = vuru = 0; },
+    ciz() { cizer.shadowMap.needsUpdate = golge++ % 2 === 0; duzey ? cizer.render(sahne, kamera) : b.render(); } };
+}
+
+/** Çizim döngüsü: normalde 30, fareyle gezerken 60 kare; pencere arkadayken 8, simge durumunda hiç çizmez (ekran kartını yormasın). */
+export function donguKur(cizer, cizim, kareCiz) {
+  let sonKare = 0, sonVuru = 0, etkin = 0, uyku = 0; const kipirda = () => { uyku = 0; etkin = performance.now() + 1200; }; let basili = false;
+  window.uyku = v => { uyku = v; };
+  const el = cizer.domElement; el.addEventListener('pointerdown', () => { basili = true; kipirda(); }); addEventListener('pointerup', () => basili = false); el.addEventListener('wheel', kipirda, { passive: true }); addEventListener('keydown', kipirda);
+  cizer.setAnimationLoop(t => {
+    if (!uyku && sonVuru) cizim.olc((t - sonVuru) / 1000); sonVuru = t;
+    if (uyku === 2) return;
+    const hedef = uyku ? 8 : basili || performance.now() < etkin ? 60 : 30;
+    if (t - sonKare < 1000 / hedef - 5) return;
+    const dt = sonKare ? (t - sonKare) / 1000 : .016; sonKare = t; kareCiz(dt); cizim.ciz();
+  });
 }
 
 /** Tesis çevresi: çim, bordür, tel çit, ağaçlar, komşu binalar, aydınlatma direkleri ve uzaklık sisi. */

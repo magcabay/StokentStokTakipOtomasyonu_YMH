@@ -354,9 +354,8 @@ const istek=/*ARA*/""; if(istek){ $('ara').value=istek; listele(); const ilk=doc
 function adimAt(dt){ for(const f of forkliftler) f.guncelle(dt); toplayici.guncelle(dt); tasiyan.guncelle(dt); for(const k of kapilar){ k.kanat.position.y=KAPI_BOY/2+k.acik*(KAPI_BOY-.12); k.kanat.visible=k.acik<.98; } }
 let gecen=0;
 const benzetim=window.benzetim={ forkliftler, toplayici, tasiyan, kilit, kayit, hizlandir(sn){ for(let t=0;t<sn;t+=1/30) adimAt(1/30); }, bak(x,y,z,hx,hy,hz){ kamera.position.set(x,y,z); kontrol.target.set(hx,hy,hz); }, modSec, kare:0, cizim };
-const saat=new THREE.Clock();
-cizici.setAnimationLoop(()=>{
-  const ham=saat.getDelta(), dt=Math.min(ham,.05); gecen+=dt; benzetim.kare++;
+M.donguKur(cizici,cizim,ham=>{
+  const dt=Math.min(ham,.05); gecen+=dt; benzetim.kare++;
   adimAt(dt);
   if(mod==='gez'){ const t=(a,b)=>tuslar[a]||tuslar[b]?1:0, i=t('KeyW','ArrowUp')-t('KeyS','ArrowDown'), y=t('KeyD','ArrowRight')-t('KeyA','ArrowLeft'), hiz=3.6*dt;
     kamera.position.x+=(-Math.sin(yon)*i+Math.cos(yon)*y)*hiz; kamera.position.z+=(-Math.cos(yon)*i-Math.sin(yon)*y)*hiz; kamera.position.clamp(icMin,icMax); kamera.position.y=1.68+(i||y?Math.sin(gecen*9)*.018:0); kamera.rotation.set(egim,yon,0,'YXZ'); }
@@ -365,7 +364,6 @@ cizici.setAnimationLoop(()=>{
   const f=forkliftler[0], p=toplayici; $('gorev').textContent=mod==='takip'||!f?(p.gorevli?(p.okutma!==null?`Personel ${p.gorevli.veri.kod} gözünde barkod okutuyor`:`Personel ${p.gorevli.veri.kod} gözüne yürüyor`):''):`Forklift ${f.no}: ${f.durumu}`;
   cerceve.visible=!!secili&&gecen%1>.3;
   for(let i=yananlar.length-1;i>=0;i--){ const y=yananlar[i]; y.sure-=dt; y.c.visible=y.sure*4%2>.7; if(y.sure<=0){ sahne.remove(y.c); y.c.geometry.dispose(); yananlar.splice(i,1); } }
-  cizim.ciz(ham);
 });
 </script>
 </body>
