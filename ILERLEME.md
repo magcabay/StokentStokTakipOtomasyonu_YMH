@@ -56,7 +56,7 @@ Kural: Faz 1 %100 → rapor → Faz 2. Her parça bitince yerel commit; push ona
 - Rol taraması: sorumlu ve operatör bitti; izm.mudur terminal ekranında kesildi. Çökme / şüpheli mesaj yok, çıkan kutular doğrulama uyarıları.
 - Kalan: izm.mudur (terminal sonrası), izm.kabul/depolama/toplama/sevkiyat/kalite şefleri, izm.toplama1
 - Sonra: depo içi transferde hedef gözü listeden seçme, gerçek webcam/IP kamera denemesi, Faz 3
-- Proje sonunda kullanıcıya her şeyi kontrol ettir. DevExpress denemesi 10 Aralık'ta bitiyor.
+- Proje sonunda kullanıcıya her şeyi kontrol ettir. DevExpress denemesi 20 Ocak 2027'de bitiyor (açılıştaki deneme penceresi normal).
 
 ## Kararlar (4 Ara, sıradaki oturum)
 1. Sol menü sadeleşecek: Pano, Stok, Mal kabul, Sipariş ve sevkiyat, İzleme, Raporlar, Yönetim; alt ekranlar sekme, asistan ve el terminali üst çubukta düğme
