@@ -50,8 +50,8 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 Bir kez kurulum (PowerShell):
 ```powershell
 winget install Git.Git Microsoft.DotNet.SDK.8 PostgreSQL.PostgreSQL.17
-git clone https://github.com/magcabay/stokent-stok-takip-otomasyonu_ymh.git
-cd stokent-stok-takip-otomasyonu_ymh; git checkout faz1/temel-altyapi
+git clone https://github.com/magcabay/StokentStokTakipOtomasyonu_YMH.git
+cd StokentStokTakipOtomasyonu_YMH; git checkout faz1/temel-altyapi
 # PostgreSQL kurulumunda belirlenen postgres şifresiyle (şifreyi sohbete yazma):
 setx DEPOSTOKTAKIP_DB "Host=localhost;Port=5432;Database=depostoktakip;Username=postgres;Password=<şifre>"
 ```

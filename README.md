@@ -52,8 +52,8 @@ Gerekenler: Git, .NET 8 SDK, PostgreSQL 17. DevExpress paketleri nuget.org'dan g
 (deneme sürümü; derlemede DX1000 uyarısı normaldir).
 
 ```powershell
-git clone https://github.com/magcabay/stokent-stok-takip-otomasyonu_ymh.git
-cd stokent-stok-takip-otomasyonu_ymh
+git clone https://github.com/magcabay/StokentStokTakipOtomasyonu_YMH.git
+cd StokentStokTakipOtomasyonu_YMH
 setx DEPOSTOKTAKIP_DB "Host=localhost;Port=5432;Database=depostoktakip;Username=postgres;Password=<şifre>"
 ```
 Yeni bir terminal açıp:
