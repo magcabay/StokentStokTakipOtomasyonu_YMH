@@ -164,12 +164,7 @@ public class LotIzlemeSayfasi : Sayfa
     {
         public HareketTuru Tur { get; } = a.Tur;
         public string Tarih { get; } = Yerel(a.Tarih).ToString("dd.MM.yyyy HH:mm");
-        public string Islem { get; } = a.Tur switch
-        {
-            HareketTuru.Giris => "Mal kabul", HareketTuru.Cikis => "Sevk", HareketTuru.Transfer => "Göz değişimi", HareketTuru.Iade => "Müşteri iadesi",
-            HareketTuru.Fire => "Fire", HareketTuru.SayimDuzeltme => "Sayım farkı", HareketTuru.TedarikciIade => "Tedarikçiye iade",
-            HareketTuru.DepoSevk => "Depoya sevk", HareketTuru.DepoKabul => "Depodan kabul", _ => a.Tur.ToString()
-        };
+        public string Islem { get; } = HareketTurAdi.Bul(a.Tur);
         public string Yer { get; } = a.Yer;
         public decimal Kg { get; } = a.Kg;
         public string Taraf { get; } = a.Taraf;

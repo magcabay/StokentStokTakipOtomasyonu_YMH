@@ -1,5 +1,6 @@
 using DepoStokTakip.Business.Ortak;
 using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
 using DevExpress.XtraPrinting;
 using DevExpress.XtraPrinting.BarCode;
 
@@ -14,7 +15,9 @@ public static class Baski
 
     private static PrintableComponentLink Hazirla(PrintingSystem ps, GridControl izgara, string baslik, string altBaslik, bool imza)
     {
-        var link = new PrintableComponentLink(ps) { Component = izgara, Landscape = !imza };
+        var link = new PrintableComponentLink(ps) { Component = izgara, Landscape = !imza, PaperKind = DevExpress.Drawing.Printing.DXPaperKind.A4 };
+        link.Margins.Left = link.Margins.Right = 50;
+        link.Margins.Top = link.Margins.Bottom = 50;
         link.CreateReportHeaderArea += (_, e) =>
         {
             var g = e.Graph;
@@ -45,6 +48,43 @@ public static class Baski
         return link;
     }
 
+    /// <summary>
+    /// Baskı düzeni ekrandan bağımsızdır: sütunlar içeriğe göre genişler ve kâğıda sığdırılır, satırlar sıklaşır.
+    /// Ekrandaki tablo belge hazırlanınca eski hâline döner.
+    /// </summary>
+    private static void BelgeOlustur(PrintableComponentLink link, GridControl izgara)
+    {
+        if (izgara.MainView is not GridView v) { link.CreateDocument(); return; }
+        var satirBoyu = v.RowHeight;
+        var otomatik = v.OptionsView.ColumnAutoWidth;
+        var sutunlar = v.VisibleColumns.Select(s => (Sutun: s, s.Width, s.MinWidth, s.MaxWidth, Sabit: s.OptionsColumn.FixedWidth)).ToList();
+        v.BeginUpdate();
+        try
+        {
+            v.OptionsPrint.AutoWidth = true;
+            v.OptionsPrint.UsePrintStyles = true;
+            v.AppearancePrint.Row.Font = new Font("Segoe UI", 8f);
+            v.AppearancePrint.HeaderPanel.Font = new Font("Segoe UI", 8f, FontStyle.Bold);
+            v.RowHeight = Gorunum.O(24);
+            v.OptionsView.ColumnAutoWidth = false;
+            foreach (var s in sutunlar) { s.Sutun.OptionsColumn.FixedWidth = false; s.Sutun.MaxWidth = 0; }
+        }
+        finally { v.EndUpdate(); }
+        try
+        {
+            v.BestFitColumns();
+            link.CreateDocument();
+        }
+        finally
+        {
+            v.BeginUpdate();
+            v.RowHeight = satirBoyu;
+            foreach (var s in sutunlar) { s.Sutun.MinWidth = s.MinWidth; s.Sutun.MaxWidth = s.MaxWidth; s.Sutun.Width = s.Width; s.Sutun.OptionsColumn.FixedWidth = s.Sabit; }
+            v.OptionsView.ColumnAutoWidth = otomatik;
+            v.EndUpdate();
+        }
+    }
+
     private static void Yaz(BrickGraphics g, string metin, float punto, bool kalin, Color renk,
         float x, float y, float en, float boy, bool saga = false)
     {
@@ -62,7 +102,9 @@ public static class Baski
         {
             using var ps = new PrintingSystem();
             using var link = Hazirla(ps, izgara, baslik, altBaslik, imza);
-            link.CreateDocument();
+            BelgeOlustur(link, izgara);
+            ps.Document.Name = baslik;
+            ps.PreviewFormEx.Text = "Önizleme · " + baslik;
             link.ShowPreviewDialog();
         });
 
@@ -70,7 +112,7 @@ public static class Baski
     {
         using var ps = new PrintingSystem();
         using var link = Hazirla(ps, izgara, baslik, altBaslik, imza);
-        link.CreateDocument();
+        BelgeOlustur(link, izgara);
         ps.ExportToPdf(dosya);
     }
 
@@ -94,7 +136,7 @@ public static class Baski
                 e.Graph.DrawBrick(new BarCodeBrick
                 {
                     // Palet kimliği GS1-128 ile basılır: okuyucu "(00)" alanından bunun SSCC olduğunu anlar
-                    Generator = et.Gs1 ? new EAN128Generator { CharacterSet = Code128Charset.CharsetC } : new Code128Generator { CharacterSet = Code128Charset.CharsetB },
+                    Generator = et.Gs1 ? new EAN128Generator { CharacterSet = Code128Charset.CharsetAuto } : new Code128Generator { CharacterSet = Code128Charset.CharsetB },
                     Text = et.Barkod, AutoModule = true, ShowText = true, Sides = BorderSide.None, BackColor = Color.White
                 }, new RectangleF(x + 12, y + 116, en - 24, 74));
             }
@@ -107,6 +149,7 @@ public static class Baski
         using var ps = new PrintingSystem();
         using var link = EtiketBelgesi(ps, etiketler);
         link.CreateDocument();
+        ps.PreviewFormEx.Text = "Önizleme · Etiketler";
         link.ShowPreviewDialog();
     });
 

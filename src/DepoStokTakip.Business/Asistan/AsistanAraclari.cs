@@ -307,7 +307,7 @@ public class SevkiyatAraci : AsistanAraci
             .OrderBy(x => x.TahminiVaris).ToListAsync(ct);
         if (acik.Count == 0) return "Açık sevkiyat yok.";
         return "Açık sevkiyatlar:\n" + string.Join("\n", acik.Select(x =>
-            $"• {x.SevkiyatNo} {x.Cari?.Unvan}: {x.Durum}, tahmini varış {x.TahminiVaris.ToLocalTime():dd.MM HH:mm}"));
+            $"• {x.SevkiyatNo} {x.Cari?.Unvan}: {Lojistik.SevkiyatDurumAdi.Bul(x.Durum)}, tahmini varış {x.TahminiVaris.ToLocalTime():dd.MM HH:mm}"));
     }
 }
 

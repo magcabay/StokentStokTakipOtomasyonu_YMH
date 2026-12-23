@@ -50,7 +50,7 @@ public class HareketRaporu : Rapor
         var t = Tablo(("Tarih", typeof(DateTime)), ("Hareket no", typeof(string)), ("İşlem", typeof(string)),
             ("Ürün", typeof(string)), ("Miktar", typeof(decimal)));
         foreach (var h in hareketler)
-            t.Rows.Add(h.Tarih.ToLocalTime(), h.HareketNo, h.Tur.ToString(), h.Urun?.Ad, h.Miktar);
+            t.Rows.Add(h.Tarih.ToLocalTime(), h.HareketNo, Stok.HareketTurAdi.Bul(h.Tur), h.Urun?.Ad, h.Miktar);
         return t;
     }
 }

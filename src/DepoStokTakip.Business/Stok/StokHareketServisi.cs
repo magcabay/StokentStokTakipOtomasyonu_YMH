@@ -76,7 +76,7 @@ public class StokHareketServisi(DepoDbContext db)
             db.IslemLoglari.Add(new IslemLogu
             {
                 KullaniciId = hareket.KullaniciId,
-                Islem = $"Stok hareketi: {hareket.Tur}",
+                Islem = $"Stok hareketi: {HareketTurAdi.Bul(hareket.Tur)}",
                 Detay = $"{hareket.HareketNo} · ürün {hareket.UrunId} · {hareket.Miktar}"
             });
             await db.SaveChangesAsync(ct);

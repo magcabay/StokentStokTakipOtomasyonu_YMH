@@ -7,6 +7,7 @@
     <!-- Mac'te de derlenebilsin (çalıştırma yalnızca Windows'ta) -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>logo.ico</ApplicationIcon>
     <AssemblyName>DepoStokTakip</AssemblyName>
     <RootNamespace>DepoStokTakip.UI</RootNamespace>
     <Product>depoStokTakip</Product>

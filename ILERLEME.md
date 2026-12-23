@@ -117,3 +117,9 @@ Güncel depo yönetim sistemlerinin özellik listeleriyle yeniden karşılaştı
 - [x] Kontrol (veritabanı kopyasında): yönetici, müdür, operatör ve 5 birim şefi ekranları hatasız; satın alma → karantina döngüsü, 12 rapor ve yedek alma denendi; 107 test geçiyor
 - Denenmedi: Gemini gerçek anahtarla, yazıcıdan çıktı, gerçek kamera
 - [x] Kasma düzeltildi: görünmeyen 3D sayfa artık çizilmiyor (önceden arkada çalışmaya devam ediyordu), 30 kare sınırı, tümleşik ekran kartında temas gölgesi kapalı; ekran kartı yükü 3D açıkken ~%30, diğer ekranlarda ~%0
+
+## 23 Aralık: logo ve çıktı kontrolü
+- [x] Exe, kısayol ve görev çubuğu simgesi: `src/DepoStokTakip.UI/logo.ico`
+- [x] 16 rapor (PDF + Excel), bütün fiş/liste/etiket önizlemeleri açık ve koyu temada üretildi; SSCC barkodu, kâğıda sığmayan sütunlar ve kesilen adlar düzeltildi (`Baski.BelgeOlustur`)
+- [x] Panodaki bütün düğmeler, sohbetten ekrana/3D'ye geçiş, daraltılmış menü ve 8 rol denendi
+- Not: DevExpress deneme sürümü her PDF'in altına kırmızı İngilizce uyarı basar; lisansla kalkar
