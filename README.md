@@ -25,8 +25,6 @@ WebView2 + three.js (3D depo, saha) · ML.NET (stok tahmini) · yerel asistan / 
 
 Proje raporu: [PDF](Rapor-Dosyasi/Stokent-Proje-Raporu.pdf) · [Word](Rapor-Dosyasi/Stokent-Proje-Raporu.docx)
 
-Ayrıntılı özellik planı: [OZELLIKLER.md](OZELLIKLER.md) · yapılanlar: [ILERLEME.md](ILERLEME.md)
-
 ## Nesne tabanlı programlama kavramları
 | Kavram | Örnek |
 |---|---|
