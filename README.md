@@ -23,6 +23,8 @@ WebView2 + three.js (3D depo, saha) · ML.NET (stok tahmini) · yerel asistan / 
 - **Güvenlik ve iz:** rol/yetki profilleri, işlem logu, alan bazında değişiklik geçmişi, eşzamanlı değişiklik koruması (PostgreSQL `xmin`)
 - **Raporlar:** en çok çıkanlar, operatör performansı, stok yaşlandırma, devir hızı, tedarikçi performansı, sipariş karşılama, sayım doğruluğu, dönem envanteri (₺ değeri yalnız raporlarda)
 
+Proje raporu: [PDF](Rapor-Dosyasi/Stokent-Proje-Raporu.pdf) · [Word](Rapor-Dosyasi/Stokent-Proje-Raporu.docx)
+
 Ayrıntılı özellik planı: [OZELLIKLER.md](OZELLIKLER.md) · yapılanlar: [ILERLEME.md](ILERLEME.md)
 
 ## Nesne tabanlı programlama kavramları
