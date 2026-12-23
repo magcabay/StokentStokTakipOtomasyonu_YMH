@@ -128,5 +128,5 @@ Güncel depo yönetim sistemlerinin özellik listeleriyle yeniden karşılaştı
 - [x] Uygulama adı **Stokent** (`Business/Ortak/Uygulama.cs`); Yumak İplik yalnız demo firma
 - [x] Kurulum sihirbazı `tools/Kurulum` → `cikti/Stokent-Kurulum.exe`; bu bilgisayarda sessiz ve sihirbazla kuruldu, açıldı, kaldırıldı
 - [x] Rapor PDF/baskılarında raporun açıklaması ve satır sayısı da yazıyor
-- [x] Proje raporu (Word + PDF) hazırlandı; öğrenci numarası içerdiği için Git'e eklenmedi
+- [x] Proje raporu (Word + PDF) `belgeler/` klasöründe
 - Denenmedi: başka bir bilgisayarda kurulum, yazıcı, gerçek barkod okuyucu ve kamera, Gemini anahtarı
