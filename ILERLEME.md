@@ -123,3 +123,10 @@ Güncel depo yönetim sistemlerinin özellik listeleriyle yeniden karşılaştı
 - [x] 16 rapor (PDF + Excel), bütün fiş/liste/etiket önizlemeleri açık ve koyu temada üretildi; SSCC barkodu, kâğıda sığmayan sütunlar ve kesilen adlar düzeltildi (`Baski.BelgeOlustur`)
 - [x] Panodaki bütün düğmeler, sohbetten ekrana/3D'ye geçiş, daraltılmış menü ve 8 rol denendi
 - Not: DevExpress deneme sürümü her PDF'in altına kırmızı İngilizce uyarı basar; lisansla kalkar
+
+## 23 Aralık: ad, kurulum dosyası, rapor
+- [x] Uygulama adı **Stokent** (`Business/Ortak/Uygulama.cs`); Yumak İplik yalnız demo firma
+- [x] Kurulum sihirbazı `tools/Kurulum` → `cikti/Stokent-Kurulum.exe`; bu bilgisayarda sessiz ve sihirbazla kuruldu, açıldı, kaldırıldı
+- [x] Rapor PDF/baskılarında raporun açıklaması ve satır sayısı da yazıyor
+- [x] Proje raporu (Word + PDF) hazırlandı; öğrenci numarası içerdiği için Git'e eklenmedi
+- Denenmedi: başka bir bilgisayarda kurulum, yazıcı, gerçek barkod okuyucu ve kamera, Gemini anahtarı

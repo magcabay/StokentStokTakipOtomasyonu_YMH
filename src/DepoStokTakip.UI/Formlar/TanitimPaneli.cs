@@ -37,8 +37,8 @@ public class TanitimPaneli : Panel
         Ikon(g, Gorunum.Ikonlar.Logo, sol, Gorunum.O(48), Gorunum.O(52));
         using var marka = new Font("Segoe UI Semibold", 22f);
         using var alt = new Font("Segoe UI", 10.5f);
-        Yaz(g, DepoStokTakip.Business.Ortak.Firma.KisaAd, marka, Color.White, sol - 4, Gorunum.O(116), Gorunum.O(52));
-        Yaz(g, DepoStokTakip.Business.Ortak.Firma.Ad + " · iplik depo otomasyonu", alt, Color.FromArgb(190, 205, 235), sol, Gorunum.O(168), Gorunum.O(28));
+        Yaz(g, DepoStokTakip.Business.Ortak.Uygulama.Ad, marka, Color.White, sol - 4, Gorunum.O(116), Gorunum.O(52));
+        Yaz(g, DepoStokTakip.Business.Ortak.Uygulama.Tanim, alt, Color.FromArgb(190, 205, 235), sol, Gorunum.O(168), Gorunum.O(28));
 
         var y = Gorunum.O(238);
         foreach (var (ikon, metin) in Maddeler)

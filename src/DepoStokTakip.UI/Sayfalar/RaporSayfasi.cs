@@ -35,9 +35,9 @@ public class RaporSayfasi : Sayfa
         _secim.SelectedIndexChanged += async (_, _) => await YenileAsync();
         var cubuk = Arayuz.Cubuk(52, _secim,
             Arayuz.Dugme("Excel'e aktar", 130, (_, _) => Kaydet("Excel dosyası|*.xlsx", d => _gorunum!.ExportToXlsx(d))),
-            Arayuz.Dugme("PDF'e aktar", 120, (_, _) => Kaydet("PDF dosyası|*.pdf", d => Baski.Pdf(_izgara, _secim.Text, "", d))),
+            Arayuz.Dugme("PDF'e aktar", 120, (_, _) => Kaydet("PDF dosyası|*.pdf", d => Baski.Pdf(_izgara, _secim.Text, _ozet.Text, d))),
             DonemKapatDugmesi(),
-            Arayuz.Birincil(Arayuz.Dugme("Önizle ve yazdır", 160, (_, _) => Baski.Onizle(this, _izgara, _secim.Text, ""))));
+            Arayuz.Birincil(Arayuz.Dugme("Önizle ve yazdır", 160, (_, _) => Baski.Onizle(this, _izgara, _secim.Text, _ozet.Text))));
 
         _gorunum = Arayuz.Izgara(_izgara, "Bu rapor için kayıt yok");
         _gorunum.OptionsView.ShowGroupPanel = false;

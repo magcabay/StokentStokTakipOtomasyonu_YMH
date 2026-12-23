@@ -109,7 +109,7 @@ public class TerminalPenceresi : XtraForm
             catch (Exception ex) { GirisEkrani(ex.GetBaseException().Message); }
         }
         sifre.KeyDown += async (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await Gir(); } };
-        Goster(Yazi("YUMAK TERMİNAL", Gorunum.BaslikFont, 60), Yazi("Operatör girişi", Gorunum.AltBaslikFont, 34, Gorunum.Ikincil),
+        Goster(Yazi(Business.Ortak.Uygulama.Ad.ToUpper() + " TERMİNAL", Gorunum.BaslikFont, 60), Yazi("Operatör girişi", Gorunum.AltBaslikFont, 34, Gorunum.Ikincil),
             Aralikli(ad, 36), Aralikli(sifre, 36), Buyuk("Giriş yap", 48, async (_, _) => await Gir(), birincil: true),
             Yazi(mesaj, Gorunum.AltBaslikFont, 70, Gorunum.Kritik));
         BeginInvokeGuvenli(() => ad.Focus());

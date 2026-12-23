@@ -5,8 +5,8 @@ namespace DepoStokTakip.DataAccess;
 
 /// <summary>
 /// Bağlantı cümlesi şu sırayla aranır:
-/// 1) DEPOSTOKTAKIP_DB ortam değişkeni
-/// 2) Uygulama klasöründeki "baglanti.txt" dosyası (Windows VM'de Mac'teki veritabanına bağlanmak için)
+/// 1) Uygulama klasöründeki "baglanti.txt" dosyası (kurulum programı yazar; bu kopyaya özeldir)
+/// 2) DEPOSTOKTAKIP_DB ortam değişkeni
 /// 3) Varsayılan: bu bilgisayardaki PostgreSQL
 /// baglanti.txt Git'e gönderilmez (.gitignore).
 /// </summary>
@@ -17,17 +17,17 @@ public static class DbBaglanti
 
     public static string BaglantiCumlesi()
     {
-        // Uygulamayı başlatan program eski bir ortamla açılmışsa değişken süreçte görünmez; kullanıcı ayarından da okunur
-        var ortam = Environment.GetEnvironmentVariable(OrtamDegiskeni)
-                    ?? Environment.GetEnvironmentVariable(OrtamDegiskeni, EnvironmentVariableTarget.User);
-        if (!string.IsNullOrWhiteSpace(ortam)) return ortam.Trim();
-
         var dosya = Path.Combine(AppContext.BaseDirectory, DosyaAdi);
         if (File.Exists(dosya))
         {
             var icerik = File.ReadAllText(dosya).Trim();
             if (icerik.Length > 0) return icerik;
         }
+
+        // Uygulamayı başlatan program eski bir ortamla açılmışsa değişken süreçte görünmez; kullanıcı ayarından da okunur
+        var ortam = Environment.GetEnvironmentVariable(OrtamDegiskeni)
+                    ?? Environment.GetEnvironmentVariable(OrtamDegiskeni, EnvironmentVariableTarget.User);
+        if (!string.IsNullOrWhiteSpace(ortam)) return ortam.Trim();
 
         return $"Host=localhost;Port=5432;Database=depostoktakip;Username={Environment.UserName}";
     }

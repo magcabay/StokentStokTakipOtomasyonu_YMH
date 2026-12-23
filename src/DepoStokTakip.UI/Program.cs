@@ -19,7 +19,7 @@ internal static class Program
             Kaydet(ex);
             // DevExpress'in kendisi sorunlu olabilir: düz Windows mesaj kutusu kullan
             MessageBox.Show($"Uygulama başlatılamadı:\n\n{ex.GetBaseException().GetType().Name}: {ex.GetBaseException().Message}\n\nAyrıntı: {LogYolu}",
-                "depoStokTakip", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Business.Ortak.Uygulama.Ad, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -108,7 +108,7 @@ internal static class Program
     public static void HataGoster(Exception ex) =>
         XtraMessageBox.Show(
             $"Beklenmeyen bir hata oluştu.\n\n{ex.GetBaseException().Message}",
-            "depoStokTakip", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Business.Ortak.Uygulama.Ad, MessageBoxButtons.OK, MessageBoxIcon.Error);
 }
 
 /// <summary>Mesaj kutusu düğmelerini Türkçe yazar (kalıtımla hazır metinleri ezer).</summary>

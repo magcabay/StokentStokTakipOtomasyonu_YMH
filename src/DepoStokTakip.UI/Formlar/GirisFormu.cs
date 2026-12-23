@@ -17,7 +17,7 @@ public class GirisFormu : XtraForm
 
     public GirisFormu()
     {
-        Text = "depoStokTakip · Giriş";
+        Text = DepoStokTakip.Business.Ortak.Uygulama.Ad + " · Giriş";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;

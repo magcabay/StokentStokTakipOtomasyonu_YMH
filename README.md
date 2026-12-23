@@ -1,4 +1,4 @@
-# depoStokTakip
+# Stokent (depoStokTakip)
 
 Depo takip ve yönetim otomasyonu — YMH219 Nesne Tabanlı Programlama dersi projesi.
 Konu: iplik deposu. Demo firma **Yumak İplik Depoculuk A.Ş.** (gerçek bir firma değildir), 25 depo.
@@ -65,7 +65,7 @@ dotnet run --project tools/DepoStokTakip.DbKurulum -- --tarihleri-guncelle  # ö
 dotnet test
 dotnet run --project src/DepoStokTakip.UI
 ```
-Bağlantı ayarı `DEPOSTOKTAKIP_DB` ortam değişkeninden veya uygulama klasöründeki `baglanti.txt` dosyasından okunur.
+Bağlantı ayarı önce uygulama klasöründeki `baglanti.txt` dosyasından, yoksa `DEPOSTOKTAKIP_DB` ortam değişkeninden okunur.
 `baglanti.txt` ve şifreler Git'e gönderilmez.
 
 Örnek kullanıcılar: `admin / admin123`, `sorumlu / sorumlu123`, `operator / operator123`
@@ -77,6 +77,11 @@ dotnet publish src/DepoStokTakip.UI -c Release -r win-x64 --self-contained true 
 ```
 `yayin\DepoStokTakip.exe` .NET kurulu olmayan bilgisayarda da açılır. `yayin\veritabani-sunucu.txt` varsa
 uygulama PostgreSQL sunucusunu kendisi başlatır ve kapanışta durdurur (servis olarak kurulmamış PostgreSQL için).
+
+### Kurulum dosyası (setup)
+`tools/Kurulum/hazirla.ps1`, `yayin` klasörü hazırken uygulamayı, PostgreSQL 17'yi ve örnek veriyi tek dosyada toplar:
+`cikti/Stokent-Kurulum.exe`. Hedef bilgisayarda .NET ya da PostgreSQL gerekmez; yönetici izni istemez.
+3D ekranlar ve harita internet bağlantısı ister.
 
 ### Asistan (isteğe bağlı)
 Varsayılan olarak yerel asistan çalışır. Gemini kullanmak için `GEMINI_API_KEY` (isteğe bağlı `GEMINI_MODEL`)

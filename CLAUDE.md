@@ -1,4 +1,4 @@
-# CLAUDE.md — depoStokTakip
+# CLAUDE.md — depoStokTakip (uygulama adı: Stokent)
 
 YMH219 Nesne Tabanlı Programlama dersi projesi: depo takip ve yönetim otomasyonu.
 Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sınıf, metot, değişken); bu düzeni koru.
@@ -22,6 +22,7 @@ Kullanıcıyla **Türkçe** konuş. Kodda Türkçe isimler kullanılıyor (sın�
 - Satın alma `Siparisler/SatinAlmaServisi`; lot künyesi `Kalite/LotIzlemeServisi`; palet etiketi `Lojistik/Sscc`; yedek `DataAccess/VeritabaniYedegi` (pg_dump). Yerel asistanın dil modeli `NiyetModeli` (ML.NET).
 - Pano ve sohbet `wwwroot/pano.html`, `sohbet.html` (ortak `arayuz.css`); 3D sahneler `depo3b.html` ve `saha.html`, ortak modeller `modeller.js`. Sayfalar `WebSayfa` ile bellekten sunulur. Panodaki görevler `Pano/GorevServisi` (`GorevKaynagi` soyut sınıfı).
 - Örnek verinin tarihleri eskiyince: DbKurulum `--tarihleri-guncelle`.
+- Uygulama adı `Business/Ortak/Uygulama.cs` (Stokent; Yumak yalnız demo firma). Kurulum dosyası: `tools/Kurulum/hazirla.ps1` → `cikti/Stokent-Kurulum.exe` (uygulama + PostgreSQL + örnek veri). Bağlantı sırası: uygulama klasöründeki `baglanti.txt`, sonra `DEPOSTOKTAKIP_DB`.
 - Dönem kapanışı `Stok/DonemKapanisServisi` (arşiv `DonemKapanisi`, kilit `StokHareketServisi` doğrulamasında). İlerleme: `ILERLEME.md`.
 - Lot seçimi `Stok/LotSecimStratejileri` (FEFO/FIFO/en yakın/az kalanı bitir; `LotSecimStratejisi.Secili`); boya partisi devamı `ToplamaPlanlayici.LotKurali`. Eşzamanlılık `ISurumlu` → xmin (`EszamanliDegisiklikException`). İşlem izi `IDenetlenir` → `DegisiklikKayitlari` (DbContext.Denetim.cs; kurulumda `DenetimAcik=false`). Sağ tık eylemleri `Ortak/SatirEylemleri`; süzgeçli geçiş `SayfayaGit("stok","kritik")`.
 

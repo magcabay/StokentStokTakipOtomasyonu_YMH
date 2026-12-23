@@ -46,7 +46,7 @@ public class AnaForm : FluentDesignForm
         ((ISupportInitialize)_yonetici).BeginInit();
         SuspendLayout();
 
-        Text = DepoStokTakip.Business.Ortak.Firma.KisaAd;
+        Text = DepoStokTakip.Business.Ortak.Uygulama.Ad;
         IconOptions.SvgImage = Gorunum.Ikon(Gorunum.Ikonlar.Logo, Gorunum.Vurgu);
         WindowState = FormWindowState.Maximized;
         MinimumSize = new Size(1100, 680);
@@ -286,7 +286,7 @@ public class AnaForm : FluentDesignForm
             k.EkranDegisti += (_, _) =>
             {
                 if (!ReferenceEquals(_aktifSayfa, k)) return;
-                Text = $"{k.Baslik} · {DepoStokTakip.Business.Ortak.Firma.KisaAd}";
+                Text = $"{k.Baslik} · {DepoStokTakip.Business.Ortak.Uygulama.Ad}";
                 _menu.Sec(ga, k.AktifAnahtar);   // sekmeden geçilse de menü işareti izler
             };
             _acikSayfalar[grupAnahtari] = kap;
@@ -309,7 +309,7 @@ public class AnaForm : FluentDesignForm
     private async void BildirimGeldi(object? kaynak, string mesaj)
     {
         if (!IsHandleCreated || IsDisposed) return;
-        BeginInvoke(() => _bildirim.Show(this, DepoStokTakip.Business.Ortak.Firma.KisaAd, mesaj));
+        BeginInvoke(() => _bildirim.Show(this, DepoStokTakip.Business.Ortak.Uygulama.Ad, mesaj));
         await ZiliGuncelleAsync();
     }
 

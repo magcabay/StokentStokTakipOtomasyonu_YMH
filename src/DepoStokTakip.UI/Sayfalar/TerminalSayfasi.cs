@@ -107,7 +107,7 @@ public class TerminalSayfasi : Sayfa
             using var yol = Gorunum.Yuvarlak(govde, Gorunum.O(26));
             using var koyu = new SolidBrush(Color.FromArgb(31, 36, 48));
             e.Graphics.FillPath(koyu, yol);
-            TextRenderer.DrawText(e.Graphics, "YUMAK TERMİNAL  ●", Gorunum.KartEtiketFont,
+            TextRenderer.DrawText(e.Graphics, Business.Ortak.Uygulama.Ad.ToUpper() + " TERMİNAL  ●", Gorunum.KartEtiketFont,
                 new Rectangle(govde.X, govde.Y, govde.Width, Gorunum.O(40)), Color.FromArgb(180, 190, 210),
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             using var tetik = new SolidBrush(Color.FromArgb(245, 170, 40));
