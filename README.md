@@ -80,7 +80,7 @@ uygulama PostgreSQL sunucusunu kendisi başlatır ve kapanışta durdurur (servi
 
 ### Kurulum dosyası (setup)
 `tools/Kurulum/hazirla.ps1`, `yayin` klasörü hazırken uygulamayı, PostgreSQL 17'yi ve örnek veriyi tek dosyada toplar:
-`cikti/Stokent-Kurulum.exe`. Hedef bilgisayarda .NET ya da PostgreSQL gerekmez; yönetici izni istemez.
+`cikti/Stokent-Kurulum.exe`. Hazır dosya: [kurulum/Stokent-Kurulum.exe](kurulum/Stokent-Kurulum.exe) (Git LFS). Hedef bilgisayarda .NET ya da PostgreSQL gerekmez; yönetici izni istemez.
 3D ekranlar ve harita internet bağlantısı ister.
 
 ### Asistan (isteğe bağlı)
