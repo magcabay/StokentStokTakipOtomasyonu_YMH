@@ -58,8 +58,8 @@ public class PanoServisi(DepoDbContext db)
     }
 
     /// <summary>
-    /// Son 30 günün ortalama günlük çıkışına göre kaç gün sonra biteceği. Basit tahmin;
-    /// gelişmiş yöntemler (Holt-Winters, ML.NET) Faz 2-3'te ayrı tahmin modülüne gelecek.
+    /// Son 30 günün ortalama günlük çıkışına göre kaç gün sonra biteceği. Pano için hızlı ve basit hesap;
+    /// gelişmiş yöntemler (ML.NET SSA, Holt-Winters) stok tahmini ekranındadır (TahminServisi).
     /// </summary>
     public async Task<List<TukenmeSatiri>> YakindaTukenecekAsync(int adet = 8, DateTime? simdi = null, CancellationToken ct = default)
     {

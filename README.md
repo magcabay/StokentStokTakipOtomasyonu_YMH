@@ -1,94 +1,207 @@
-# Stokent (depoStokTakip)
+<div align="center">
 
-Depo takip ve yönetim otomasyonu — YMH219 Nesne Tabanlı Programlama dersi projesi.
-Konu: iplik deposu. Demo firma **Yumak İplik Depoculuk A.Ş.** (gerçek bir firma değildir), 25 depo.
+# Stokent
 
-**Teknolojiler:** C# · .NET 8 WinForms · DevExpress 26.1 (WXI teması) · PostgreSQL 17 (EF Core 8 + Npgsql) ·
-WebView2 + three.js (3D depo, saha) · ML.NET (stok tahmini) · yerel asistan / isteğe bağlı Google Gemini · xUnit
+**İplik depoları için depo takip ve yönetim otomasyonu**
 
-## Öne çıkan özellikler
-- **Depo işleri:** mal kabul (ASN, eksik/fazla/hasarlı, cross-dock, kondisyon / ticari ağırlık), yerleştirme önerisi,
-  sipariş ve dalga toplama, stok rezervasyonu, paketleme (palet, brüt ağırlık, hacim), sevkiyat, ikmal, transfer, iade ve kalite kararı
-- **İplik:** numara, harman, eğirme, bobin/koli; stok kg, lot zorunlu; toplamada tek lot (abraj) tercihi,
-  boya partisi devamlılığı, lot seçim stratejileri (FEFO / FIFO / en yakın göz / az kalanı bitir)
-- **Çoklu depo:** 25 depo ve depo türleri, depo seçici, depolar arası transfer, siparişe depo önerisi, role göre menü ve görevler
-- **Satın alma ve izlenebilirlik:** tahminden sipariş önerisi, onay, kısmi teslim; lot künyesi, geri çağırma listesi, karantina, SSCC palet etiketi
-- **Lojistik:** tır / gemi / uçak ile gelen-giden sevkiyat, ETA ve gecikme, rampa randevu takvimi (gün/hafta), harita (benzetim konum), e-İrsaliye UBL-TR XML
-- **Sayım ve dönem:** aylık döngüsel (ABC) ve yıllık tam sayım, kör sayım, ikinci sayım ve onay; dönem raporu, dönem kapatma arşivi
-- **Tahmin:** ML.NET SSA (güven bandı, Holt-Winters yedek), tükenme tarihi, yoldaki sevkiyatlar, taşıma türü önerisi
-- **El terminali simülatörü:** telefon boyutunda ayrı pencereler, barkod okutma, hata sesi; işlemler 3D'ye anında yansır
-- **3D ve simülasyon:** gölgeli gerçekçi sahne, tır yanaşması ve forkliftle yükleme-boşaltma, raflar doluluğa göre renkli, gezinti modu, sanal personel/forklift, rota algoritmaları karşılaştırması, 1x/5x/20x hız
-- **Kameralar:** rampa/forklift görünümleri, plaka okuyup tırı rampaya alma, 3D saha animasyonu (donanım yoksa benzetim)
-- **Asistan:** sohbet ekranı; araç fonksiyonlarıyla (salt okur, SQL yazmaz) lot, stok riski, doluluk, sevkiyat soruları; internet gerektirmeyen yerel dil modeli, isteğe bağlı Gemini
-- **Güvenlik ve iz:** rol/yetki profilleri, işlem logu, alan bazında değişiklik geçmişi, eşzamanlı değişiklik koruması (PostgreSQL `xmin`)
-- **Raporlar:** en çok çıkanlar, operatör performansı, stok yaşlandırma, devir hızı, tedarikçi performansı, sipariş karşılama, sayım doğruluğu, dönem envanteri (₺ değeri yalnız raporlarda)
+Mal kabulden sevkiyata bütün depo sürecini tek uygulamada yöneten, 3D depo görünümü, stok tahmini ve yapay zekâ destekli asistanı olan masaüstü uygulaması.
 
-Proje raporu: [PDF](Rapor-Dosyasi/Stokent-Proje-Raporu.pdf) ([indir](https://github.com/magcabay/StokentStokTakipOtomasyonu_YMH/raw/main/Rapor-Dosyasi/Stokent-Proje-Raporu.pdf)) · [Word](Rapor-Dosyasi/Stokent-Proje-Raporu.docx)
+![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-12-239120)
+![DevExpress](https://img.shields.io/badge/DevExpress-WinForms%2026.1-FF7200)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Testler](https://img.shields.io/badge/birim%20testi-107-2E7D32)
 
-## Nesne tabanlı programlama kavramları
-| Kavram | Örnek |
+[Ekranlar](#ekranlar) · [Özellikler](#özellikler) · [Mimari](#mimari) · [OOP](#nesne-tabanlı-programlama) · [Kurulum](#kurulum) · [Proje raporu (PDF)](Rapor-Dosyasi/Stokent-Proje-Raporu.pdf)
+
+<img src="docs/gorseller/pano.jpg" alt="Stokent ana ekranı: kritik stok, doluluk, giriş ve çıkış grafiği" width="900">
+
+</div>
+
+## Proje hakkında
+
+İplik deposunda stok yalnızca "kaç kilo var" sorusundan ibaret değildir. Aynı iplik farklı boya partilerinden (lot) geldiğinde kumaşta ton farkı (abraj) oluşabilir. Bu yüzden her partinin nereden geldiği, hangi gözde durduğu ve kime gönderildiği bilinmelidir.
+
+Stokent bu ihtiyaca göre tasarlandı: stok kilogramla tutulur, lot zorunludur ve sipariş toplanırken mümkünse tek lot tercih edilir. Uygulama birden çok depoyu destekler ve her kullanıcıya rolüne uygun ekranları gösterir.
+
+Proje, **YMH219 Nesne Tabanlı Programlama** dersi kapsamında geliştirildi. Örnek verideki **Yumak İplik Depoculuk A.Ş.** ve 25 deposu kurgusaldır.
+
+## Ekranlar
+
+| Stok ve lotlar | Sipariş ve toplama |
+|:---:|:---:|
+| <img src="docs/gorseller/stok.jpg" alt="Stok ekranı"> | <img src="docs/gorseller/siparis-toplama.jpg" alt="Sipariş ve toplama ekranı"> |
+| **3D depo** | **3D saha** |
+| <img src="docs/gorseller/depo-3d.jpg" alt="Rafları ve forkliftleri gösteren 3D depo"> | <img src="docs/gorseller/saha-3d.jpg" alt="Tırların rampaya yanaştığı 3D saha"> |
+| **Stok tahmini** | **Depo asistanı** |
+| <img src="docs/gorseller/stok-tahmini.jpg" alt="Stok tahmini ekranı"> | <img src="docs/gorseller/asistan.jpg" alt="Depo asistanı sohbet ekranı"> |
+| **Sevkiyat haritası** | **Koyu tema** |
+| <img src="docs/gorseller/harita.jpg" alt="Sevkiyat haritası"> | <img src="docs/gorseller/pano-koyu.jpg" alt="Koyu temada pano"> |
+
+<details>
+<summary><b>Daha fazla ekran: lot izleme, raporlar ve el terminali</b></summary>
+<br>
+
+| Lot izleme ve geri çağırma | Raporlar |
+|:---:|:---:|
+| <img src="docs/gorseller/lot-izleme.jpg" alt="Lot izleme ekranı"> | <img src="docs/gorseller/raporlar.jpg" alt="Raporlar ekranı"> |
+
+**El terminali**
+
+<p align="center">
+  <img src="docs/gorseller/terminal-menu.jpg" alt="El terminali ana menüsü" width="240">
+  <img src="docs/gorseller/terminal-toplama.jpg" alt="El terminalinde toplama adımı" width="240">
+  <img src="docs/gorseller/terminal-sorgu.jpg" alt="El terminalinde ürün sorgusu" width="240">
+</p>
+
+</details>
+
+## Özellikler
+
+| Alan | Neler yapılabiliyor |
 |---|---|
-| Kalıtım (TPH) | `Urun` → `IplikUrunu`; `TasimaAraci` → tır/gemi/uçak; `DepoBinasi`, `Kamera` türleri |
-| Soyut sınıf | `Sayfa`, `KartSayfasi`, `TerminalAkisi`, `UyariKaynagi`, `TasimaAraci` |
-| Arayüz / Strateji | `IToplamaRotasi`, `LotSecimStratejisi`, depo seçimi, `ITahminModeli`, `IAsistanAraci`, `ISurumlu`, `IDenetlenir` |
-| Çok biçimlilik | Taşıma aracına göre varış hesabı, rota / lot / tahmin algoritmalarının aynı arayüzle değişmesi |
-| Kapsülleme | Stok miktarı yalnız `StokHareketServisi` üzerinden değişir |
-| Generic | `Repository<T>`, `Sonuc<T>` |
-| Olay (event) | Kritik stok, dolu göz, geciken sevkiyat → uyarılar ve 3D güncelleme |
+| **Depo işlemleri** | Mal kabul (eksik, fazla, hasarlı), yerleştirme önerisi, ikmal, depo içi ve depolar arası transfer, iade ve karantina |
+| **Sipariş ve sevkiyat** | Tekli ve dalga toplama, stok rezervasyonu, paketleme, tır / gemi / uçak sevkiyatı, gecikme takibi, rampa takvimi |
+| **Lot izlenebilirliği** | Lot künyesi, geri çağırma listesi, boya partisi devamlılığı, FEFO / FIFO / en yakın göz / az kalanı bitir stratejileri |
+| **Satın alma** | Tahmine dayalı sipariş önerisi, onay, kısmi teslim, tedarikçi performansı |
+| **Sayım ve dönem** | Aylık döngüsel ve yıllık tam sayım, kör sayım, ikinci sayım ve onay, dönem kapatma |
+| **El terminali** | Barkod okutarak mal kabul, yerleştirme, toplama, transfer ve sayım (telefon boyutunda ayrı pencere) |
+| **3D ve izleme** | Doluluğa göre renklenen raflar, gezinti modu, saha ve kamera görünümü, sevkiyat haritası |
+| **Raporlama** | Stok yaşlandırma, devir hızı, ABC analizi, operatör performansı; Excel, PDF, irsaliye ve barkodlu etiket |
+| **Güvenlik** | Rol bazlı ekranlar, işlem kayıtları, alan bazında değişiklik geçmişi, eşzamanlı değişiklik koruması |
 
-## Proje yapısı
-```
-src/DepoStokTakip.Entities    Varlık sınıfları (ürün/iplik, göz, stok hareketi, sevkiyat, depo, kamera…)
-src/DepoStokTakip.DataAccess  EF Core + PostgreSQL, Repository, migration'lar, depo süzgeci, değişiklik izi
-src/DepoStokTakip.Business    İş kuralları: Stok, Siparisler, Lojistik, Lokasyon, Terminal, Simulasyon,
-                              Tahmin, Asistan, Kameralar, Kalite, Guvenlik, Raporlar, Pano, Ortak
-src/DepoStokTakip.UI          DevExpress WinForms arayüzü (Sayfalar, el terminali, gömülü 3D/harita sayfaları)
-tools/DepoStokTakip.DbKurulum Veritabanını kuran ve örnek veri (25 depo, 1 yıllık hareket) ekleyen araç
-tests/DepoStokTakip.Tests     Birim testleri (xUnit, EF InMemory) — 107 test
+### Yapay zekâ nerede kullanılıyor?
+
+- **Stok tahmini:** ML.NET'in SSA zaman serisi modeli geçmiş çıkışlardan gelecek tüketimi tahmin eder. Holt-Winters, üstel düzeltme ve hareketli ortalama da seçilebilir.
+- **Depo asistanı:** "P26-0101 lotu nerede?" gibi Türkçe soruları yanıtlar. Sorunun niyetini projede yazılan yerel bir dil modeli (TF-IDF ve kosinüs benzerliği) bulur, internet gerekmez. İstenirse Google Gemini bağlanabilir.
+- **Güvenli erişim:** Asistan veritabanına SQL yazamaz, yalnızca bilgi okuyan hazır fonksiyonları çağırır.
+
+## Mimari
+
+Uygulama dört katmandan oluşur. Arayüz yalnızca servisleri çağırır; iş kuralları arayüzden bağımsızdır ve bu sayede tek başına test edilebilir.
+
+<p align="center"><img src="docs/gorseller/mimari.jpg" alt="Katmanlı mimari" width="760"></p>
+
+```text
+src/
+├── DepoStokTakip.Entities      Varlıklar: ürün, stok hareketi, sipariş, sevkiyat, depo
+├── DepoStokTakip.DataAccess    EF Core, PostgreSQL, repository, migration'lar
+├── DepoStokTakip.Business      İş kuralları: stok, sipariş, lojistik, tahmin, asistan, raporlar
+└── DepoStokTakip.UI            DevExpress WinForms arayüzü
+tests/DepoStokTakip.Tests       Birim testleri (xUnit)
+tools/DepoStokTakip.DbKurulum   Veritabanını ve örnek veriyi kuran araç
 ```
 
-## Windows'ta kurulum ve çalıştırma
-Gerekenler: Git, .NET 8 SDK, PostgreSQL 17. DevExpress paketleri nuget.org'dan gelir, ayrı kurulum gerekmez
-(deneme sürümü; derlemede DX1000 uyarısı normaldir).
+### Kullanılan teknolojiler
+
+| Teknoloji | Kullanım amacı |
+|---|---|
+| C# 12 ve .NET 8 | Uygulamanın tamamı |
+| DevExpress WinForms | Ana pencere, tablolar, veri girişi, baskı ve temalar |
+| PostgreSQL 17 ve EF Core 8 | Veri saklama ve erişim |
+| ML.NET | Stok tahmini (SSA zaman serisi modeli) |
+| WebView2 ve three.js | Pano, sohbet, harita ve 3D sahneler |
+| xUnit | Birim testleri |
+
+### DevExpress bileşenleri
+
+| Bileşen | Kullanıldığı yer |
+|---|---|
+| `FluentDesignForm` | Ana pencere ve üst çubuk |
+| `GridControl`, `GridView` | Bütün listeler: sıralama, süzme, renkli durumlar, Excel'e aktarma |
+| `TextEdit`, `SpinEdit`, `ComboBoxEdit`, `DateEdit` | Veri girişi |
+| `SimpleButton`, `SearchControl` | İşlem düğmeleri ve arama |
+| `XtraTabControl`, `SplitContainerControl` | Sekmeler ve bölünmüş ekranlar |
+| `XtraPrinting` | Baskı önizleme, PDF, fişler ve barkodlu etiketler |
+| `AlertControl`, `XtraMessageBox` | Bildirimler ve onay pencereleri |
+
+## Nesne tabanlı programlama
+
+| Kavram | Projedeki örnek |
+|---|---|
+| **Kalıtım** | `GirisHareketi`, `CikisHareketi` ve `TransferHareketi`, [`StokHareket`](src/DepoStokTakip.Entities/Stok/StokHareket.cs) sınıfından; `IplikUrunu`, `Urun` sınıfından türer |
+| **Soyut sınıf** | `StokHareket`, `TasimaAraci`, `DepoBinasi`, [`Sayfa`](src/DepoStokTakip.UI/Sayfalar/Sayfa.cs) |
+| **Çok biçimlilik** | Her hareket türü stoğu nasıl etkilediğini `StokEtkileri()` metoduyla kendisi belirler |
+| **Kapsülleme** | [`StokKaydi`](src/DepoStokTakip.Entities/Stok/StokKaydi.cs) miktarı dışarıdan değiştirilemez, yalnızca kuralları denetleyen metotlarla değişir |
+| **Arayüz ve strateji** | [`IToplamaRotasi`](src/DepoStokTakip.Business/Simulasyon/ToplamaRotalari.cs), `ITahminModeli`, `IAsistan` |
+| **Generic** | [`Repository<T>`](src/DepoStokTakip.DataAccess/Repositories/Repository.cs), `Sonuc<T>` |
+| **Olay (event)** | Sayfalar arası geçiş, depo değişimi ve bildirimler |
+
+<details>
+<summary><b>Sınıf diyagramı: ürün, stok ve stok hareketleri</b></summary>
+<br>
+<p align="center"><img src="docs/gorseller/sinif-diyagrami.jpg" alt="Ürün, stok ve stok hareketleri sınıf diyagramı" width="760"></p>
+</details>
+
+Bütün diyagramlar (use-case, sınıf, activity, sequence, ER) [proje raporundadır](Rapor-Dosyasi/Stokent-Proje-Raporu.pdf).
+
+## Kurulum
+
+### Hazır kurulum dosyası
+
+Uygulamayı denemenin en kolay yolu [Stokent-Kurulum.exe](https://github.com/magcabay/StokentStokTakipOtomasyonu_YMH/raw/main/kurulum/Stokent-Kurulum.exe) dosyasıdır. Uygulamayı, PostgreSQL'i ve örnek veriyi birlikte kurar; .NET kurulu olması ya da yönetici izni gerekmez.
+
+### Kaynak koddan çalıştırma
+
+**Gerekenler:** Windows, .NET 8 SDK (ya da ".NET masaüstü geliştirme" iş yüküyle Visual Studio), PostgreSQL 17, Git
+
+**1. Projeyi indirin**
 
 ```powershell
 git clone https://github.com/magcabay/StokentStokTakipOtomasyonu_YMH.git
 cd StokentStokTakipOtomasyonu_YMH
+```
+
+**2. Veritabanı bağlantısını tanımlayın**, ardından yeni bir terminal açın
+
+```powershell
 setx DEPOSTOKTAKIP_DB "Host=localhost;Port=5432;Database=depostoktakip;Username=postgres;Password=<şifre>"
 ```
-Yeni bir terminal açıp:
+
+**3. Tabloları ve örnek veriyi oluşturun**
+
 ```powershell
 dotnet tool restore
-dotnet run --project tools/DepoStokTakip.DbKurulum               # tablolar + örnek veri
-dotnet run --project tools/DepoStokTakip.DbKurulum -- --sifirla  # baştan kur
-dotnet run --project tools/DepoStokTakip.DbKurulum -- --tarihleri-guncelle  # örnek veriyi bugüne taşır
-dotnet test
+dotnet run --project tools/DepoStokTakip.DbKurulum
+```
+
+**4. Uygulamayı başlatın**
+
+```powershell
 dotnet run --project src/DepoStokTakip.UI
 ```
-Bağlantı ayarı önce uygulama klasöründeki `baglanti.txt` dosyasından, yoksa `DEPOSTOKTAKIP_DB` ortam değişkeninden okunur.
-`baglanti.txt` ve şifreler Git'e gönderilmez.
 
-Örnek kullanıcılar: `admin / admin123`, `sorumlu / sorumlu123`, `operator / operator123`
-(depo personeli ve şefler `tools/DepoStokTakip.DbKurulum/SirketVerisi.cs` içinde).
+Visual Studio kullanıyorsanız `DepoStokTakip.sln` dosyasını açın, `DepoStokTakip.UI` projesini başlangıç projesi yapın ve `F5`'e basın.
 
-### Çift tıklanacak sürüm
-```powershell
-dotnet publish src/DepoStokTakip.UI -c Release -r win-x64 --self-contained true -o yayin
-```
-`yayin\DepoStokTakip.exe` .NET kurulu olmayan bilgisayarda da açılır. `yayin\veritabani-sunucu.txt` varsa
-uygulama PostgreSQL sunucusunu kendisi başlatır ve kapanışta durdurur (servis olarak kurulmamış PostgreSQL için).
+### Örnek kullanıcılar
 
-### Kurulum dosyası (setup)
-`tools/Kurulum/hazirla.ps1`, `yayin` klasörü hazırken uygulamayı, PostgreSQL 17'yi ve örnek veriyi tek dosyada toplar:
-`cikti/Stokent-Kurulum.exe`. Hazır dosya: [kurulum/Stokent-Kurulum.exe](kurulum/Stokent-Kurulum.exe) (Git LFS). Hedef bilgisayarda .NET ya da PostgreSQL gerekmez; yönetici izni istemez.
-3D ekranlar ve harita internet bağlantısı ister.
+| Rol | Kullanıcı adı | Şifre |
+|---|---|---|
+| Genel merkez yöneticisi | `admin` | `admin123` |
+| Depo müdürü | `sorumlu` | `sorumlu123` |
+| Depo personeli | `operator` | `operator123` |
 
-### Asistan (isteğe bağlı)
-Varsayılan olarak yerel asistan çalışır. Gemini kullanmak için `GEMINI_API_KEY` (isteğe bağlı `GEMINI_MODEL`)
-ortam değişkeni tanımlanır; anahtar Git'e girmez.
+<details>
+<summary><b>Ek komutlar ve ayarlar</b></summary>
 
-## Durum
-- ✅ Faz 1 · temel modüller, çoklu depo, sayım, dönem kapanışı, raporlar
-- ✅ Faz 2 · el terminali, 3D depo, rampa takvimi, harita, tahmin
-- ✅ Faz 3 · ML.NET tahmin, asistan araçları, simülasyon, gezinti modu, kameralar
-- Bilinçli olarak kapsam dışı: gerçek GİB/entegratör bağlantısı, RFID, ERP entegrasyonu, faturalama, gerçek plaka tanıma
+| İşlem | Komut |
+|---|---|
+| Testleri çalıştırma | `dotnet test` |
+| Veritabanını baştan kurma (**mevcut veriyi siler**) | `dotnet run --project tools/DepoStokTakip.DbKurulum -- --sifirla` |
+| Örnek verinin tarihlerini bugüne taşıma | `dotnet run --project tools/DepoStokTakip.DbKurulum -- --tarihleri-guncelle` |
+| Tek klasörde yayınlama | `dotnet publish src/DepoStokTakip.UI -c Release -r win-x64 --self-contained true -o yayin` |
+
+- Bağlantı bilgisi önce uygulama klasöründeki `baglanti.txt` dosyasından, yoksa `DEPOSTOKTAKIP_DB` ortam değişkeninden okunur.
+- Gemini kullanmak için `GEMINI_API_KEY` ortam değişkeni tanımlanır; `GEMINI_MODEL` isteğe bağlıdır.
+- DevExpress paketleri nuget.org'dan iner. Deneme sürümü olduğu için derlemede DX1000 / DX1001 uyarıları görülmesi normaldir.
+- 3D ekranlar ve harita internet bağlantısı ister.
+
+</details>
+
+## Kapsam ve sınırlar
+
+Kamera görüntüsü, plaka okuma ve araç konumları donanım bağlı olmadığında **benzetimdir**. e-İrsaliye UBL-TR biçiminde üretilir ancak GİB'e gönderilmez. RFID, ERP bağlantısı ve faturalama projenin kapsamı dışındadır.
+
+## Belgeler
+
+- Proje raporu: [PDF](Rapor-Dosyasi/Stokent-Proje-Raporu.pdf) · [Word](Rapor-Dosyasi/Stokent-Proje-Raporu.docx)
