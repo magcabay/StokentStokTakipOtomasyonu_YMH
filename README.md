@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/C%23-12-239120" alt="C# 12">
   <img src="https://img.shields.io/badge/DevExpress-WinForms%2026.1-FF7200" alt="DevExpress WinForms 26.1">
   <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17">
-  <img src="https://img.shields.io/badge/birim%20testi-107-2E7D32" alt="107 birim testi">
+  <img src="https://img.shields.io/badge/birim%20testi-117-2E7D32" alt="117 birim testi">
 </p>
 
 ---
