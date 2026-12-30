@@ -76,9 +76,14 @@ public class DepoYonetimServisi(DepoDbContext db)
         if (string.IsNullOrWhiteSpace(y.Ad) || string.IsNullOrWhiteSpace(y.Il)) return Sonuc.Hata("Depo adı ve il gerekli.");
         if (y.KoridorSayisi is < 1 or > 12 || y.Raf is < 1 or > 20 || y.Kat is < 1 or > 6 || y.Goz is < 1 or > 10)
             return Sonuc.Hata("Koridor 1-12, raf 1-20, kat 1-6, göz 1-10 aralığında olmalı.");
+        // İl bilinmezse depo haritada yanlış yerde durur, mesafeler de yanlış çıkar
+        if (Lojistik.HaritaServisi.SehirBul(y.Il) is not { } il) return Sonuc.Hata($"\"{y.Il.Trim()}\" ili bulunamadı. İl adını yazın, örneğin Elazığ.");
         if (await db.DepoBinalari.AnyAsync(d => d.Kod == kod, ct)) return Sonuc.Hata($"{kod} kodlu depo zaten var.");
 
-        var depo = Kur(y with { Kod = kod });
+        var depo = Kur(y with { Kod = kod, Il = il });
+        var konum = Lojistik.HaritaServisi.Konum(il)!;
+        depo.Enlem = konum[0];
+        depo.Boylam = konum[1];
         db.DepoBinalari.Add(depo);
         new LogServisi(db).Ekle(null, "Depo eklendi", $"{kod} · {depo.Ad}");
         await db.SaveChangesAsync(ct);
@@ -91,8 +96,11 @@ public class DepoYonetimServisi(DepoDbContext db)
         if (string.IsNullOrWhiteSpace(ad) || string.IsNullOrWhiteSpace(il)) return Sonuc.Hata("Depo adı ve il gerekli.");
         var depo = await db.DepoBinalari.FirstOrDefaultAsync(d => d.Id == id, ct);
         if (depo is null) return Sonuc.Hata("Depo bulunamadı.");
-        if (!string.Equals(depo.Il, il.Trim(), StringComparison.OrdinalIgnoreCase) && Lojistik.HaritaServisi.Konum(il.Trim()) is { } konum)
+        if (depo.Il != il.Trim() || depo.Enlem == 0)
         {
+            if (Lojistik.HaritaServisi.SehirBul(il) is not { } sehir) return Sonuc.Hata($"\"{il.Trim()}\" ili bulunamadı. İl adını yazın, örneğin Elazığ.");
+            il = sehir;
+            var konum = Lojistik.HaritaServisi.Konum(sehir)!;
             depo.Enlem = konum[0];
             depo.Boylam = konum[1];
         }

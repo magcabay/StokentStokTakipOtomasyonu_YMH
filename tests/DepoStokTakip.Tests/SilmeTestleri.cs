@@ -123,6 +123,42 @@ public class SilmeTestleri
     }
 
     [Fact]
+    public async Task Yeni_depo_listede_gorunur_ve_haritada_dogru_yerdedir()
+    {
+        using var v = new TestVeri();
+        var servis = new DepoYonetimServisi(v.Db);
+        var sonuc = await servis.EkleAsync(new YeniDepo("elz", "Elazığ Deposu", 1, "elazığ", "Doğu Anadolu", 1, 1, 1, 1));
+        Assert.True(sonuc.Basarili, sonuc.Mesaj);
+        Assert.Contains(await servis.OzetlerAsync(), d => d.Kod == "ELZ" && d.Il == "Elazığ");
+        var depo = await v.Db.DepoBinalari.FirstAsync(d => d.Kod == "ELZ");
+        Assert.Equal((38.67, 39.22), (depo.Enlem, depo.Boylam));
+        Assert.False((await servis.EkleAsync(new YeniDepo("YOK", "Yok", 1, "Olmayanşehir", "Ege", 1, 1, 1, 1))).Basarili);
+
+        // Konumu eksik kalmış eski kayıt düzenlenince tamamlanır
+        depo.Enlem = 0;
+        Assert.True((await servis.GuncelleAsync(depo.Id, depo.Ad, "Elazığ", "Doğu Anadolu", null)).Basarili);
+        Assert.Equal(38.67, depo.Enlem);
+    }
+
+    [Fact]
+    public void Il_listesinde_81_il_alfabetik_durur()
+    {
+        var iller = DepoStokTakip.Business.Lojistik.HaritaServisi.Iller;
+        Assert.Equal(81, iller.Distinct().Count());
+        Assert.Equal(("Adana", "Zonguldak"), (iller[0], iller[^1]));
+        Assert.True(iller.ToList().IndexOf("Çanakkale") < iller.ToList().IndexOf("Denizli"));
+    }
+
+    [Theory]
+    [InlineData("IĞDIR", "Iğdır")]
+    [InlineData("istanbul", "İstanbul")]
+    [InlineData("Izmir Depo", "İzmir")]
+    [InlineData("Yumak Van Deposu", "Van")]
+    [InlineData("Yavan Tekstil", null)]
+    public void Sehir_adi_turkce_harflere_takilmadan_bulunur(string metin, string? beklenen) =>
+        Assert.Equal(beklenen, DepoStokTakip.Business.Lojistik.HaritaServisi.SehirBul(metin));
+
+    [Fact]
     public async Task Personel_duzenlenir_sifre_bossa_eskisi_kalir()
     {
         using var v = new TestVeri();
