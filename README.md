@@ -1,80 +1,81 @@
-<div align="center">
+<p align="center"><img src="docs/gorseller/kapak.png" alt="Stokent: Deponuz, tek ekranda. İplik depoları için mal kabulden sevkiyata depo yönetimi."></p>
 
-# Stokent
+<h3 align="center">Hangi iplik, hangi partiden, hangi rafta? Stokent bilir.</h3>
 
-**İplik depoları için depo takip ve yönetim otomasyonu**
+<p align="center">
+  <a href="https://github.com/magcabay/StokentStokTakipOtomasyonu_YMH/raw/main/kurulum/Stokent-Kurulum.exe"><b>Windows için indir</b></a> ·
+  <a href="#tanıtım">Tanıtım</a> ·
+  <a href="#mimari">Mimari</a> ·
+  <a href="#nesne-tabanlı-programlama">OOP</a> ·
+  <a href="#kurulum">Kurulum</a> ·
+  <a href="Rapor-Dosyasi/Stokent-Proje-Raporu.pdf">Proje raporu</a>
+</p>
 
-Mal kabulden sevkiyata bütün depo sürecini tek uygulamada yöneten, 3D depo görünümü, stok tahmini ve yapay zekâ destekli asistanı olan masaüstü uygulaması.
+<p align="center">
+  <img src="https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white" alt=".NET 8">
+  <img src="https://img.shields.io/badge/C%23-12-239120" alt="C# 12">
+  <img src="https://img.shields.io/badge/DevExpress-WinForms%2026.1-FF7200" alt="DevExpress WinForms 26.1">
+  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17">
+  <img src="https://img.shields.io/badge/birim%20testi-107-2E7D32" alt="107 birim testi">
+</p>
 
-![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-12-239120)
-![DevExpress](https://img.shields.io/badge/DevExpress-WinForms%2026.1-FF7200)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
-![Testler](https://img.shields.io/badge/birim%20testi-107-2E7D32)
+---
 
-[Ekranlar](#ekranlar) · [Özellikler](#özellikler) · [Mimari](#mimari) · [OOP](#nesne-tabanlı-programlama) · [Kurulum](#kurulum) · [Proje raporu (PDF)](Rapor-Dosyasi/Stokent-Proje-Raporu.pdf)
+## Tanıtım
 
-<img src="docs/gorseller/pano.jpg" alt="Stokent ana ekranı: kritik stok, doluluk, giriş ve çıkış grafiği" width="900">
+Aynı iplik farklı boya partilerinden geldiğinde kumaşta ton farkı oluşabilir. Stokent bu yüzden yalnızca kaç kilo iplik olduğunu değil, her partinin nereden geldiğini, hangi rafta durduğunu ve kime gittiğini de izler.
 
-</div>
+### Deponun içinde gezinin
 
-## Proje hakkında
+Raflar ve paletler stok kayıtlarından üç boyutlu çizilir, forklift ve personel hareketleri canlandırılır. Bir göze tıklayın, içindeki ipliği görün. El terminalinde yapılan işlem sahneye anında yansır.
 
-İplik deposunda stok yalnızca "kaç kilo var" sorusundan ibaret değildir. Aynı iplik farklı boya partilerinden (lot) geldiğinde kumaşta ton farkı (abraj) oluşabilir. Bu yüzden her partinin nereden geldiği, hangi gözde durduğu ve kime gönderildiği bilinmelidir.
+<p align="center"><img src="docs/gorseller/depo-3d.jpg" alt="Rafları, tırları ve forkliftleri gösteren 3D depo"></p>
 
-Stokent bu ihtiyaca göre tasarlandı: stok kilogramla tutulur, lot zorunludur ve sipariş toplanırken mümkünse tek lot tercih edilir. Uygulama birden çok depoyu destekler ve her kullanıcıya rolüne uygun ekranları gösterir.
+### Sorun, asistan yanıtlasın
 
-Proje, **YMH219 Nesne Tabanlı Programlama** dersi kapsamında geliştirildi. Örnek verideki **Yumak İplik Depoculuk A.Ş.** ve 25 deposu kurgusaldır.
+"Hangi iplikler bitmek üzere?" ya da "P26-0101 lotu nerede?" diye yazmanız yeterli. Asistan varsayılan hâliyle internet olmadan çalışır, verileriniz bilgisayarınızdan çıkmaz.
 
-## Ekranlar
+<p align="center"><img src="docs/gorseller/asistan.jpg" alt="Türkçe soruları yanıtlayan depo asistanı"></p>
+
+### Stok bitmeden haberiniz olsun
+
+Geçmiş çıkışlardan her ipliğin kaç gün yeteceği hesaplanır. Yoldaki sevkiyatlar hesaba katılır, ne kadar ve en geç ne zaman sipariş vermeniz gerektiği önerilir.
+
+<p align="center"><img src="docs/gorseller/stok-tahmini.jpg" alt="Kalan süreyi ve sipariş önerisini gösteren stok tahmini"></p>
+
+### Personelin elinde, adım adım
+
+El terminali hangi göze gidileceğini ve neyin okutulacağını söyler. Yanlış barkod okutulursa uyarır.
+
+<p align="center"><img src="docs/gorseller/el-terminali.png" alt="El terminalinde ana menü, toplama ve ürün sorgusu"></p>
+
+### Bütün süreç aynı uygulamada
 
 | Stok ve lotlar | Sipariş ve toplama |
 |:---:|:---:|
 | <img src="docs/gorseller/stok.jpg" alt="Stok ekranı"> | <img src="docs/gorseller/siparis-toplama.jpg" alt="Sipariş ve toplama ekranı"> |
-| **3D depo** | **3D saha** |
-| <img src="docs/gorseller/depo-3d.jpg" alt="Rafları ve forkliftleri gösteren 3D depo"> | <img src="docs/gorseller/saha-3d.jpg" alt="Tırların rampaya yanaştığı 3D saha"> |
-| **Stok tahmini** | **Depo asistanı** |
-| <img src="docs/gorseller/stok-tahmini.jpg" alt="Stok tahmini ekranı"> | <img src="docs/gorseller/asistan.jpg" alt="Depo asistanı sohbet ekranı"> |
-| **Sevkiyat haritası** | **Koyu tema** |
-| <img src="docs/gorseller/harita.jpg" alt="Sevkiyat haritası"> | <img src="docs/gorseller/pano-koyu.jpg" alt="Koyu temada pano"> |
-
-<details>
-<summary><b>Daha fazla ekran: lot izleme, raporlar ve el terminali</b></summary>
-<br>
-
-| Lot izleme ve geri çağırma | Raporlar |
-|:---:|:---:|
+| **Lot izleme ve geri çağırma** | **Raporlar** |
 | <img src="docs/gorseller/lot-izleme.jpg" alt="Lot izleme ekranı"> | <img src="docs/gorseller/raporlar.jpg" alt="Raporlar ekranı"> |
-
-**El terminali**
-
-<p align="center">
-  <img src="docs/gorseller/terminal-menu.jpg" alt="El terminali ana menüsü" width="240">
-  <img src="docs/gorseller/terminal-toplama.jpg" alt="El terminalinde toplama adımı" width="240">
-  <img src="docs/gorseller/terminal-sorgu.jpg" alt="El terminalinde ürün sorgusu" width="240">
-</p>
-
-</details>
-
-## Özellikler
+| **Sevkiyat haritası** | **3D saha** |
+| <img src="docs/gorseller/harita.jpg" alt="Sevkiyat haritası"> | <img src="docs/gorseller/saha-3d.jpg" alt="Tırların rampaya yanaştığı 3D saha"> |
 
 | Alan | Neler yapılabiliyor |
 |---|---|
-| **Depo işlemleri** | Mal kabul (eksik, fazla, hasarlı), yerleştirme önerisi, ikmal, depo içi ve depolar arası transfer, iade ve karantina |
-| **Sipariş ve sevkiyat** | Tekli ve dalga toplama, stok rezervasyonu, paketleme, tır / gemi / uçak sevkiyatı, gecikme takibi, rampa takvimi |
-| **Lot izlenebilirliği** | Lot künyesi, geri çağırma listesi, boya partisi devamlılığı, FEFO / FIFO / en yakın göz / az kalanı bitir stratejileri |
-| **Satın alma** | Tahmine dayalı sipariş önerisi, onay, kısmi teslim, tedarikçi performansı |
-| **Sayım ve dönem** | Aylık döngüsel ve yıllık tam sayım, kör sayım, ikinci sayım ve onay, dönem kapatma |
-| **El terminali** | Barkod okutarak mal kabul, yerleştirme, toplama, transfer ve sayım (telefon boyutunda ayrı pencere) |
-| **3D ve izleme** | Doluluğa göre renklenen raflar, gezinti modu, saha ve kamera görünümü, sevkiyat haritası |
-| **Raporlama** | Stok yaşlandırma, devir hızı, ABC analizi, operatör performansı; Excel, PDF, irsaliye ve barkodlu etiket |
-| **Güvenlik** | Rol bazlı ekranlar, işlem kayıtları, alan bazında değişiklik geçmişi, eşzamanlı değişiklik koruması |
+| **Depo** | Mal kabul, yerleştirme önerisi, ikmal, depolar arası transfer, iade ve karantina |
+| **Sipariş ve sevkiyat** | Dalga toplama, stok rezervasyonu, paketleme, tır / gemi / uçak takibi, rampa takvimi |
+| **Satın alma ve sayım** | Sipariş önerisi ve onay, kısmi teslim, aylık ve yıllık sayım, dönem kapatma |
+| **Çıktılar** | Excel, PDF, sevk irsaliyesi, toplama fişi, barkodlu koli ve palet etiketi |
+| **Güvenlik** | Role göre ekranlar, işlem kayıtları, alan bazında değişiklik geçmişi |
 
-### Yapay zekâ nerede kullanılıyor?
+Gece vardiyası için koyu tema da hazır:
 
-- **Stok tahmini:** ML.NET'in SSA zaman serisi modeli geçmiş çıkışlardan gelecek tüketimi tahmin eder. Holt-Winters, üstel düzeltme ve hareketli ortalama da seçilebilir.
-- **Depo asistanı:** "P26-0101 lotu nerede?" gibi Türkçe soruları yanıtlar. Sorunun niyetini projede yazılan yerel bir dil modeli (TF-IDF ve kosinüs benzerliği) bulur, internet gerekmez. İstenirse Google Gemini bağlanabilir.
-- **Güvenli erişim:** Asistan veritabanına SQL yazamaz, yalnızca bilgi okuyan hazır fonksiyonları çağırır.
+<p align="center"><img src="docs/gorseller/pano-koyu.jpg" alt="Koyu temada ana ekran"></p>
+
+---
+
+# Teknik bilgiler
+
+Proje, **YMH219 Nesne Tabanlı Programlama** dersi kapsamında geliştirildi. Örnek verideki **Yumak İplik Depoculuk A.Ş.** ve 25 deposu kurgusaldır.
 
 ## Mimari
 
@@ -127,13 +128,17 @@ tools/DepoStokTakip.DbKurulum   Veritabanını ve örnek veriyi kuran araç
 | **Generic** | [`Repository<T>`](src/DepoStokTakip.DataAccess/Repositories/Repository.cs), `Sonuc<T>` |
 | **Olay (event)** | Sayfalar arası geçiş, depo değişimi ve bildirimler |
 
-<details>
-<summary><b>Sınıf diyagramı: ürün, stok ve stok hareketleri</b></summary>
-<br>
+### Sınıf diyagramı: ürün, stok ve stok hareketleri
+
 <p align="center"><img src="docs/gorseller/sinif-diyagrami.jpg" alt="Ürün, stok ve stok hareketleri sınıf diyagramı" width="760"></p>
-</details>
 
 Bütün diyagramlar (use-case, sınıf, activity, sequence, ER) [proje raporundadır](Rapor-Dosyasi/Stokent-Proje-Raporu.pdf).
+
+## Yapay zekâ
+
+- **Stok tahmini:** ML.NET'in SSA zaman serisi modeli kullanılır. Holt-Winters, üstel düzeltme ve hareketli ortalama da seçilebilir.
+- **Depo asistanı:** Sorunun niyetini projede yazılan yerel bir dil modeli (TF-IDF ve kosinüs benzerliği) bulur. İsteğe bağlı olarak Google Gemini bağlanabilir; bu durumda sorular Google'a gönderilir.
+- **Güvenli erişim:** Asistan veritabanına SQL yazamaz, yalnızca bilgi okuyan hazır fonksiyonları çağırır.
 
 ## Kurulum
 
