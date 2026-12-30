@@ -228,7 +228,7 @@ class Sihirbaz : Form
         _metin.Height = (int)((adim == 0 ? 260 : adim == 3 ? 175 : 150) * DeviceDpi / 96f); _ac.Top = _metin.Bottom + 8;
         _ileri.Text = new[] { "İleri >", "Kur", "", "Bitir" }[adim];
         _metin.Text = new[] {
-            "Bu sihirbaz Stokent depo takip ve yönetim programını bilgisayarınıza kurar.\n\nKurulumla birlikte gelenler:\n  •  Uygulama (.NET 8 içinde, ayrıca kurulmaz)\n  •  PostgreSQL 17 veritabanı sunucusu\n  •  25 depoluk örnek veri\n\nYönetici izni gerekmez.",
+            "Bu sihirbaz Stokent depo takip ve yönetim programını bilgisayarınıza kurar.\n\nKurulumla birlikte gelenler:\n  •  Uygulama (.NET 10 içinde, ayrıca kurulmaz)\n  •  PostgreSQL 17 veritabanı sunucusu\n  •  25 depoluk örnek veri\n\nYönetici izni gerekmez.",
             "Programın kurulacağı klasörü seçin. Klasör yeni ya da boş olmalıdır.\n\nHazırsanız \"Kur\" düğmesine basın.",
             "Dosyalar kopyalanıyor ve veritabanı hazırlanıyor. Bu işlem birkaç dakika sürebilir; pencereyi kapatmayın.",
             "Program kuruldu. Masaüstündeki \"Stokent\" kısayolundan açabilirsiniz.\n\nÖrnek giriş:  admin  /  admin123\n\nKaldırmak için: Ayarlar > Uygulamalar > Stokent" }[adim];

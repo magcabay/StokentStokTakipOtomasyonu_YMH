@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white" alt=".NET 8">
+  <img src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white" alt=".NET 10">
   <img src="https://img.shields.io/badge/C%23-12-239120" alt="C# 12">
   <img src="https://img.shields.io/badge/DevExpress-WinForms%2026.1-FF7200" alt="DevExpress WinForms 26.1">
   <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17">
@@ -97,7 +97,7 @@ tools/DepoStokTakip.DbKurulum   Veritabanını ve örnek veriyi kuran araç
 
 | Teknoloji | Kullanım amacı |
 |---|---|
-| C# 12 ve .NET 8 | Uygulamanın tamamı |
+| C# 12 ve .NET 10 | Uygulamanın tamamı |
 | DevExpress WinForms | Ana pencere, tablolar, veri girişi, baskı ve temalar |
 | PostgreSQL 17 ve EF Core 8 | Veri saklama ve erişim |
 | ML.NET | Stok tahmini (SSA zaman serisi modeli) |
@@ -148,7 +148,7 @@ Uygulamayı denemenin en kolay yolu [Stokent-Kurulum.exe](https://github.com/mag
 
 ### Kaynak koddan çalıştırma
 
-**Gerekenler:** Windows, .NET 8 SDK (ya da ".NET masaüstü geliştirme" iş yüküyle Visual Studio), PostgreSQL 17, Git
+**Gerekenler:** Windows, .NET 10 SDK (ya da ".NET masaüstü geliştirme" iş yüküyle Visual Studio), PostgreSQL 17, Git
 
 **1. Projeyi indirin**
 
