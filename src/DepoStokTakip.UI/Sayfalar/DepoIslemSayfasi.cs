@@ -74,7 +74,10 @@ public class DepoIslemSayfasi : Sayfa
             })
         };
         if (Oturum.Profil.PersonelEkler)   // depo yapısını yalnız müdür ve merkez değiştirir
+        {
             yapi.Add(Arayuz.Birincil(Arayuz.Dugme("Koridor ekle", 130, async (_, _) => await KoridorAsync())));
+            yapi.Add(Arayuz.Dugme("Koridor sil", 110, async (_, _) => await KoridorSilAsync()));
+        }
         var yapiCubuk = Arayuz.Cubuk(52, yapi.ToArray());
         Sekme(sekmeler, "Depo yapısı", Arayuz.Bolum("Gözler", _gozIzgara), yapiCubuk);
 
@@ -146,6 +149,15 @@ public class DepoIslemSayfasi : Sayfa
             _durum.Text = sonuc.Mesaj;
         }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    private async Task KoridorSilAsync()
+    {
+        await using var db = DbBaglanti.Olustur();
+        var koridor = Giris.Liste((await db.Raflar.AsNoTracking().Select(r => r.Koridor).Distinct().OrderBy(k => k).ToListAsync()).Select(k => new Secenek(k, k)));
+        if (Pencere.Goster(this, "Koridor sil", 420, 170, Giris.Form(DockStyle.Fill, 380, ("Yalnız hiç mal konmamış koridor silinir", koridor)), "Koridoru sil",
+                () => Servis(db).KoridorSilAsync(Giris.Deger<string>(koridor) ?? "")))
+            await YenileAsync();
     }
 
     private async Task KoridorAsync()

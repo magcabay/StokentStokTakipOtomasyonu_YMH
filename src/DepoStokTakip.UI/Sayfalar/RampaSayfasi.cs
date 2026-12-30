@@ -23,7 +23,7 @@ public class RampaSayfasi : Sayfa
 
     public RampaSayfasi()
     {
-        _durum = Etiket("Mavi: gelen · turuncu: giden", Gorunum.AltBaslikFont, Gorunum.Ikincil);
+        _durum = Etiket("Mavi: gelen · turuncu: giden · iptal için randevuya tıklayın", Gorunum.AltBaslikFont, Gorunum.Ikincil);
         var baslik = Arayuz.Panel(DockStyle.Top, 58);
         baslik.Controls.Add(_durum);
         baslik.Controls.Add(Etiket(Baslik, Gorunum.BaslikFont));
@@ -32,7 +32,8 @@ public class RampaSayfasi : Sayfa
         _gun.EditValueChanged += async (_, _) => await YenileAsync();
         _gorunum.SelectedIndexChanged += async (_, _) => await YenileAsync();
         var form = Giris.Form(DockStyle.Right, 300, ("Görünüm", _gorunum), ("Gün", _gun), ("Rampa", _rampa), ("Sevkiyat", _sevkiyat), ("Başlangıç saati", _saat), ("Süre (saat)", _sure),
-            ("", Arayuz.Birincil(Arayuz.Dugme("Randevu ver", 200, async (_, _) => await VerAsync()))));
+            ("", Arayuz.Birincil(Arayuz.Dugme("Randevu ver", 200, async (_, _) => await VerAsync()))),
+            ("", Arayuz.Dugme("Seçili randevuyu iptal et", 200, async (_, _) => await IptalAsync())));
         Controls.Add(new KartPanel("Randevular (rampa × zaman)", _cizelge));
         Controls.Add(form);
         Controls.Add(baslik);
@@ -74,6 +75,21 @@ public class RampaSayfasi : Sayfa
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }
 
+    private async Task IptalAsync()
+    {
+        if (_cizelge.Secili is not { } r) { Arayuz.Hata(this, "Önce takvimde bir randevuya tıklayın."); return; }
+        if (!Arayuz.Onay(this, $"{r.Baslangic.ToLocalTime():dd.MM.yyyy HH:mm} · {r.Sevkiyat?.SevkiyatNo} randevusu iptal edilsin mi?")) return;
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var sonuc = await new RampaRandevuServisi(db).IptalAsync(r.Id);
+            if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
+            await YenileAsync();
+            _durum.Text = sonuc.Mesaj;
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
     private sealed class Cizelge : Control
     {
         private const int IlkSaat = 6, SonSaat = 24;
@@ -82,10 +98,31 @@ public class RampaSayfasi : Sayfa
         private List<(int Id, string Kod)> _rampalar = new();
         private List<RampaRandevusu> _randevular = new();
 
+        private readonly List<(Rectangle Kutu, RampaRandevusu Randevu)> _kutular = new();
+
+        /// <summary>Takvimde tıklanan randevu.</summary>
+        public RampaRandevusu? Secili { get; private set; }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            Secili = _kutular.FirstOrDefault(k => k.Kutu.Contains(e.Location)).Randevu;
+            Invalidate();
+        }
+
+        /// <summary>Kutunun yerini tıklama için saklar, seçiliyse çerçeve çizer.</summary>
+        private void Isaretle(Graphics g, Rectangle kutu, RampaRandevusu r)
+        {
+            _kutular.Add((kutu, r));
+            if (r.Id != Secili?.Id) return;
+            using var kalem = new Pen(Gorunum.Metin, Gorunum.O(3));
+            g.DrawRectangle(kalem, kutu);
+        }
+
         public Cizelge() => SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
 
         public void Ayarla(DateTime gun, bool hafta, List<(int, string)> rampalar, List<RampaRandevusu> randevular)
-        { _gun = gun; _hafta = hafta; _rampalar = rampalar; _randevular = randevular; Invalidate(); }
+        { _gun = gun; _hafta = hafta; _rampalar = rampalar; _randevular = randevular; Secili = null; Invalidate(); }
 
         /// <summary>Sütunlar günler; hücrede o günün randevuları saat sırasıyla alt alta.</summary>
         private void HaftaCiz(Graphics g, Pen cizgi, int sol, int ust, int satir)
@@ -115,6 +152,7 @@ public class RampaSayfasi : Sayfa
                         var kutu = Rectangle.Round(new RectangleF(sol + d * gunEn + 3, y + 3 + n * h, gunEn - 6, h - 2));
                         using var f = new SolidBrush(liste[n].Sevkiyat?.Yon == SevkiyatYonu.Giden ? Gorunum.CikisRengi : Gorunum.GirisRengi);
                         g.FillRectangle(f, kutu);
+                        Isaretle(g, kutu, liste[n]);
                         TextRenderer.DrawText(g, $"{liste[n].Baslangic.ToLocalTime():HH:mm} {liste[n].Sevkiyat?.SevkiyatNo.Replace("SVK-", "#")}", Gorunum.KartEtiketFont, kutu,
                             Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
                     }
@@ -126,6 +164,7 @@ public class RampaSayfasi : Sayfa
         {
             var g = e.Graphics;
             g.Clear(Gorunum.KartZemin);
+            _kutular.Clear();
             if (_rampalar.Count == 0) return;
             int sol = Gorunum.O(50), ust = Gorunum.O(28), satir = Math.Min(Gorunum.O(78), (Height - ust) / _rampalar.Count);
             var saatEn = (Width - sol - Gorunum.O(8)) / (float)(SonSaat - IlkSaat);
@@ -152,6 +191,7 @@ public class RampaSayfasi : Sayfa
                     using var yol = Gorunum.Yuvarlak(kutu, Gorunum.O(6));
                     using var f = new SolidBrush(r.Sevkiyat?.Yon == SevkiyatYonu.Giden ? Gorunum.CikisRengi : Gorunum.GirisRengi);
                     g.FillPath(f, yol);
+                    Isaretle(g, kutu, r);
                     TextRenderer.DrawText(g, $"{r.Sevkiyat?.SevkiyatNo.Replace("SVK-", "#")}\n{r.Baslangic.ToLocalTime():HH:mm}", Gorunum.KartEtiketFont, kutu,
                         Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
                 }

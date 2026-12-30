@@ -170,11 +170,8 @@ public class DepoYonetimServisi(DepoDbContext db)
     {
         var profil = YetkiProfili.Icin(yapan);
         if (!profil.PersonelEkler || (!profil.TumDepolar && yapan.DepoId != depoId)) return Sonuc.Hata("Bu depoya personel ekleme yetkiniz yok.");
-        if (rol == KullaniciRolu.Yonetici || (!profil.TumDepolar && rol == KullaniciRolu.DepoSorumlusu))
-            return Sonuc.Hata("Bu görevde kullanıcı açma yetkiniz yok.");
-        if (rol == KullaniciRolu.BirimSefi && birim == Birim.Genel) return Sonuc.Hata("Birim şefi için birim seçin.");
-        if (rol == KullaniciRolu.BirimSefi && await db.Kullanicilar.AnyAsync(k => k.AktifMi && k.DepoId == depoId && k.Birim == birim && k.Rol == rol, ct))
-            return Sonuc.Hata("Bu birimin zaten bir şefi var.");
+        if (rol == KullaniciRolu.Yonetici) return Sonuc.Hata("Bu görevde kullanıcı açma yetkiniz yok.");
+        if (await GorevEngeliAsync(yapan, depoId, rol, birim, 0, ct) is { } engel) return Sonuc.Hata(engel);
         if (string.IsNullOrWhiteSpace(adSoyad)) return Sonuc.Hata("Ad soyad gerekli.");
         var sonuc = await new GirisServisi(db).KullaniciOlusturAsync(kullaniciAdi, adSoyad.Trim(), sifre, rol, ct);
         if (!sonuc.Basarili) return Sonuc.Hata(sonuc.Mesaj);
@@ -182,5 +179,52 @@ public class DepoYonetimServisi(DepoDbContext db)
         sonuc.Veri.Birim = rol == KullaniciRolu.DepoSorumlusu ? Birim.Genel : birim;
         await db.SaveChangesAsync(ct);
         return Sonuc.Tamam($"{adSoyad} eklendi.");
+    }
+
+    /// <summary>Bu görev bu birime verilebilir mi? Ekleme, düzenleme ve geri alma aynı kuralı kullanır.</summary>
+    public async Task<string?> GorevEngeliAsync(Kullanici yapan, int? depoId, KullaniciRolu rol, Birim birim, int kisiId, CancellationToken ct = default)
+    {
+        if (!YetkiProfili.Icin(yapan).TumDepolar && rol is KullaniciRolu.Yonetici or KullaniciRolu.DepoSorumlusu)
+            return "Bu görevi verme yetkiniz yok.";
+        if (rol != KullaniciRolu.BirimSefi) return null;
+        if (birim == Birim.Genel) return "Birim şefi için birim seçin.";
+        return await db.Kullanicilar.AnyAsync(k => k.AktifMi && k.Id != kisiId && k.DepoId == depoId && k.Birim == birim && k.Rol == rol, ct)
+            ? "Bu birimin zaten bir şefi var." : null;
+    }
+
+    /// <summary>Kişi kendi kaydını değiştiremez; müdür yalnız kendi deposundaki şef ve personeli yönetir.</summary>
+    public static string? YetkiEngeli(Kullanici yapan, Kullanici hedef)
+    {
+        var profil = YetkiProfili.Icin(yapan);
+        if (hedef.Id == yapan.Id) return "Kendi kaydınızda bu işlemi yapamazsınız.";
+        if (!profil.PersonelEkler || (!profil.TumDepolar
+                && (hedef.DepoId != yapan.DepoId || hedef.Rol is KullaniciRolu.Yonetici or KullaniciRolu.DepoSorumlusu)))
+            return "Bu kişinin kaydını değiştirme yetkiniz yok.";
+        return null;
+    }
+
+    /// <summary>Yanlış girilen personel bilgisini düzeltir. Yeni şifre boşsa eskisi kalır.</summary>
+    public async Task<Sonuc> PersonelGuncelleAsync(Kullanici yapan, int kisiId, string kullaniciAdi, string adSoyad, string yeniSifre,
+        KullaniciRolu rol, Birim birim, CancellationToken ct = default)
+    {
+        var k = await db.Kullanicilar.FirstOrDefaultAsync(x => x.Id == kisiId && x.AktifMi, ct);
+        if (k is null) return Sonuc.Hata("Personel bulunamadı.");
+        if (YetkiEngeli(yapan, k) is { } yetki) return Sonuc.Hata(yetki);
+        if (k.Rol != rol && (rol == KullaniciRolu.Yonetici || k.Rol == KullaniciRolu.Yonetici)) return Sonuc.Hata("Yönetici görevi buradan değiştirilemez.");
+        if (await GorevEngeliAsync(yapan, k.DepoId, rol, birim, k.Id, ct) is { } engel) return Sonuc.Hata(engel);
+        kullaniciAdi = kullaniciAdi.Trim().ToLower();
+        if (string.IsNullOrWhiteSpace(adSoyad)) return Sonuc.Hata("Ad soyad gerekli.");
+        if (kullaniciAdi.Length < 3) return Sonuc.Hata("Kullanıcı adı en az 3 karakter olmalı.");
+        if (yeniSifre.Length is > 0 and < 6) return Sonuc.Hata("Şifre en az 6 karakter olmalı.");
+        if (await db.Kullanicilar.AnyAsync(x => x.Id != k.Id && x.KullaniciAdi == kullaniciAdi, ct)) return Sonuc.Hata("Bu kullanıcı adı zaten kullanılıyor.");
+
+        k.AdSoyad = adSoyad.Trim();
+        k.KullaniciAdi = kullaniciAdi;
+        k.Rol = rol;
+        k.Birim = rol == KullaniciRolu.DepoSorumlusu ? Birim.Genel : birim;
+        if (yeniSifre.Length > 0) (k.SifreOzeti, k.SifreTuzu) = SifreServisi.Ozetle(yeniSifre);
+        k.GuncellemeTarihi = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return Sonuc.Tamam($"{k.AdSoyad} güncellendi.");
     }
 }

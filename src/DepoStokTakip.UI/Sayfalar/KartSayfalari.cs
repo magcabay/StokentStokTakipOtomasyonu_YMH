@@ -1,7 +1,9 @@
 using DepoStokTakip.Business.Kartlar;
 using DepoStokTakip.Business.Ortak;
+using DepoStokTakip.Business.Silme;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.Entities.Cariler;
+using DepoStokTakip.Entities.Ortak;
 using DepoStokTakip.Entities.Urunler;
 using DepoStokTakip.UI.Ortak;
 using DevExpress.XtraEditors;
@@ -12,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DepoStokTakip.UI.Sayfalar;
 
 /// <summary>
-/// Kart ekranlarının ortak tabanı: solda liste, sağda form, Yeni / Kaydet / Pasife al.
+/// Kart ekranlarının ortak tabanı: solda liste, sağda form, Yeni / Kaydet / Sil.
 /// Alt sınıflar yalnızca listeyi, formu ve kayıt işini anlatır (şablon metot).
 /// </summary>
 public abstract class KartSayfasi : Sayfa
@@ -41,7 +43,14 @@ public abstract class KartSayfasi : Sayfa
     protected virtual Control[] EkDugmeler() => [];
     protected void DurumYaz(string metin, Color renk) { _durum.Text = metin; _durum.Appearance.ForeColor = renk; }
     protected abstract Task<Sonuc> KaydetAsync(DepoDbContext db, object? secili);
-    protected abstract Task<Sonuc> PasifAsync(DepoDbContext db, object secili);
+    /// <summary>Bu kart türünün silme kuralı.</summary>
+    protected abstract IKayitSilici Silici(DepoDbContext db);
+
+    private async Task SilAsync(object? kart)
+    {
+        if (kart is not BaseEntity k) { Arayuz.Hata(this, "Önce listeden bir kayıt seçin."); return; }
+        if (await SilmeIslemi.SilAsync(this, Silici, k.Id)) await YenileAsync();
+    }
 
     private object? _secili;
 
@@ -54,9 +63,10 @@ public abstract class KartSayfasi : Sayfa
         var cubuk = Arayuz.Cubuk(52,
             Arayuz.Dugme("Yeni", 90, (_, _) => { _secili = null; FormaYaz(null); }),
             Arayuz.Birincil(Arayuz.Dugme("Kaydet", 110, async (_, _) => await IslemAsync(db => KaydetAsync(db, _secili)))),
-            Arayuz.Dugme("Pasife al", 110, async (_, _) =>
+            Arayuz.Dugme("Sil", 70, async (_, _) => await SilAsync(_secili)),
+            Arayuz.Dugme("Pasif kayıtlar", 120, async (_, _) =>
             {
-                if (_secili is { } s && Arayuz.Onay(this, "Seçili kart pasife alınsın mı?")) await IslemAsync(db => PasifAsync(db, s));
+                if (await SilmeIslemi.GeriAlAsync(this, Silici, "Pasif kayıtlar")) await YenileAsync();
             }));
         cubuk.Controls.Add(Arayuz.Dugme("Geçmiş", 90, async (_, _) =>
         {
@@ -68,7 +78,7 @@ public abstract class KartSayfasi : Sayfa
         SatirEylemleri.Bagla(Gorunumu, o =>
         [
             new SatirEylemi("Değişiklik geçmişi", () => GecmisGorunumu.GosterAsync(this, o)),
-            new SatirEylemi("Pasife al", async () => { if (Arayuz.Onay(this, "Seçili kart pasife alınsın mı?")) await IslemAsync(db => PasifAsync(db, o)); }, Ayrac: true)
+            new SatirEylemi("Sil", () => SilAsync(o), Ayrac: true)
         ]);
         Controls.Add(Arayuz.Bolum("Kayıtlar", _izgara));
         Controls.Add(Giris.Form(DockStyle.Right, 330, Alanlar()));
@@ -204,7 +214,7 @@ public class IplikKartSayfasi : KartSayfasi
         return await new KartServisi(db).IplikKaydetAsync(u);
     }
 
-    protected override Task<Sonuc> PasifAsync(DepoDbContext db, object secili) => new KartServisi(db).IplikPasifeAlAsync(((IplikUrunu)secili).Id);
+    protected override IKayitSilici Silici(DepoDbContext db) => new UrunSilici(db);
 }
 
 public class CariKartSayfasi : KartSayfasi
@@ -248,5 +258,5 @@ public class CariKartSayfasi : KartSayfasi
         return await new KartServisi(db).CariKaydetAsync(c);
     }
 
-    protected override Task<Sonuc> PasifAsync(DepoDbContext db, object secili) => new KartServisi(db).CariPasifeAlAsync(((Cari)secili).Id);
+    protected override IKayitSilici Silici(DepoDbContext db) => new CariSilici(db);
 }

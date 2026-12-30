@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DepoStokTakip.Business.Kartlar;
 
-/// <summary>İplik ve cari kartlarının ekleme / düzenleme / pasife alma kuralları.</summary>
+/// <summary>İplik ve cari kartlarının ekleme / düzenleme kuralları (silme: Silme/Siliciler.cs).</summary>
 public class KartServisi(DepoDbContext db)
 {
     /// <summary>12 haneden EAN-13 barkodu üretir (son hane kontrol hanesi).</summary>
@@ -30,7 +30,7 @@ public class KartServisi(DepoDbContext db)
         if (!await db.Kategoriler.AnyAsync(k => k.Id == u.KategoriId, ct)) return Sonuc<IplikUrunu>.Hata("Elyaf grubu seçin.");
         if (u.Barkod.Length == 0) u.Barkod = Ean13("869" + Random.Shared.NextInt64(100_000_000, 999_999_999));
         if (await db.Urunler.AnyAsync(x => x.Id != u.Id && (x.Sku == u.Sku || x.Barkod == u.Barkod), ct))
-            return Sonuc<IplikUrunu>.Hata("Bu kod veya barkod başka bir üründe kullanılıyor.");
+            return Sonuc<IplikUrunu>.Hata("Bu kod veya barkod başka bir üründe kullanılıyor (silinenler dahil; geri almak için: Pasif kayıtlar).");
 
         u.Ad = $"{u.NumaraMetni} {u.Harman} {u.EgirmeAdi}" + (u.Renk is "Ham" or "" ? "" : $" {u.Renk}");
         u.GuncellemeTarihi = DateTime.UtcNow;
@@ -39,35 +39,15 @@ public class KartServisi(DepoDbContext db)
         return Sonuc<IplikUrunu>.Tamam(u, $"{u.Sku} kaydedildi.");
     }
 
-    /// <summary>Silme yok: geçmiş hareketler bozulmasın diye kart pasife alınır. Stoğu olan iplik kapatılamaz.</summary>
-    public async Task<Sonuc> IplikPasifeAlAsync(int urunId, CancellationToken ct = default)
-    {
-        var u = await db.Urunler.FirstOrDefaultAsync(x => x.Id == urunId, ct);
-        if (u is null) return Sonuc.Hata("Ürün bulunamadı.");
-        if (await db.StokKayitlari.AnyAsync(s => s.UrunId == urunId && s.Miktar > 0, ct)) return Sonuc.Hata("Stoğu olan iplik pasife alınamaz.");
-        u.PasifeAl();
-        await db.SaveChangesAsync(ct);
-        return Sonuc.Tamam($"{u.Sku} pasife alındı.");
-    }
-
     public async Task<Sonuc> CariKaydetAsync(Cari c, CancellationToken ct = default)
     {
         c.Kod = c.Kod.Trim().ToUpperInvariant();
         c.Unvan = c.Unvan.Trim();
         if (c.Kod.Length == 0 || c.Unvan.Length == 0) return Sonuc.Hata("Kod ve ünvan zorunlu.");
-        if (await db.Cariler.AnyAsync(x => x.Id != c.Id && x.Kod == c.Kod, ct)) return Sonuc.Hata("Bu cari kodu kullanılıyor.");
+        if (await db.Cariler.AnyAsync(x => x.Id != c.Id && x.Kod == c.Kod, ct)) return Sonuc.Hata("Bu cari kodu kullanılıyor (silinenler dahil; geri almak için: Pasif kayıtlar).");
         c.GuncellemeTarihi = DateTime.UtcNow;
         if (c.Id == 0) db.Cariler.Add(c); else db.Cariler.Update(c);
         await db.SaveChangesAsync(ct);
         return Sonuc.Tamam($"{c.Unvan} kaydedildi.");
-    }
-
-    public async Task<Sonuc> CariPasifeAlAsync(int cariId, CancellationToken ct = default)
-    {
-        var c = await db.Cariler.FirstOrDefaultAsync(x => x.Id == cariId, ct);
-        if (c is null) return Sonuc.Hata("Cari bulunamadı.");
-        c.PasifeAl();
-        await db.SaveChangesAsync(ct);
-        return Sonuc.Tamam($"{c.Unvan} pasife alındı.");
     }
 }

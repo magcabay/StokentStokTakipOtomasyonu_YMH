@@ -153,7 +153,7 @@ public class SatinAlmaSayfasi : Sayfa
         try
         {
             await using var db = DbBaglanti.Olustur();
-            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().ToListAsync()).Select(a => new Secenek(a.Id, $"{a.Tanim} · {a.TasiyiciFirma}")));
+            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().Where(a => a.AktifMi).ToListAsync()).Select(a => new Secenek(a.Id, $"{a.Tanim} · {a.TasiyiciFirma}")));
             var km = Giris.Sayi(40_000); km.Value = 500;
             var cikis = new DateEdit { EditValue = DateTime.Now };
             cikis.Properties.MaskSettings.Set("mask", "g");

@@ -1,5 +1,6 @@
 using DepoStokTakip.Business.Guvenlik;
 using DepoStokTakip.Business.Ortak;
+using DepoStokTakip.Business.Silme;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.Entities.Kullanicilar;
 using DepoStokTakip.UI.Ortak;
@@ -45,6 +46,12 @@ public class AyarlarSayfasi : Sayfa
                 ("", Arayuz.Dugme("Seçili kullanıcıyı aç / kapat", 200, async (_, _) =>
                 {
                     if (_gorunum!.GetFocusedRow() is Satir s) await IslemAsync(db => new KullaniciServisi(db).AktiflikDegistirAsync(s.Id, Oturum.Kullanici!.Id));
+                })),
+                ("", Arayuz.Dugme("Seçili kullanıcıyı sil", 200, async (_, _) =>
+                {
+                    if (_gorunum!.GetFocusedRow() is not Satir s) return;
+                    if (s.Durum == "Kapalı") { Arayuz.Hata(this, "Bu hesap zaten kapalı."); return; }
+                    if (await SilmeIslemi.SilAsync(this, db => new PersonelSilici(db, Oturum.Kullanici!), s.Id)) await YenileAsync();
                 })),
                 ("", Arayuz.Dugme("Veritabanını yedekle", 200, async (d, _) => await YedekleAsync((SimpleButton)d!)))
             ]);

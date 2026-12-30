@@ -47,6 +47,18 @@ public class RampaRandevuServisi(DepoDbContext db)
         return Sonuc<RampaRandevusu>.Tamam(randevu, $"{rampa.Kod} için randevu oluşturuldu.");
     }
 
+    /// <summary>Yanlış verilen randevu kaldırılır; rampanın o saati yeniden boşalır.</summary>
+    public async Task<Sonuc> IptalAsync(int randevuId, CancellationToken ct = default)
+    {
+        var r = await db.RampaRandevulari.Include(x => x.Rampa).Include(x => x.Sevkiyat).FirstOrDefaultAsync(x => x.Id == randevuId, ct);
+        if (r is null) return Sonuc.Hata("Randevu bulunamadı.");
+        var ad = $"{r.Rampa?.Kod} · {r.Baslangic.ToLocalTime():dd.MM HH:mm} · {r.Sevkiyat?.SevkiyatNo}";
+        db.RampaRandevulari.Remove(r);
+        new LogServisi(db).Ekle(null, "Rampa randevusu iptal", ad);
+        await db.SaveChangesAsync(ct);
+        return Sonuc.Tamam($"Randevu iptal edildi: {ad}");
+    }
+
     /// <summary>İstenen saatten sonra, aynı gün içinde süre kadar boşluğu olan ilk başlangıç (yarım saat adımla).</summary>
     public async Task<DateTime?> IlkBosSaatAsync(int rampaId, DateTime baslangic, TimeSpan sure, CancellationToken ct = default)
     {

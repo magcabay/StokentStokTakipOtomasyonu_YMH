@@ -34,7 +34,7 @@ public class SevkiyatServisi(DepoDbContext db)
     /// <summary>Yeni sevkiyat; tahmini varışı aracın türü hesaplar (çok biçimlilik) ve yük kapasitesi denetlenir.</summary>
     public async Task<Sonuc> OlusturAsync(YeniSevkiyat y, CancellationToken ct = default)
     {
-        var arac = await db.TasimaAraclari.FirstOrDefaultAsync(a => a.Id == y.AracId, ct);
+        var arac = await db.TasimaAraclari.FirstOrDefaultAsync(a => a.Id == y.AracId && a.AktifMi, ct);
         if (arac is null) return Sonuc.Hata("Araç seçin.");
         if (string.IsNullOrWhiteSpace(y.Cikis) || string.IsNullOrWhiteSpace(y.Varis) || y.MesafeKm <= 0) return Sonuc.Hata("Çıkış, varış ve mesafe gerekli.");
         if (y.Kalemler.Count == 0) return Sonuc.Hata("En az bir kalem ekleyin.");

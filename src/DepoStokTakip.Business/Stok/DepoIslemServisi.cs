@@ -99,4 +99,18 @@ public class DepoIslemServisi(DepoDbContext db, StokHareketServisi stok)
         await db.SaveChangesAsync(ct);
         return Sonuc.Tamam($"{harf} koridoru eklendi: {raflar.Sum(r => r.Gozler.Count)} göz.");
     }
+
+    /// <summary>Yanlış açılan koridor silinir. Bir kez bile mal konmuş koridor silinmez; gözleri kilitlenebilir.</summary>
+    public async Task<Sonuc> KoridorSilAsync(string harf, CancellationToken ct = default)
+    {
+        var raflar = await db.Raflar.Include(r => r.Gozler).Where(r => r.Koridor == harf).ToListAsync(ct);
+        if (raflar.Count == 0) return Sonuc.Hata("Koridor bulunamadı.");
+        var gozler = raflar.SelectMany(r => r.Gozler).Select(g => g.Id).ToList();
+        if (await db.StokKayitlari.AnyAsync(s => gozler.Contains(s.GozId), ct) || await db.SayimSatirlari.AnyAsync(s => gozler.Contains(s.GozId), ct))
+            return Sonuc.Hata($"{harf} koridoru daha önce kullanılmış, silinemez. Kullanılmasın istiyorsanız gözlerini kilitleyin.");
+        db.Raflar.RemoveRange(raflar);
+        new LogServisi(db).Ekle(null, "Koridor silindi", $"{harf} · {gozler.Count} göz");
+        await db.SaveChangesAsync(ct);
+        return Sonuc.Tamam($"{harf} koridoru silindi: {gozler.Count} göz.");
+    }
 }

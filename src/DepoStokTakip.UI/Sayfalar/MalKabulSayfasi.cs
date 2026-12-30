@@ -83,6 +83,7 @@ public class MalKabulSayfasi : Sayfa
             Arayuz.Dugme("Mal kabulü bitir", 150, async (_, _) => await KapatAsync()),
             Arayuz.Dugme("Fark tutanağı", 130, (_, _) =>
                 Baski.Onizle(this, _asnIzgara, "Mal kabul fark tutanağı", _sevkiyat.Text, imza: true)),
+            Arayuz.Dugme("Yanlış girişi geri al", 160, async (_, _) => await GeriAlAsync()),
             Arayuz.Dugme("Palet etiketi", 130, (_, _) =>
             {
                 if (_paletler.Count == 0) Arayuz.Hata(this, "Önce bir mal kabul yapın.");
@@ -225,6 +226,25 @@ public class MalKabulSayfasi : Sayfa
             if (!sonuc.Basarili) { Arayuz.Hata(this, sonuc.Mesaj); return; }
             await YenileAsync();
             Mesaj(sonuc.Mesaj, Gorunum.Normal);
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    /// <summary>Yanlış yapılan mal girişini ters hareketle düzeltir.</summary>
+    private async Task GeriAlAsync()
+    {
+        try
+        {
+            await using var db = DbBaglanti.Olustur();
+            var servis = new GirisGeriAlmaServisi(db, Stok(db));
+            var girisler = await servis.ListeAsync();
+            if (girisler.Count == 0) { Arayuz.Hata(this, "Son 30 günde geri alınabilecek mal girişi yok."); return; }
+            var liste = Giris.Liste(girisler.Select(g => new Secenek(g.Id,
+                $"{g.Tarih.ToLocalTime():dd.MM HH:mm} · {g.Miktar:#,##0.##} kg · {g.Urun} · {g.LotNo}")));
+            if (!Pencere.Goster(this, "Yanlış girişi geri al", 620, 190, Giris.Form(DockStyle.Fill, 580, ("Mal girişi (en yeni üstte)", liste)), "Geri al ve stoktan düş",
+                    () => servis.GeriAlAsync(Giris.Deger<int>(liste), Oturum.Kullanici?.Id))) return;
+            await YenileAsync();
+            Mesaj("Yanlış giriş geri alındı; stok düzeltildi.", Gorunum.Normal);
         }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }

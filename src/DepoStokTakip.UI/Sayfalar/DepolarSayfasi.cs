@@ -1,4 +1,5 @@
 using DepoStokTakip.Business.Lokasyon;
+using DepoStokTakip.Business.Silme;
 using DepoStokTakip.DataAccess;
 using DepoStokTakip.UI.Ortak;
 using DevExpress.XtraEditors;
@@ -33,6 +34,14 @@ public class DepolarSayfasi : Sayfa
             Arayuz.Birincil(Arayuz.Dugme("Yeni depo ekle", 150, async (_, _) => await EkleAsync())),
             Arayuz.Dugme("Depoyu aç", 110, (_, _) => Gec()),
             Arayuz.Dugme("Depoyu düzenle", 140, async (_, _) => await DuzenleAsync()),
+            Arayuz.Dugme("Sil / kapat", 105, async (_, _) =>
+            {
+                if (_gorunum.GetFocusedRow() is DepoOzeti d && await SilmeIslemi.SilAsync(this, db => new DepoSilici(db), d.Id)) Oturum.DepolarGuncellendi();
+            }),
+            Arayuz.Dugme("Kapalı depolar", 125, async (_, _) =>
+            {
+                if (await SilmeIslemi.GeriAlAsync(this, db => new DepoSilici(db), "Kapalı depolar")) Oturum.DepolarGuncellendi();
+            }),
             Arayuz.Dugme("İç yapı (göz, koridor)", 180, (_, _) => Gec("depo")),
             Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
             Arayuz.Dugme("Karşılaştırma raporu", 180, (_, _) => Baski.Onizle(this, _izgara, "Depo karşılaştırma raporu", _ozet.Text, imza: false)));

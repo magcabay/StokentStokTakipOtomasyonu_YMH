@@ -37,7 +37,8 @@ public class SevkiyatSayfasi : Sayfa
         _suzgec.Margin = new Padding(0, 4, 8, 0);
         _suzgec.SelectedIndexChanged += (_, _) => Suz();
         var cubuk = Arayuz.Cubuk(52, _suzgec, Arayuz.Birincil(Arayuz.Dugme("Yeni sevkiyat", 140, async (_, _) => await YeniAsync())),
-            Arayuz.Dugme("Yeni araç", 110, async (_, _) => await YeniAracAsync()), Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
+            Arayuz.Dugme("Yeni araç", 110, async (_, _) => await YeniAracAsync()),
+            Arayuz.Dugme("Araç sil", 90, async (_, _) => await AracSilAsync()), Arayuz.Dugme("Yenile", 90, async (_, _) => await YenileAsync()),
             Arayuz.Dugme("İrsaliye yazdır", 140, (_, _) => Irsaliye()),
             Arayuz.Dugme("e-İrsaliye (XML)", 140, (_, _) => EIrsaliye()));
 
@@ -173,7 +174,7 @@ public class SevkiyatSayfasi : Sayfa
         {
             await using var db = DbBaglanti.Olustur();
             var yon = Giris.Liste(new[] { new Secenek(SevkiyatYonu.Gelen, "Gelen (tedarikçiden, ASN)"), new Secenek(SevkiyatYonu.Giden, "Giden (müşteriye)") });
-            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().ToListAsync()).Select(a => new Secenek(a.Id, $"{(a.Tur == TasimaTuru.Tir ? "Tır" : a.Tur == TasimaTuru.Gemi ? "Gemi" : "Uçak")} · {a.Tanim} · {a.TasiyiciFirma}")));
+            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().Where(a => a.AktifMi).ToListAsync()).Select(a => new Secenek(a.Id, $"{(a.Tur == TasimaTuru.Tir ? "Tır" : a.Tur == TasimaTuru.Gemi ? "Gemi" : "Uçak")} · {a.Tanim} · {a.TasiyiciFirma}")));
             var cari = Giris.Liste((await db.Cariler.AsNoTracking().Where(c => c.AktifMi).OrderBy(c => c.Unvan).ToListAsync()).Select(c => new Secenek(c.Id, c.Unvan)));
             var nereden = Giris.Metin("şehir / liman"); var nereye = Giris.Metin(); nereye.Text = Oturum.Depo?.Il ?? "Bursa";
             var km = Giris.Sayi(40_000);
@@ -192,6 +193,25 @@ public class SevkiyatSayfasi : Sayfa
                     Giris.Deger<SevkiyatYonu>(yon), Giris.Deger<int>(arac), Giris.Deger<int>(cari), nereden.Text, nereye.Text, km.Value,
                     (DateTime)tarih.EditValue, asn.Text, null, kalemler.Select(k => (k.UrunId, k.Kg)).ToList()))))
                 await YenileAsync();
+        }
+        catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
+    }
+
+    /// <summary>Yanlış girilen araç: hiç kullanılmadıysa silinir, sevkiyatı varsa listelerden çıkar.</summary>
+    private async Task AracSilAsync()
+    {
+        try
+        {
+            int id;
+            await using (var db = DbBaglanti.Olustur())
+            {
+                var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().Where(a => a.AktifMi).ToListAsync()).Select(a => new Secenek(a.Id, $"{a.Tanim} · {a.TasiyiciFirma}")));
+                if (!Pencere.Goster(this, "Araç sil", 460, 170, Giris.Form(DockStyle.Fill, 420, ("Silinecek araç", arac)), "Devam",
+                        () => Task.FromResult(Business.Ortak.Sonuc.Tamam()),
+                        Arayuz.Dugme("Pasif araçlar", 120, async (_, _) => await SilmeIslemi.GeriAlAsync(this, x => new Business.Silme.AracSilici(x), "Pasif araçlar")))) return;
+                id = Giris.Deger<int>(arac);
+            }
+            await SilmeIslemi.SilAsync(this, x => new Business.Silme.AracSilici(x), id);
         }
         catch (Exception ex) { Arayuz.Hata(this, ex.GetBaseException().Message); }
     }

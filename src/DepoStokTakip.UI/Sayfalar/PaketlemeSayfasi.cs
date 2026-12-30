@@ -135,7 +135,7 @@ public class PaketlemeSayfasi : Sayfa
         try
         {
             await using var db = DbBaglanti.Olustur();
-            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().ToListAsync()).Select(a => new Secenek(a.Id, $"{a.Tanim} · {a.TasiyiciFirma}")));
+            var arac = Giris.Liste((await db.TasimaAraclari.AsNoTracking().Where(a => a.AktifMi).ToListAsync()).Select(a => new Secenek(a.Id, $"{a.Tanim} · {a.TasiyiciFirma}")));
             var varis = Giris.Metin(); varis.Text = k.Musteri;
             var km = Giris.Sayi(); km.Value = 250;
             var cikis = new DateEdit { EditValue = DateTime.Now.AddHours(4) };
